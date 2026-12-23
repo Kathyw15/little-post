@@ -18,3 +18,17 @@ dialog{border:none;border-radius:20px}dialog::backdrop{background:#04251ed6}dial
 @media(max-width:700px){.gifts{gap:12px}.gifts b{font-size:10px}#start{padding:18px 13px}.hero{gap:5px}.hero h1{font-size:40px}.hero p{font-size:15px}section{margin:18px auto}.personal{margin:12px auto}#start h2{margin-bottom:6px}#start p{font-size:15px}.controls button{min-height:44px}#step input,#start input,#shipping input{font-size:16px}#feed article{flex-basis:70vw}#ideas{padding-inline:10px}}
 .player{position:relative}#playIntro{position:absolute;inset:0;z-index:1;background:#10392fc9;color:white;width:48px;height:48px;border-radius:50%;margin:auto;border:2px solid #fff}
 .choices{align-items:stretch}.rate input{float:left}.rate{display:flow-root}#rates details{margin:8px 0;text-align:center}#rates summary{padding:6px}#lookup button[hidden]{display:none!important}#feed article small{font-size:12px}
+header{padding-block:10px;gap:clamp(8px,2vw,20px)}
+.brand{width:clamp(122px,37vw,208px);margin-right:auto;min-width:0}
+.brand img{display:block;width:100%;height:auto}
+header a:not(.brand){white-space:nowrap;padding-block:10px}
+.gallery{display:grid;grid-template-columns:1.52fr 1fr;gap:clamp(10px,3vw,28px);max-width:690px;margin:20px auto 12px;align-items:stretch}
+.gallery>div{display:flex;flex-direction:column;min-width:0;gap:10px}
+.gallery b{font-size:clamp(9px,2.5vw,11px);letter-spacing:1px}
+.gallery #list{width:100%;max-width:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1vw,9px);margin:auto 0;grid-template-rows:repeat(2,auto)}
+.gallery #list button{min-width:0;aspect-ratio:3/4;border-radius:8px}
+.gallery #list button.active{outline:2px solid #df9d24;outline-offset:1px}
+.gallery #real{aspect-ratio:3/4;max-height:none;width:100%;margin:auto 0}
+.gallery #real canvas{max-height:none;object-fit:contain}
+#book .compare{display:block;max-width:690px;margin:10px auto 22px}
+@media(max-width:480px){.gallery #list span{width:18px;height:18px;font:16px/18px Arial;top:-3px;right:-2px}.gallery #list button{border-radius:6px}.gallery{gap:12px}header{font-size:clamp(10px,3vw,13px)}}

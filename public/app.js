@@ -180,7 +180,7 @@ function preview(i){
  $('pages').replaceChildren(page(index))
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('pages').animate([{transform:'perspective(600px) rotateY(-40deg)',transformOrigin:'left',opacity:.4},{transform:'none',opacity:1}],{duration:330})
  $('page').textContent='Spread '+(index+1)+' of '+photos.length
- Array.from($('list').children).forEach((el,j)=>el.classList.toggle('active',index===j))
+ Array.from($('list').children).forEach((el,j)=>{el.classList.toggle('active',index===j);el.setAttribute('aria-pressed',String(index===j))})
 }
 function invalidate(){
  $('readRow').hidden=true;let v=$('film');v.pause();v.removeAttribute('src');v.load()
@@ -200,7 +200,7 @@ function render(){
  $('list').replaceChildren(...photos.map((p,i)=>{
  let b=document.createElement('button');b.style.backgroundImage='url('+p.toDataURL('image/jpeg',.8)+')'
  b.setAttribute('aria-label','Preview page '+(i+1))
- b.onclick=()=>{preview(i);$('book').scrollIntoView({behavior:'smooth'})}
+ b.onclick=()=>preview(i)
  if(!sample){let remove=document.createElement('span');remove.textContent='×';remove.onclick=e=>{e.stopPropagation();photos.splice(i,1);render()};b.append(remove)}
  return b
  }))
