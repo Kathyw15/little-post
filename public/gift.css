@@ -102,11 +102,23 @@ del{font:15px sans-serif;color:#6f7479}
 
 #elfNote:empty{display:none}
 label[for=honor]{font-size:11px;letter-spacing:.16em}
+@font-face{font-family:Crayon;src:url("cabinsketch/CabinSketch-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Reader;src:url("abeezee/ABeeZee-Regular.ttf") format("truetype");font-display:swap}
 #spread .story:not(.leaf),#spread #left{
- display:flex;flex-direction:column;align-items:center;justify-content:center;
- padding:3%;gap:3cqw;text-align:center;color:#fff9e9;overflow-wrap:anywhere;
- background-image:linear-gradient(90deg,#fff1,transparent 20%,transparent 82%,#0003);
- font:italic 3.8cqw/1.28 Georgia,serif
+ position:relative;display:block;padding:0;color:#fff9e9;font-size:0;
+ background-image:linear-gradient(90deg,#fff1,transparent 20%,transparent 82%,#0003)
 }
-#spread .story strong,#spread #chapter{white-space:pre-line;color:#ffdfa4;font:bold 4.2cqw/1.16 Georgia,serif;max-width:100%}
-#spread .story span,#spread #story{max-width:100%;min-height:0;overflow:auto}
+#spread .story strong,#spread #chapter{
+ position:absolute;top:6%;left:8%;right:6%;text-align:left;white-space:pre-line;
+ color:#ffdfa4;font:700 3.8cqw/1.1 Crayon,Pen,cursive;overflow-wrap:anywhere
+}
+#spread .story strong::first-line,#spread #chapter::first-line{font-size:5.1cqw}
+#spread .story span,#spread #story{
+ position:absolute;top:50%;left:7%;width:86%;transform:translateY(-50%);
+ text-align:center;font:400 3.65cqw/1.32 Reader,"Trebuchet MS",sans-serif;
+ overflow-wrap:anywhere;max-height:46%;overflow:auto
+}
+#spread .story:not(.leaf)::after,#spread #left::after{
+ content:"✦";position:absolute;bottom:7%;left:0;width:100%;text-align:center;
+ font:4cqw/1 Georgia;color:#ffdfa4
+}

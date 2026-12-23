@@ -201,7 +201,7 @@ $('order').onsubmit=async e=>{
    if(!window.jspdf)await new Promise((resolve,reject)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=resolve;lib.onerror=reject;document.head.append(lib)
    })
-   const {openStudio}=await import('./render.mjs?v=25')
+   const {openStudio}=await import('./render.mjs?v=26')
    openStudio()
   }catch{
    const retry=document.createElement('button')

@@ -106,14 +106,26 @@ function storyPage(i){
  const c=canvas(1275,1650),g=c.getContext('2d')
  fill(g,storyColor(i))
  const [day,home]=chapterLines(i)
- label(g,day,325,89,'#ffdfa4')
- label(g,home,430,73,'#ffdfa4')
- const rows=[''];g.font='bold 56px Georgia'
- for(let word of (captions.get(photos[i])||'').split(/\s+/)){
-  if(g.measureText(rows.at(-1)+word).width>1020&&rows.at(-1))rows.push('')
-  rows[rows.length-1]+=word+' '
+ g.textAlign='left';g.fillStyle='#ffdfa4'
+ g.font='700 115px Crayon, Pen, cursive'
+ g.fillText(day,100,202,1075)
+ g.font='700 86px Crayon, Pen, cursive'
+ g.fillText(home,100,307,1075)
+ g.fillStyle='#fff9e9';g.textAlign='center';g.textBaseline='middle'
+ const words=(captions.get(photos[i])||'').trim().split(/\s+/)
+ let rows,size=80
+ for(;size>=36;size-=2){
+  g.font=size+'px Reader, sans-serif'
+  rows=['']
+  for(const word of words){
+   const next=(rows.at(-1)+' '+word).trim()
+   if(rows.at(-1)&&g.measureText(next).width>1095)rows.push(word)
+   else rows[rows.length-1]=next
+  }
+  if(rows.length*size*1.32<=755)break
  }
- rows.forEach((s,j)=>label(g,s.trim(),825+(j-(rows.length-1)/2)*78,56,'#fff9e9'))
+ rows.forEach((s,j)=>g.fillText(s,637.5,825+(j-(rows.length-1)/2)*size*1.32,1095))
+ g.textBaseline='alphabetic'
  label(g,'✦',1370,68,'#ffdfa4');return c
 }
 $('caption').oninput=()=>{
@@ -168,7 +180,9 @@ inputs.forEach(x=>x.oninput=invalidate)
 $('pdf').onclick=async()=>{
  const empty=photos.findIndex(p=>!captions.get(p)?.trim());if(empty>=0){preview(empty);$('caption').focus();$('aiStatus').textContent='Write a sentence for this page or choose AI captions.';return}
  let doc=new jspdf.jsPDF({unit:'pt',format:'letter'});$('pdf').disabled=true;lock(true)
- try{for(let i=0;i<photos.length;i++){
+ try{
+ await Promise.allSettled([document.fonts.load('700 115px Crayon'),document.fonts.load('80px Reader')])
+ for(let i=0;i<photos.length;i++){
  $('pdf').textContent='Drawing page '+(i+1);await new Promise(r=>setTimeout(r,15))
  if(!i){
  doc.addImage(coverArt().toDataURL('image/jpeg',.95),'JPEG',0,0,612,792)
