@@ -87,10 +87,10 @@ del{font:15px sans-serif;color:#6f7479}
 @media(max-width:500px){.includes{font-size:12px}.includes span{gap:4px}.includes i{width:22px;font-size:15px}.choices label{padding:10px 7px}}
 #feed article{flex:0 0 clamp(132px,40vw,182px);min-width:0;overflow-wrap:anywhere}
 #feed .cover,#feed iframe{background:linear-gradient(140deg,#fff1ce,#e5b699);height:auto;padding:0}
-#feed .cover{align-items:center}
-#feed .cover img{z-index:0}
+#feed .cover{display:block;appearance:none;-webkit-appearance:none}
+#feed .cover img{display:block;width:100%;aspect-ratio:9/16;height:auto;object-fit:cover}
 #feed .cover:after{z-index:1;background:linear-gradient(transparent 64%,#35180042)}
-#feed .cover span{position:relative;z-index:2;border-radius:28px;background:#211b1670;padding:9px 12px;border:1px solid #fff9;line-height:1.2}
+#feed .cover span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;border-radius:28px;background:#211b1670;padding:9px 12px;border:1px solid #fff9;line-height:1.2}
 #feed small{font-size:12px;margin-bottom:4px}
 #feed .cover .playIcon{display:grid;place-items:center;width:42px;height:42px;padding:0}
 .playIcon:before{content:'';margin-left:4px;border-left:14px solid white;border-block:9px solid transparent}
