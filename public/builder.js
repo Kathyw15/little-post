@@ -86,11 +86,14 @@ const sampleArt=sampleLines.map((text,i)=>{
 let page=0, startX=null
 function chapterLines(i){
  const name=$('kid').value.trim()||'Rosie'
- return ['Elf’s Day '+(i+1),'at '+name+'’s Home']
+ return ["Elf’s Day "+(i+1),'at '+name+'’s Home']
 }
 function storyColor(i){return i%2?'#984b4c':'#16493e'}
 function setChapter(side,heading,i){
- heading.textContent=chapterLines(i).join('\n')
+ const [day,home]=chapterLines(i)
+ const script=document.createElement('em')
+ script.textContent=day.slice(6)
+ heading.replaceChildren(day.slice(0,6),script,'\n'+home)
  side.style.backgroundColor=storyColor(i)
 }
 $('kid').addEventListener('input',()=>{

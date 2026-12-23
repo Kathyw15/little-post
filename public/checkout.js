@@ -96,7 +96,7 @@ const mode=()=>document.querySelector('input[name=mode]:checked').value
 for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=()=>{
  reset();$('receipt').textContent='';$('delivery').hidden=mode()==='print'
  if(mode()==='deliver')schedule()
- if(mode()==='print')$('total').textContent='Self print · $19.99 USD · No shipping'
+ if(mode()==='print')$('total').textContent='Self-print · $19.99 USD · No shipping'
 }
 const fallback=[{"id":"7709625749984005409","creator":"lena.tiktokhacker","views":223600000},{"id":"7172533930657189126","creator":"hairbyholliekate","views":85000000},{"id":"7039464462503660847","creator":"mommy_daughter_dancing_","views":59100000},{"id":"7450665948308131114","creator":"unforgettable.chrissy","views":49400000},{"id":"7177810450405526827","creator":"maddieeeee311","views":45600000},{"id":"7445383697118891294","creator":"sam.anthasworld","views":45200000},{"id":"7039530888010681647","creator":"itsalicianicole","views":35800000},{"id":"7173866141591293230","creator":"chanelvanreenen","views":33200000},{"id":"7178406994305387822","creator":"parkerallenstanley","views":30400000},{"id":"7714554072514219294","creator":"itscarissafit","views":24400000}]
 const feed=$('feed'), posterIds=new Set(fallback.map(post=>post.id))
@@ -201,7 +201,7 @@ $('order').onsubmit=async e=>{
    if(!window.jspdf)await new Promise((resolve,reject)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=resolve;lib.onerror=reject;document.head.append(lib)
    })
-   const {openStudio}=await import('./render.mjs?v=27')
+   const {openStudio}=await import('./render.mjs?v=28')
    openStudio()
   }catch{
    const retry=document.createElement('button')

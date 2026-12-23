@@ -122,3 +122,14 @@ label[for=honor]{font-size:11px;letter-spacing:.16em}
  content:"✦";position:absolute;bottom:7%;left:0;width:100%;text-align:center;
  font:4cqw/1 Georgia;color:#ffdfa4
 }
+@font-face{font-family:Festive;src:url("dancing/DancingScript.ttf") format("truetype");font-weight:400 700;font-display:swap}
+#spread strong em{color:inherit;font:700 6cqw/1 Festive,Pen,cursive;white-space:nowrap}
+.choices label{min-width:0;display:flex;flex-direction:column}
+.choices label input{position:absolute;top:1.3em;left:10px}
+.choices label{padding-inline:10px;padding-top:12px;text-indent:22px}
+.choices strong,.choices .includes{text-indent:0}
+.choices strong{margin-top:auto;padding-top:8px}
+.choices .includes{min-height:148px;grid-template-rows:repeat(4,1fr);line-height:1.2}
+.choices .includes span{min-width:0}
+#awardPDF+a{display:block;margin:8px auto 24px}
+@media(max-width:500px){.choices label{padding-inline:6px;font-size:12px}.choices label input{left:6px;top:12px}.choices .includes{min-height:165px}}

@@ -1,4 +1,11 @@
 export function openStudio(){
+ if(mode()==='print'){
+  const guide=document.createElement('a')
+  guide.href='Self-print-Tutorial.pdf'
+  guide.download='ColorElves-Self-print-Tutorial.pdf'
+  guide.textContent='Self-print Tutorial PDF ↓'
+  $('awardPDF').after(guide)
+ }
  $("awardPDF").onclick=()=>{
   const award=new jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"letter"})
   award.addImage($("diploma").toDataURL("image/jpeg",.98),"JPEG",0,0,792,612)
@@ -108,7 +115,11 @@ function storyPage(i){
  const [day,home]=chapterLines(i)
  g.textAlign='left';g.fillStyle='#ffdfa4'
  g.font='800 115px Nunito, sans-serif'
- g.fillText(day,100,202,1075)
+ const prefix=day.slice(0,6)
+ g.fillText(prefix,100,202)
+ const x=100+g.measureText(prefix).width
+ g.font='700 136px Festive, cursive'
+ g.fillText(day.slice(6),x,202)
  g.font='800 86px Nunito, sans-serif'
  g.fillText(home,100,307,1075)
  g.fillStyle='#fff9e9';g.textAlign='center';g.textBaseline='middle'
@@ -181,7 +192,7 @@ $('pdf').onclick=async()=>{
  const empty=photos.findIndex(p=>!captions.get(p)?.trim());if(empty>=0){preview(empty);$('caption').focus();$('aiStatus').textContent='Write a sentence for this page or choose AI captions.';return}
  let doc=new jspdf.jsPDF({unit:'pt',format:'letter'});$('pdf').disabled=true;lock(true)
  try{
- await Promise.allSettled([document.fonts.load('800 115px Nunito'),document.fonts.load('80px Reader')])
+ await Promise.allSettled([document.fonts.load('800 115px Nunito'),document.fonts.load('80px Reader'),document.fonts.load('700 136px Festive')])
  for(let i=0;i<photos.length;i++){
  $('pdf').textContent='Drawing page '+(i+1);await new Promise(r=>setTimeout(r,15))
  if(!i){
