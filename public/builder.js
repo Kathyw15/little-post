@@ -16,9 +16,7 @@ $('elf').onchange=async e=>{
  let im=new Image();im.src=src;await im.decode()
  let k=Math.min(1,1200/Math.max(im.width,im.height))
  portrait=canvas(im.width*k,im.height*k);portrait.getContext('2d').drawImage(im,0,0,portrait.width,portrait.height)
- $('choose').textContent='Replace elf portrait'
- $('elfNote').textContent='Portrait added.'
- $('choose').prepend(portrait)
+ useFace(portrait,true)
  }catch{$('elfNote').textContent='Try a JPG or PNG photo.'}finally{lock(false);URL.revokeObjectURL(src);e.target.value=''}
 }
 

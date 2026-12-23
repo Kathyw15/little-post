@@ -142,7 +142,7 @@ $('order').onsubmit=async e=>{
  e.preventDefault()
  const button=e.target.querySelector('button'),msg=$('receipt')
  if(busy)return
- if(!portrait||!$('kid').value.trim()){msg.textContent='Add an elf portrait and a name in Step 1.';return}
+ if(!heads.length||!portrait||!$('kid').value.trim()){msg.textContent='Add an elf portrait and a name in Step 1.';return}
  if(photos.length<5){msg.textContent='Add your own 5–10 photos in Step 2.';return}
  if(mode()==='deliver'&&!choice){msg.textContent='Check shipping, then choose a delivery service.';return}
  lock(true)
@@ -161,7 +161,7 @@ $('order').onsubmit=async e=>{
    if(!window.jspdf)await new Promise((resolve,reject)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=resolve;lib.onerror=reject;document.head.append(lib)
    })
-   const {openStudio}=await import('./render.mjs')
+   const {openStudio}=await import('./render.mjs?v=15')
    openStudio()
   }catch{
    const retry=document.createElement('button')

@@ -1,12 +1,18 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Color Elves • One last elf surprise</title><link rel=stylesheet href="studio.css">
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Color Elves • One last elf surprise</title><link rel=stylesheet href="studio.css"><link rel=stylesheet href="gift.css">
 <link rel=icon href=elf.webp><header><a class=brand href="./"><img src="elf.webp" alt="Color Elves"></a><nav><a href="#ideas">Elf ideas</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
 <main>
-<div class=hero><div class=intro><span class=script>From your elf, with love</span><h1>One last<br><em>Elf surprise.</em></h1><p>A personal goodbye video and a coloring book starring your elf, made from your photos.</p><small>From $24.99 USD</small></div><img src=gift.webp alt="A Christmas coloring book and a tablet showing a toy elf"></div>
+<div class=hero><div class=intro><span class=script>From your elf, with love</span><h1>A Christmas<br><em>to remember.</em></h1><p>Give your child a coloring book of their elf’s adventures and a special video message from their elf, just for them.</p><small>From $24.99 USD</small></div>
+<div class=magic role=img aria-label="A gift opens to reveal a personalized coloring book and a video message">
+<div class=prizes><canvas id=sample></canvas><div class=tablet><i>▶</i></div></div>
+<div class=box></div><div class=lid><svg viewBox="0 0 200 70"><path fill="none" stroke="#ecab41" stroke-width="13" d="M100 58 C-25 66 36 -58 100 58 C225 66 164 -58 100 58"/></svg></div>
+<span>✦</span><span>✧</span><span>✦</span></div></div>
 <div id=builder>
-<section id=start><div class=step>01</div><div><h2>Meet your elf</h2><div class=personal>
+<section id=start><div class=step>01</div><div><h2>Meet your elf</h2><div class=personal><div>
+<div id=avatars><button id=choose aria-label="Upload a custom elf photo">＋</button></div>
+<input hidden id=elf type=file accept="image/*"><small id=elfNote>Tap + to use your own elf’s face.</small>
 <label for=kid>Child’s first name</label><input id=kid maxlength=22 placeholder="e.g. Rosie" autocomplete=off>
-<input hidden id=elf type=file accept="image/*"><button id=choose class=upload><span>＋</span> Add a photo of your elf</button>
-<small id=elfNote>Choose a clear photo of your elf’s face.</small></div></div></section>
+<b>Choose a cover</b><div id=styles></div></div>
+<canvas id=jacket width=1020 height=1320 aria-label="Live book cover"></canvas></div></div></section>
 <section id=book><div class=step>02</div><div><h2>Pick 5–10 adventures</h2>
 <input hidden type=file multiple accept="image/*" id=files><button id=pick class=upload><span>＋</span> Choose photos</button>
 <div class=gallery hidden><div id=list></div><div class=selected><div id=real></div><button id=remove aria-label="Remove selected photo">×</button></div></div><small id=count></small><div id=notice role=status></div></div></section>
@@ -26,11 +32,11 @@
 <section id=ideas><b>ON TIKTOK</b><h2>Popular #elfontheshelf</h2><small>Top 10 by views among public TikTok highlights we found with this hashtag.</small>
 <div id=feed></div><div class=controls><button hidden id=back aria-label="Previous TikTok">←</button><a href="https://www.tiktok.com/tag/elfontheshelf" target=_blank rel=noopener>#elfontheshelf ↗</a><button hidden id=forward aria-label="Next TikTok">→</button></div></section>
 <section id=faq><h2>Questions &amp; answers</h2>
-<details><summary>Which photos should I choose?</summary>Start with a front-facing portrait of your elf, then add 5–10 adventures. Bright photos with a simple background make the clearest outlines.</details>
+<details><summary>Which photos should I choose?</summary>Pick an elf or upload a close-up with the face centered, then add 5–10 adventures. Bright photos with a simple background make the clearest outlines.</details>
 <details><summary>Can I change the story?</summary>Yes. Each spread has its own editable sentence. Review every caption before saving. Personal photos use automatic outlines.</details>
 <details><summary>How do I print at home?</summary>Print the US Letter PDF double-sided, flipping on the long edge. A title page keeps each story on the left and its drawing on the right.</details>
 <details><summary>Will my book arrive before Christmas?</summary>Check your postcode for a delivery estimate. Allow extra time for review and holiday delays. Print fulfillment is not yet open.</details>
 <details><summary>Are my photos private?</summary>We keep your email and delivery selection for up to 30 days. Photos stay in your browser unless you choose AI captions. We send only reduced adventure photos for that step. Save your video and book before you close this tab.</details>
 <details><summary>How can I contact you?</summary><a href="contact.html">Contact Color Elves</a> with your question and a reply email.</details></section>
 </main><footer>Color Elves · Preview edition · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js"></script></html>
+<script src="builder.js?v=15"></script><script src="stories.js"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=15"></script></html>

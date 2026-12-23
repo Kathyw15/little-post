@@ -75,18 +75,7 @@ const inputs=original.map((line,i)=>{
  let el=document.createElement('textarea');el.value=line;el.maxLength=130;el.setAttribute('aria-label','Sentence '+(i+1));$('words').append(el);return el
 })
 const linesOf=()=>inputs.map(x=>x.value.trim())
-function coverArt(){
- const c=canvas(1275,1650),g=c.getContext('2d')
- fill(g,'#fff5da')
- g.strokeStyle='#ac2e26';g.lineWidth=14;g.strokeRect(38,38,1199,1574)
- label(g,'✦   COLOR ELVES   ✦',160,49,'#ac2e26')
- label(g,nameOf()+'’s',334,144)
- label(g,'Elf Adventures',477,122,'#ac2e26')
- const photo=portrait||photos[0]
- if(photo)fit(g,photo,1000,885,996)
- label(g,'MY COLORING STORYBOOK',1550,48)
- return c
-}
+function coverArt(){return $('jacket')}
 function opening(g,p,name,caption){
  fill(g,'#10392f')
  label(g,'✦   COLOR ELVES   ✦',69,25,'#f6ce76')
