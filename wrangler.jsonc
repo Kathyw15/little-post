@@ -79,14 +79,5 @@
         "bucket_name": "colorelves-private-test"
       }
     ]
-  },
-  "rules": [
-    {
-      "type": "Text",
-      "globs": [
-        "**/*.sql"
-      ],
-      "fallthrough": true
-    }
-  ]
+  }
 }
