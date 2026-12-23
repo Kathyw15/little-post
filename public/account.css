@@ -7,3 +7,13 @@
 #sort{display:flex;gap:8px}
 #movie audio{width:100%}
 #studio #approve{background:#16493e}
+#account.occasion{padding:clamp(20px,6vw,58px) 16px;background:radial-gradient(ellipse at center,#fff4d9,transparent 70%);overflow:hidden}
+.occasion h2{margin:14px auto;color:#16493e;line-height:1.08}
+.occasion p{max-width:430px;margin:auto;line-height:1.58;text-wrap:pretty}
+.keepsakes{display:flex;align-items:center;justify-content:center;margin:34px auto 42px;max-width:475px}
+.keepsakes canvas{width:43%;height:auto;transform:rotate(-6deg);box-shadow:0 10px 22px #41201233;border-radius:4px}
+.keepsakes canvas+canvas{width:53%;margin:10% 0 0 -5%;transform:rotate(6deg)}
+.cheer .script{display:inline-block;color:#b33728}
+@media(prefers-reduced-motion:no-preference){
+.cheer .keepsakes,.cheer .script{animation:unwrap .78s cubic-bezier(.19,1.45,.45,1)}
+@keyframes unwrap{from{transform:translateY(26px) scale(.65);opacity:0}to{transform:none;opacity:1}}}

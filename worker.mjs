@@ -1,7 +1,36 @@
 import {highlights} from './tags.mjs'
 import {commerce,purge} from './commerce.mjs'
 import {reply,collect} from './inbox.mjs'
-export {Inbox} from './inbox.mjs'
+import {Inbox as ContactInbox} from './inbox.mjs'
+import {produce} from './commerce.mjs'
+
+// One isolated alarm per gift. The contact inbox keeps its own cleanup alarm.
+export class Inbox extends ContactInbox {
+ async scheduleGift(id,version){
+  await this.ctx.storage.put('job',{id,version,attempt:0})
+  await this.ctx.storage.setAlarm(Date.now()+1000)
+ }
+ async alarm(){
+  const store=this.ctx.storage
+  const job=await store.get('job')
+  if(!job)return super.alarm()
+  let delay
+  try{delay=await produce(this.env,job)}
+  catch{
+   job.attempt++
+   if(job.attempt<=5)delay=30000*2**job.attempt
+   else{
+    await this.env.DB.prepare("UPDATE gifts SET state='delayed' WHERE id=? AND version=? AND state='processing'").bind(job.id,job.version).run()
+    console.error('Gift rendering or ready email needs attention')
+   }
+  }
+  if((await store.get('job'))?.version!==job.version)return
+  if(delay){
+   await store.put('job',job)
+   await store.setAlarm(Date.now()+delay)
+  }else await store.delete('job')
+ }
+}
 import shipping from './api/shipping.js'
 export default {
  async scheduled(event,env,ctx){ctx.waitUntil(purge(env))},

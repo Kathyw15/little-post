@@ -1,18 +1,10 @@
 export function openStudio(){
- if(mode()==='print'){
-  const guide=document.createElement('a')
-  guide.href='Self-print-Tutorial.pdf'
-  guide.download='ColorElves-Self-print-Tutorial.pdf'
-  guide.textContent='Self-print Tutorial PDF ↓'
-  $('awardPDF').after(guide)
- }
  function awardFile(){
   const award=new jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"letter"})
   award.addImage($("diploma").toDataURL("image/jpeg",.98),"JPEG",0,0,792,612)
   return award
  }
- $('awardPDF').onclick=()=>awardFile().save('Elf-Certificate.pdf')
- let index=0,movieId=''
+ let index=0
 function lock(on){
  for(const x of document.querySelectorAll('#studio button,#studio textarea,#studio input'))x.disabled=on
 }
@@ -177,39 +169,20 @@ $('pdf').onclick=async()=>{
 $('pronunciation').value=pronounce
 $('pronunciation').placeholder=nameOf()
 $('pronunciation').oninput=()=>{
- pronounce=$('pronunciation').value;movieId='';queueSave()
- $('film').removeAttribute('src');$('film').load();$('sound').hidden=true
+ pronounce=$('pronunciation').value;queueSave()
 }
-async function media(type){
- lock(true)
- try{
-  await flush()
-  if(type==='voice'){
-   const sound=$('sound')
-   sound.src=URL.createObjectURL(await call('voice'+scope(),{},true))
-   sound.hidden=false;await sound.play()
-  }else{
-   note('Preparing your greeting…')
-   movieId=(await call('movie'+scope(),{})).id
-   $('film').src=URL.createObjectURL(await call(file(order.id,movieId),undefined,true))
-   $('film').hidden=false;note('Ready to review')
-  }
- }catch(e){note(e.message)}finally{lock(false)}
-}
-$('listen').onclick=()=>media('voice')
-$('go').onclick=()=>media('movie')
 $('approve').onclick=async()=>{
  if(!complete())return
- if(!movieId){note('Create a goodbye video before approval.');$('go').focus();return}
- if(!confirm('Approve this gift? Later changes require a manual remake.'))return
+
+ if(!confirm('Start making this gift? Later changes require a manual remake.'))return
  lock(true)
  try{
   await flush()
-  $('finalNote').textContent='Saving your finished gift…'
+  $('finalNote').textContent='Preparing your pages… Please keep this tab open.'
   const upload=async doc=>(await call('asset'+scope(),doc.output('blob'))).id
   const book=await upload(await bookFile()),award=await upload(awardFile())
-  await call('approve'+scope(),{book,award,movie:movieId,version:active.version})
-  location.replace(hub+suffix)
+  await call('submit'+scope(),{book,award,version:active.version})
+  location.replace(admin?hub+suffix:'/?status='+active.id+suffix)
  }catch(err){$('finalNote').textContent=err.message;lock(false)}
 }
 $('draft').onclick=async()=>{
@@ -237,5 +210,5 @@ $('draft').onclick=async()=>{
 
 $('title').textContent=nameOf()+'’s adventures'
 $('aiBox').hidden=false
-$('cover').append(coverArt().cloneNode(false));$('cover').firstChild.getContext('2d').drawImage(coverArt(),0,0);$('film').hidden=true;preview(0)
+$('cover').append(coverArt().cloneNode(false));$('cover').firstChild.getContext('2d').drawImage(coverArt(),0,0);preview(0)
 }

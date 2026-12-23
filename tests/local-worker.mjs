@@ -1,6 +1,6 @@
 // Local-only provider fixtures. Never deploy this entry point.
 import worker from '../worker.mjs'
-export {Inbox} from '../inbox.mjs'
+export {Inbox} from '../worker.mjs'
 const send=globalThis.fetch
 let sent=[]
 globalThis.fetch=async(input,init)=>{
@@ -11,7 +11,7 @@ globalThis.fetch=async(input,init)=>{
  }
  if(url.hostname==='api.resend.com'){sent.push(await req.json());return Response.json({id:'test'})}
  if(url.hostname==='api.lulu.com')return Response.json([{carrier_service_name:'Standard',cost_excl_tax:'5.50',currency:'USD',min_delivery_date:'2026-12-22',max_delivery_date:'2026-12-25'}])
- if(url.hostname==='mock.invalid')return new Response('test fixture')
+ if(url.hostname==='mock.invalid')return new Response('0000ftypisom0000',{headers:{'Content-Type':'video/mp4'}})
  if(url.hostname==='www.tiktok.com')return new Response('')
  return send(req)
 }

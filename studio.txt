@@ -1,11 +1,8 @@
-<div class="made"><span class=script>Made for you</span><h2 id=title></h2><p>Review each gift before approving. Your private files expire after 30 days.</p></div>
-<div class=gifts><div><b>Book cover</b><div id=cover></div></div><div><b>Video</b><video id=film playsinline controls></video></div></div>
-<button id=awardPDF>Download award certificate PDF ↓</button>
+<div class="made"><span class=script>One last touch</span><h2 id=title></h2><p>Add a story to each photo, then send your gift to the elves.</p></div><div id=cover hidden></div>
 <div id=movie><label>How should your elf say the name?<input maxlength=36 id=pronunciation placeholder="Optional spelling, e.g. ROH-zee"></label>
-<button id=listen>Hear the name</button><audio id=sound controls hidden></audio>
-<button id=go class=cta>Create goodbye video</button><div id=status role=status></div></div>
+</div>
 <h2>Your coloring book</h2><div class=compare><div><b>BOOK PREVIEW</b><div id=spread><div id=left><strong id=chapter></strong><span id=story></span>✦</div><div id=pages></div></div></div></div>
 <div class=controls><button id=prev aria-label="Previous spread">←</button><span id=page></span><button id=next aria-label="Next spread">→</button></div>
 <label>Edit this adventure<textarea id=caption maxlength=140></textarea></label>
 <div id=aiBox hidden><small>AI drafts send reduced copies of your selected adventure photos to Cloudflare Workers AI. Only use photos you have permission to share.</small><button id=draft>Write missing captions with AI</button><small id=aiStatus role=status></small></div>
-<label>Outline detail<input id=detail type=range min=20 max=75 value=56></label><button id=pdf>Preview storybook PDF ↓</button><small>After approval, changes go to our team for a manual remake.</small><button class=cta id=approve>Approve this gift</button><p id=finalNote role=status></p>
+<label>Outline detail<input id=detail type=range min=20 max=75 value=56></label><button id=pdf>Preview storybook PDF ↓</button><small>After approval, changes go to our team for a manual remake.</small><button class=cta id=approve>Make my gift →</button><p id=finalNote role=status></p>

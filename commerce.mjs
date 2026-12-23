@@ -29,8 +29,9 @@ async function session(e,oid,email,seconds=86400){
 }
 async function mail(e,email,oid,subject){
  const token=uid()+uid(),hash=await digest(token)
- await sql(e,"INSERT INTO access VALUES(?,'link',?,?,?)",hash,oid,email,Date.now()+900000).run()
- const text=subject+'\n\nContinue securely at '+e.SITE+'/#access='+token+'\nThis single-use link expires in 15 minutes. For a new link, visit My Orders. Save your gifts within 30 days of purchase.'
+ const expires=oid?(await sql(e,'SELECT expires FROM orders WHERE id=?',oid).first()).expires:Date.now()+900000
+ await sql(e,"INSERT INTO access VALUES(?,?,?,?,?)",hash,oid?'gift':'link',oid,email,expires).run()
+ const text=subject+'\n\nContinue securely at '+e.SITE+'/#access='+token+(oid?'\nKeep this private link to return to your gift until '+new Date(expires).toUTCString()+'. Anyone with it can access this order.':'\nThis single-use link expires in 15 minutes.')
  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:e.MAIL_FROM,to:[email],subject,text})})
  check(response.ok,503,'Email delivery unavailable.')
 }
@@ -116,6 +117,28 @@ async function requireFiles(e,oid,ids,kind){
  const result=await rows(e,'SELECT id FROM assets WHERE oid=? AND kind=? AND ready=1 AND id IN ('+ids.map(()=>'?').join(',')+')',oid,kind,...ids)
  check(result.length===new Set(ids).size)
 }
+async function schedule(e,g){
+ await e.BOX.getByName('gift:'+g.id).scheduleGift(g.id,g.version)
+}
+export async function produce(e,job){
+ const g=await sql(e,'SELECT * FROM gifts WHERE id=?',job.id).first()
+ if(!g)return
+ const o=await sql(e,"SELECT * FROM orders WHERE id=? AND status IN ('paid','address_review') AND expires>?",g.oid,Date.now()).first()
+ if(!o)return
+ if(g.state==='processing'&&g.version===job.version){
+  if(!e.MEDIA_URL||!e.MEDIA_TOKEN)return 3600000
+  const d=JSON.parse(g.draft)
+  const r=await fetch(e.MEDIA_URL+'/movie',{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({name:d.pronounce||d.name,scene:d.theme,face:d.face}),signal:AbortSignal.timeout(90000)})
+  check(r.ok&&r.headers.get('content-type')?.includes('video/mp4'))
+  const bytes=await r.arrayBuffer()
+  check(bytes.byteLength>12&&new TextDecoder().decode(bytes.slice(4,8))==='ftyp')
+  const movie=await store(e,o.id,'movie',bytes,'video/mp4')
+  const result=await sql(e,"UPDATE gifts SET state='approved',files=?,version=version+1 WHERE id=? AND state='processing' AND version=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status IN ('paid','address_review') AND expires>?)",
+   JSON.stringify({...JSON.parse(g.files),movie}),g.id,g.version,o.id,Date.now()).run()
+  if(!result.meta.changes)return
+ }else if(g.state!=='approved'||g.version!==job.version+1)return
+ await mail(e,o.email,o.id,'ColorElves · Your gift is ready!')
+}
 async function route(req,e,ctx){
  const url=new URL(req.url),path=url.pathname.slice(5),now=Date.now()
  check(e.DB&&e.MEDIA,503,'Order services are not configured.')
@@ -136,7 +159,9 @@ async function route(req,e,ctx){
   return reply({ok:true})
  }
  if(post&&path==='redeem'){
-  const a=await sql(e,"DELETE FROM access WHERE kind='link' AND hash=? AND expires>? RETURNING *",await digest((await json(req)).token),now).first()
+  const key=await digest((await json(req)).token)
+  const a=await sql(e,"SELECT * FROM access WHERE kind='gift' AND hash=? AND expires>?",key,now).first() ||
+   await sql(e,"DELETE FROM access WHERE kind='link' AND hash=? AND expires>? RETURNING *",key,now).first()
   check(a,401,'This link expired or was already used. Request a new one.')
   return session(e,a.oid,a.oid?null:a.email)
  }
@@ -162,7 +187,7 @@ async function route(req,e,ctx){
    const gifts=all.filter(g=>g.oid===o.id)
    items.push({id:o.id,mode:o.mode,status:o.status,expires:o.expires,amount:o.amount,
     ...(staff?{payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
-    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),files:JSON.parse(g.files)}))})
+    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
   }
   return reply({items,more,studio:items.length?studio:null})
  }
@@ -188,6 +213,13 @@ async function route(req,e,ctx){
   check(note)
   const changed=await sql(e,"UPDATE gifts SET request=?,state='review',version=version+1 WHERE id=? AND state IN ('approved','shipped')",note,g.id).run()
   check(changed.meta.changes,409)
+  return reply({ok:true})
+ }
+ if(staff&&path==='retry'&&['processing','delayed'].includes(g.state)){
+  check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Connect the video service first.')
+  const updated=await sql(e,"UPDATE gifts SET state='processing',version=version+1 WHERE id=? AND version=? RETURNING *",g.id,g.version).first()
+  check(updated,409)
+  await schedule(e,updated)
   return reply({ok:true})
  }
  if(staff&&path==='manage'){
@@ -226,24 +258,13 @@ async function route(req,e,ctx){
   return reply(v)
  }
  const d=JSON.parse(g.draft)
- if(path==='voice'||path==='movie'){
-  const name=d.pronounce||d.name
-  check(name&&e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Voice service unavailable.')
-  const quota=await sql(e,'UPDATE orders SET renders=renders+1 WHERE id=? AND renders<qty*40',o.id).run()
-  check(quota.meta.changes,429)
-  const response=await fetch(e.MEDIA_URL+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({name,scene:d.theme,face:d.face}),signal:AbortSignal.timeout(90000)})
-  check(response.ok,503,'Video or voice template unavailable. Please retry later.')
-  if(path==='voice')return new Response(response.body,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store'}})
-  return reply({id:await store(e,o.id,'movie',await response.arrayBuffer(),'video/mp4')})
- }
- if(path==='approve'){
-  check(d.name&&d.photos.length>=5&&d.photos.every(p=>p.text)&&b.movie&&b.book&&b.award)
-  await requireFiles(e,o.id,[b.movie],'movie')
+ if(path==='submit'){
+  check(d.name&&d.photos.length>=5&&d.photos.every(p=>p.text)&&b.book&&b.award)
   await requireFiles(e,o.id,[b.book,b.award],'pdf')
-  const result=await sql(e,"UPDATE gifts SET state='approved',files=?,version=version+1 WHERE id=? AND state=? AND version=?",
-   JSON.stringify({book:b.book,award:b.award,movie:b.movie}),g.id,g.state,b.version).run()
-  check(result.meta.changes,409,'Reload to see the latest revision.')
-  ctx.waitUntil(mail(e,o.email,o.id,'ColorElves · Your gifts are ready to download'))
+  const job=await sql(e,"UPDATE gifts SET state='processing',files=?,version=version+1 WHERE id=? AND state=? AND version=? RETURNING *",
+    JSON.stringify({book:b.book,award:b.award}),g.id,g.state,b.version).first()
+  check(job,409)
+  await schedule(e,job)
   return reply({ok:true})
  }
  check(false,404)
