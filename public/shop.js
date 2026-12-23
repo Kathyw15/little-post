@@ -94,8 +94,8 @@ function carousel(ids){
   cover.className='cover';cover.textContent='▶ Play video'
   const placeholder=()=>{
    const pic=new Image();pic.src='adventures/'+String(feedIndex+1).padStart(2,'0')+'.webp'
-   pic.alt='Color Elves illustration for TikTok link';cover.prepend(pic)
-   const tag=document.createElement('small');tag.textContent='Color Elves sample cover';tag.className='tag';cover.append(tag)
+   pic.alt='ColorElves illustration for TikTok link';cover.prepend(pic)
+   const tag=document.createElement('small');tag.textContent='ColorElves sample cover';tag.className='tag';cover.append(tag)
   }
   const feedIndex=feed.children.length
   if(post.poster){

@@ -83,7 +83,7 @@ const linesOf=()=>inputs.map(x=>x.value.trim())
 function coverArt(){return $('jacket')}
 function opening(g,p,name,caption){
  fill(g,'#10392f')
- label(g,'✦   COLOR ELVES   ✦',69,25,'#f6ce76')
+ label(g,'✦   ColorElves   ✦',69,25,'#f6ce76')
  label(g,'Dear '+name+',',157,66,'#fff7df')
  if(p)fit(g,p,720,765,578)
  let rows=[''];g.font='bold 39px Georgia'
@@ -124,7 +124,7 @@ $('share').onclick=async()=>{
  try{
  const blob=await (await fetch(url)).blob()
  const f=new File([blob],$('save').download,{type:blob.type})
- await navigator.share({files:[f],title:'Color Elves'})
+ await navigator.share({files:[f],title:'ColorElves'})
  }catch{note('Download the video and attach it in Mail.')}
 }
 function page(i){
@@ -175,7 +175,7 @@ $('pdf').onclick=async()=>{
  doc.addPage()
  doc.addImage(page(i).toDataURL('image/jpeg',.93),'JPEG',0,0,612,792)
  }
- doc.save('Color-Elves.pdf')
+ doc.save('ColorElves.pdf')
  }finally{$('pdf').textContent='Download coloring book ↓';$('pdf').disabled=false;lock(false)}
 }
 async function movie(ctx,pics,name){
@@ -219,7 +219,7 @@ $('go').onclick=async()=>{
  let blob=await movie(ctx,portrait?[portrait,...photos]:photos,nameOf())
  url=URL.createObjectURL(blob)
  $('film').removeAttribute('poster');$('film').controls=true;$('film').src=url
- $('save').href=url;$('save').download='Color-Elves.'+blob.type.split('/')[1];$('save').hidden=false;$('share').hidden=!navigator.share
+ $('save').href=url;$('save').download='ColorElves.'+blob.type.split('/')[1];$('save').hidden=false;$('share').hidden=!navigator.share
  $('readRow').hidden=!(window.speechSynthesis&&!$('audio').files.length&&linesOf().some((x,i)=>x!==original[i]));note('Ready to play!');$('film').play().catch(()=>{})
  }catch(e){note(e.message+' Try Safari or Chrome.')}
  finally{lock(false);ctx?.close()}

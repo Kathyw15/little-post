@@ -31,6 +31,10 @@ function schedule(){
  if(z.length>=3&&(!['US','CA','GB','AU'].includes(country.value)||country.value==='GB'&&z.length>=5||state.value))
  timer=setTimeout(()=>$('lookup').requestSubmit(),800)
 }
+$('two').onchange=()=>{
+ $('shipLabel').textContent=$('two').checked?'Free shipping':'Plus shipping'
+ schedule()
+}
 zip.oninput=schedule
 country.onchange=()=>{manual=true;schedule()}
 state.oninput=reset
@@ -41,9 +45,10 @@ fetch('/api/locale').then(r=>r.json()).then(data=>{
 function row(parent,title,o,live){
  let d=document.createElement('div'),total=document.createElement('strong'),sub=document.createElement('small')
  if(live)d.className='rate'
- total.textContent=usd(29.99+Number(o.cost_excl_tax))
- sub.textContent='$29.99 + '+usd(o.cost_excl_tax)+' shipping · '+(live?'Lulu arrival ':'')+o.min_delivery_date+' – '+o.max_delivery_date
- if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub);d.onclick=()=>{radio.checked=true;choice={service:title,postcode:zip.value,country:country.value,state:state.value,cost:o.cost_excl_tax};$('total').textContent='Estimated total '+total.textContent+' USD before tax'}}
+ const pair=$('two').checked
+ total.textContent=pair?'$59.98':usd(29.99+Number(o.cost_excl_tax))
+ sub.textContent=(pair?'2 × $29.99 · Free standard shipping':'$29.99 + '+usd(o.cost_excl_tax)+' shipping')+' · '+(live?'Lulu arrival ':'')+o.min_delivery_date+' – '+o.max_delivery_date
+ if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub);d.onclick=()=>{radio.checked=true;choice={service:title,postcode:zip.value,country:country.value,state:state.value,quantity:pair?2:1,cost:pair?0:o.cost_excl_tax};$('total').textContent='Estimated total '+total.textContent+' USD before tax'}}
  else d.append(title+' · '+total.textContent,document.createElement('br'),sub)
  parent.append(d)
 }
@@ -61,13 +66,13 @@ $('lookup').onsubmit=async e=>{
  let v=++version
  rates.textContent='Checking Lulu delivery options…'
  try{
- const body={country:country.value,state:state.value.trim().toUpperCase(),postcode:z}
+ const body={country:country.value,state:state.value.trim().toUpperCase(),postcode:z,quantity:$('two').checked?2:1}
  const r=await fetch('/api/shipping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!r.ok&&r.status!==400)throw Error()
  let options=r.ok?(await r.json()).filter(o=>!o.business_only&&o.currency==='USD'&&o.is_active!==false&&o.cost_excl_tax!=null&&o.min_delivery_date&&o.max_delivery_date):[]
  if(v!==version)return;rates.replaceChildren()
  rates.textContent=options.length?'Estimated total in USD before tax · if sent to print today':'No quote available. Check your postcode or change the destination.'
- options.sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax).forEach(o=>row(rates,o.carrier_service_name||o.level,o,true))
+ options.sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax).slice(0,body.quantity===2?1:options.length).forEach(o=>row(rates,o.carrier_service_name||o.level,o,true))
  const cards=[...rates.querySelectorAll('.rate')]
  if(cards.length){
   cards[0].click()
@@ -196,7 +201,7 @@ $('order').onsubmit=async e=>{
    if(!window.jspdf)await new Promise((resolve,reject)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=resolve;lib.onerror=reject;document.head.append(lib)
    })
-   const {openStudio}=await import('./render.mjs?v=18')
+   const {openStudio}=await import('./render.mjs?v=24')
    openStudio()
   }catch{
    const retry=document.createElement('button')

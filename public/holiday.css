@@ -1,0 +1,24 @@
+.offer{display:block;overflow:hidden;background:#9e241f;color:#fff9e9;text-decoration:none;font-size:14px;line-height:36px}
+.offer div{display:flex;width:max-content;animation:holiday-scroll 68s linear infinite}
+.offer span{white-space:nowrap;padding-inline:22px}
+.offer em{color:#ffce76;font-style:normal;margin:0 8px}
+.offer span:after{content:'❄';color:#ffedc6;margin-left:40px}
+.offer:hover div,.offer:focus div{animation-play-state:paused}
+@keyframes holiday-scroll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.offer div{animation:none;width:100%;justify-content:center}.offer span:not(:first-child),.offer span:after{display:none}.offer span{padding:0;font-size:min(14px,4vw)}}
+.brand img{height:68px;width:66px}
+.intro .script:before,.intro .script:after,.step:before,#faq:before,#help:before,footer:before{
+ content:'';display:inline-block;width:42px;height:42px;background:url(holiday.webp) 0 0/200% 200% no-repeat;vertical-align:middle;pointer-events:none
+}
+.intro .script:before,.intro .script:after{width:1.1em;height:1.1em;margin:0 .42em;transform:rotate(-18deg)}
+.intro .script:after{transform:scaleX(-1) rotate(-18deg)}
+.step{position:relative}
+.step:before{position:absolute;top:48px;left:-6px;transform:rotate(-9deg);background-position:100% 0}
+#book .step:before,#help:before{background-position:100% 100%;transform:rotate(14deg)}
+#shipping .step:before{background-position:0 100%}
+#faq:before,#help:before,footer:before{display:block;margin:0 auto 8px}
+#faq:before{background-position:100% 0;width:54px;height:54px}
+.double{display:flex;gap:10px;padding:14px;background:#ecf5eb;color:#164b35;border-radius:12px;margin:0 0 14px;cursor:pointer}
+.double input[type=checkbox]{flex:none;width:19px;height:19px;accent-color:#175842;margin:1px 0}
+.double small{font-weight:400;margin-top:3px}
+@media(max-width:700px){.step:before{width:30px;height:30px;left:-2px;top:40px}.brand img{height:55px;width:50px}.offer{font-size:13px;line-height:32px}.offer span{padding-inline:12px}}
