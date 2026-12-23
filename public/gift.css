@@ -94,3 +94,6 @@ del{font:15px sans-serif;color:#6f7479}
 #feed small{font-size:12px;margin-bottom:4px}
 #feed .cover .playIcon{display:grid;place-items:center;width:42px;height:42px;padding:0}
 .playIcon:before{content:'';margin-left:4px;border-left:14px solid white;border-block:9px solid transparent}
+.intro{container-type:inline-size;min-width:0}
+.intro h1{font-size:min(9.7cqw,56px);line-height:1.12}
+.intro .script{font-size:min(6.6cqw,30px)}
