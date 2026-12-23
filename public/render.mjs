@@ -1,4 +1,9 @@
 export function openStudio(){
+ $("awardPDF").onclick=()=>{
+  const award=new jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"letter"})
+  award.addImage($("diploma").toDataURL("image/jpeg",.98),"JPEG",0,0,792,612)
+  award.save("Elf-Certificate.pdf")
+ }
 let index=0,url=''
 function lock(on){
  for(const x of document.querySelectorAll('#studio button,#studio textarea,#studio input'))x.disabled=on

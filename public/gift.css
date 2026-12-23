@@ -62,3 +62,6 @@ del{font:15px sans-serif;color:#6f7479}
 #offers strong{float:right;color:var(--red)}
 #offers small{clear:both}
 @media(max-width:620px){h1{font-size:clamp(35px,10.6vw,56px)}.choices del{display:block}.magic{margin-top:20px}}
+.award{margin:34px auto 0;border-top:1px dashed #d5cbb7;padding-top:22px}
+.award h3{font:normal 26px Georgia,serif;margin:0 0 16px}
+#diploma{display:block;width:100%;height:auto;box-shadow:0 8px 19px #4c28161c;margin-top:12px;border-radius:5px}
