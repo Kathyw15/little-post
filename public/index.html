@@ -1,50 +1,36 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Color Elves • One last elf surprise</title><link rel=stylesheet href="shop.css?v=ea76ef9">
-<header><a class=brand href="./"><img src="colorelves.webp" alt="ColorElves"></a><a href="#ideas">Elf ideas</a><a href="#faq">Q&amp;A</a><a href="contact.html">Contact</a></header>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Color Elves • One last elf surprise</title><link rel=stylesheet href="studio.css">
+<link rel=icon href=elf.webp><header><a class=brand href="./"><img src="elf.webp" alt="Color Elves"></a><nav><a href="#ideas">Elf ideas</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
 <main>
-<div class=hero><div><b>PERSONALIZED CHRISTMAS GIFTS</b><h1>One last<br><em>Elf surprise.</em></h1><p>A goodbye video from your elf and a coloring storybook made from your family’s photos.</p><a class=cta href="#start">Make my gift ↓</a><small>From $24.99 USD · Free to preview</small></div><button id=watch aria-label="Watch the sample video"><img src=gift.webp alt="Open coloring book and an iPad playing the elf’s banana prank"><span>▶ &nbsp; Watch the sample</span></button></div>
-<dialog id=trailer><button id=shut>Close ×</button><video controls playsinline preload=none src="adventures.mp4"></video></dialog>
-<section id=start><i>Step 1</i><h2>Make it theirs</h2>
-<p>Your child’s name and your elf’s face go on the book cover and open the video.</p>
-<div class=personal><label>Child’s first name<input id=kid maxlength=22 autocomplete=off placeholder="First name" value=Rosie></label>
-<input hidden type=file accept="image/*" id=elf><button id=choose>＋ Add an elf portrait</button><small id=elfNote>Choose a clear, front-facing photo of your elf.</small></div>
-<div class=gifts><div><b>BOOK COVER</b><div id=cover></div></div><div><b>VIDEO OPENING</b><div class=player><button hidden id=playIntro aria-label="Play personalized video">▶︎</button><video id=film playsinline controls preload=metadata src="adventures.mp4"></video></div></div></div>
-<div id=movie><span hidden id=greeting></span><details id=edit><summary>Edit the elf’s three sentences</summary><div id=words></div><small>Custom text appears in the video. For custom narration, attach a recording of all three lines. Otherwise the saved video is silent. You can listen to the edited text with your device voice during playback.</small>
-<label>Optional voice recording<input type=file accept="audio/*" id=audio></label><button id=defaults>Reset message</button></details>
-<small>Check delivery below before promising an arrival date.</small>
-<label id=readRow hidden><input style="width:auto" type=checkbox id=read checked> Read edited text aloud during playback</label><button id=go class=cta>Create my video</button><div id=status role=status></div><a hidden id=save>Download video ↓</a>
-<button id=share hidden>Share video via Mail</button></div></section>
-<section id=book><i>Step 2</i><h2 id=title>Rosie’s adventures</h2>
-<p>Choose 5–10 photos. Each adventure becomes a story on the left and a coloring page on the right.</p>
-<input hidden type=file multiple accept="image/*" id=files><button id=pick class=cta>＋ Use my photos</button>
-<div class=gallery><div><b>YOUR PHOTOS</b><div id=list></div></div><div><b>SELECTED PHOTO</b><div id=real></div></div></div><small id=count></small><button id=reset>Restore example</button><div id=notice role=status></div>
-<div class=compare><div><b>BOOK PREVIEW</b><div id=spread><div id=left><strong id=chapter></strong><span id=story></span>✦</div><div id=pages></div></div></div></div>
-<div class=controls><button id=prev aria-label="Previous spread">←</button><span id=page></span><button id=next aria-label="Next spread">→</button></div>
-<label>Edit this adventure<textarea id=caption maxlength=140></textarea></label>
-<div id=aiBox hidden><small>AI drafts send reduced copies of your selected adventure photos to Cloudflare Workers AI. Only use photos you have permission to share.</small><button id=draft>Write missing captions with AI</button><small id=aiStatus role=status></small></div>
-<label>Outline detail<input id=detail type=range min=20 max=75 value=56></label><button id=pdf>Download storybook PDF ↓</button>
-</section>
-<section id=shipping><i>Step 3</i><h2>How would you like your gift?</h2>
-<div class=choices><label><input name=mode type=radio value=deliver checked> Deliver <strong>$29.99</strong><small>Printed book + video · Shipping extra</small></label><label><input name=mode type=radio value=print> Self print <strong>$24.99</strong><small>PDF + video · Save $5</small></label></div>
-<div id=delivery>
+<div class=hero><div class=intro><span class=script>From your elf, with love</span><h1>One last<br><em>Elf surprise.</em></h1><p>A personal goodbye video and a coloring book starring your elf, made from your photos.</p><small>From $24.99 USD</small></div><img src=gift.webp alt="A Christmas coloring book and a tablet showing a toy elf"></div>
+<div id=builder>
+<section id=start><div class=step>01</div><div><h2>Meet your elf</h2><div class=personal>
+<label for=kid>Child’s first name</label><input id=kid maxlength=22 placeholder="e.g. Rosie" autocomplete=off>
+<input hidden id=elf type=file accept="image/*"><button id=choose class=upload><span>＋</span> Add a photo of your elf</button>
+<small id=elfNote>Choose a clear photo of your elf’s face.</small></div></div></section>
+<section id=book><div class=step>02</div><div><h2>Pick 5–10 adventures</h2>
+<input hidden type=file multiple accept="image/*" id=files><button id=pick class=upload><span>＋</span> Choose photos</button>
+<div class=gallery hidden><div id=list></div><div class=selected><div id=real></div><button id=remove aria-label="Remove selected photo">×</button></div></div><small id=count></small><div id=notice role=status></div></div></section>
+<section id=shipping><div class=step>03</div><div><h2>Choose your gift</h2>
+<div class=choices><label><input name=mode type=radio value=print checked> Self print <strong>$24.99</strong><small>PDF + video</small></label><label><input name=mode type=radio value=deliver> Deliver <strong>$29.99</strong><small>Book + video, plus shipping</small></label></div>
+<div id=delivery hidden>
 <form id=lookup><label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
 <small id=destination></small><details id=change><summary>Change destination</summary>
 <label>Country or territory<select id=country></select></label><label id=region>Region code if needed<input id=state maxlength=4></label></details>
 <button class=cta>Check shipping & total</button></form>
 <div id=rates aria-live=polite></div>
-<small>Residential street addresses only. Estimates from Lulu include production. Allow another 1–2 business days for manual review. Taxes and import duties may apply. Delivery by Christmas is not guaranteed.</small>
-<details><summary>Compare sample destinations</summary><small>Lulu quotes on Dec 23, 2026 · USD · lowest residential rate. Historical examples only.</small>
-<div id=examples></div></details></div>
-<form id=order><label>Email for your video<input type=email id=email autocomplete=email maxlength=180 placeholder="you@example.com" required></label>
-<p id=total></p><small>Order request only. No charge or automatic email yet. We save your email and delivery selection (including postal code for delivery) for up to 30 days. Photos are not stored. Download your files before leaving.</small>
-<button class=cta>Submit order request</button><div id=receipt role=status></div></form></section>
+<small>Before tax and duties. Allow 1–2 extra business days for review.</small></div>
+<form id=order><label>Email<input type=email id=email autocomplete=email maxlength=180 placeholder="you@example.com" required></label>
+<p id=total></p><small>Preview your book and video after submitting. No payment, printing or automatic email yet.</small>
+<button class=cta>Submit order request →</button><div id=receipt role=status></div></form></div></section></div>
+<section id=studio hidden></section>
 <section id=ideas><b>ON TIKTOK</b><h2>Popular #elfontheshelf</h2><small>Top 10 by views among public TikTok highlights we found with this hashtag.</small>
-<div id=feed></div><div class=controls><button id=back aria-label="Previous TikTok">←</button><a href="https://www.tiktok.com/tag/elfontheshelf" target=_blank rel=noopener>#elfontheshelf ↗</a><button id=forward aria-label="Next TikTok">→</button></div></section>
+<div id=feed></div><div class=controls><button hidden id=back aria-label="Previous TikTok">←</button><a href="https://www.tiktok.com/tag/elfontheshelf" target=_blank rel=noopener>#elfontheshelf ↗</a><button hidden id=forward aria-label="Next TikTok">→</button></div></section>
 <section id=faq><h2>Questions &amp; answers</h2>
 <details><summary>Which photos should I choose?</summary>Start with a front-facing portrait of your elf, then add 5–10 adventures. Bright photos with a simple background make the clearest outlines.</details>
-<details><summary>Can I change the story?</summary>Yes. Each spread has its own editable sentence. Review every caption before saving. Sample drawings are illustrated. Personal photos use automatic outlines.</details>
+<details><summary>Can I change the story?</summary>Yes. Each spread has its own editable sentence. Review every caption before saving. Personal photos use automatic outlines.</details>
 <details><summary>How do I print at home?</summary>Print the US Letter PDF double-sided, flipping on the long edge. A title page keeps each story on the left and its drawing on the right.</details>
 <details><summary>Will my book arrive before Christmas?</summary>Check your postcode for a delivery estimate. Allow extra time for review and holiday delays. Print fulfillment is not yet open.</details>
-<details><summary>Are my photos private?</summary>Photos stay in your browser unless you choose AI captions. We send only reduced adventure photos for that step. Save your video and book before you close this tab.</details>
+<details><summary>Are my photos private?</summary>We keep your email and delivery selection for up to 30 days. Photos stay in your browser unless you choose AI captions. We send only reduced adventure photos for that step. Save your video and book before you close this tab.</details>
 <details><summary>How can I contact you?</summary><a href="contact.html">Contact Color Elves</a> with your question and a reply email.</details></section>
 </main><footer>Color Elves · Preview edition · <a href="contact.html">Contact us</a></footer>
-<script src=pdf.js></script><script src="app.js?v=ea76ef9"></script><script src=postcodes.js></script><script src=data.js></script><script src="shop.js?v=12"></script></html>
+<script src="builder.js"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js"></script></html>
