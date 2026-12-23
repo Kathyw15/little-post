@@ -1,17 +1,43 @@
 const names=new Intl.DisplayNames('en',{type:'region'}),usd=n=>'$'+Number(n).toFixed(2)
 const country=$('country'),state=$('state'),zip=$('zip'),rates=$('rates')
 countries.sort((a,b)=>names.of(a).localeCompare(names.of(b))).forEach(c=>country.add(new Option(names.of(c),c)))
-country.value='US'
-let version=0,choice=null
-function reset(){
- version++;choice=null;$('total').textContent='';rates.replaceChildren()
- $('region').hidden=!(state.required=regions.includes(country.value))
- zip.required=true
- zip.placeholder=country.value==='US'?'10001':zip.required?'Postal code':'Optional'
- state.placeholder=country.value==='US'?'NY':'Region code'
+const locale=new Intl.Locale(navigator.language).region
+let home=countries.includes(locale)?locale:'US',manual=false,version=0,choice=null,timer
+function infer(){
+ const z=zip.value.toUpperCase().replace(/[ -]/g,'')
+ const ca=/^[ABCEGHJKLMNPRSTVXY]\d[A-Z]\d[A-Z]\d$/.test(z)
+ const uk=/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(z)
+ if(!manual)country.value=ca?'CA':uk?'GB':/^\d{9}$/.test(z)&&home==='US'?'US':home
+ let code=''
+ if(country.value==='US'&&/^\d{5}(\d{4})?$/.test(z)){
+  const number=Number(z.slice(0,5))
+  code=postalRanges.find(([min,max])=>min<=number&&number<=max)?.[2]||''
+ }
+ if(country.value==='CA'&&ca)code=({A:'NL',B:'NS',C:'PE',E:'NB',G:'QC',H:'QC',J:'QC',K:'ON',L:'ON',M:'ON',N:'ON',P:'ON',R:'MB',S:'SK',T:'AB',V:'BC',X:/^X0[ABC]/.test(z)?'NU':'NT',Y:'YT'})[z[0]]||''
+ if(country.value==='AU'&&/^\d{4}$/.test(z)){
+  const n=Number(z)
+  code=n>=800&&n<1000?'NT':n>=2600&&n<2620||n>=2900&&n<2921||n>=200&&n<300?'ACT':n>=1000&&n<3000?'NSW':n>=3000&&n<4000||n>=8000&&n<9000?'VIC':n>=4000&&n<5000||n>=9000?'QLD':n>=5000&&n<6000?'SA':n>=6000&&n<7000?'WA':n>=7000&&n<8000?'TAS':''
+ }
+ state.value=code
+ $('region').hidden=!regions.includes(country.value)||!!code
+ $('destination').textContent='Shipping to '+names.of(country.value)+(code?' · '+code:'')
 }
-country.onchange=()=>{zip.value=state.value='';reset()}
-$('lookup').oninput=reset;reset()
+function reset(){
+ clearTimeout(timer);version++;choice=null;$('lookup').querySelector('button').hidden=false;$('total').textContent='';rates.replaceChildren()
+}
+function schedule(){
+ reset();infer()
+ const z=zip.value.trim()
+ if(z.length>=3&&(!['US','CA','GB','AU'].includes(country.value)||country.value==='GB'&&z.length>=5||state.value))
+ timer=setTimeout(()=>$('lookup').requestSubmit(),800)
+}
+zip.oninput=schedule
+country.onchange=()=>{manual=true;schedule()}
+state.oninput=reset
+infer()
+fetch('/api/locale').then(r=>r.json()).then(data=>{
+ if(!manual&&!zip.value&&countries.includes(data.country)){home=data.country;infer()}
+}).catch(()=>{})
 function row(parent,title,o,live){
  let d=document.createElement('div'),total=document.createElement('strong'),sub=document.createElement('small')
  if(live)d.className='rate'
@@ -26,24 +52,35 @@ for(let [key,o] of Object.entries(examples)){
 }
 $('lookup').onsubmit=async e=>{
  e.preventDefault()
+ clearTimeout(timer)
+ if(mode()!=='deliver')return
+ const z=zip.value.trim().toUpperCase()
+ if(!/^[A-Z0-9 -]{2,14}$/.test(z)||country.value==='US'&&!/^\d{5}(-?\d{4})?$/.test(z)){
+ rates.textContent='Check your postal code or change the destination.';return
+ }
+ if(regions.includes(country.value)&&!state.value.trim()){
+ $('change').open=true;rates.textContent='We couldn’t match this postcode. Check the destination and add your region code.';return
+ }
  let v=++version
  rates.textContent='Checking Lulu delivery options…'
  try{
- let address={country:country.value,...state.required&&{state:state.value.trim().toUpperCase()},...zip.value&&{postcode:zip.value.trim().toUpperCase()}}
- let r=location.hostname.endsWith('.github.io')?await fetch('https://api.lulu.com/shipping-options/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currency:'USD',line_items:[{quantity:1,page_count:24,pod_package_id:'0850X1100.BW.STD.SS.060UW444.GXX'}],shipping_address:address})}):await fetch('/api/shipping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({country:country.value,state:state.required?state.value.trim().toUpperCase():'',postcode:zip.value.trim().toUpperCase()})})
+ const body={country:country.value,state:state.value.trim().toUpperCase(),postcode:z}
+ const r=await fetch('/api/shipping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!r.ok&&r.status!==400)throw Error()
  let options=r.ok?(await r.json()).filter(o=>!o.business_only&&o.currency==='USD'&&o.is_active!==false&&o.cost_excl_tax!=null&&o.min_delivery_date&&o.max_delivery_date):[]
- if(v!==version)return
- rates.textContent=options.length?'Estimated total in USD before tax · if sent to print today':'No quote available. Check your postal and region codes or try another destination.'
+ if(v!==version)return;rates.replaceChildren()
+ rates.textContent=options.length?'Estimated total in USD before tax · if sent to print today':'No quote available. Check your postcode or change the destination.'
  options.sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax).forEach(o=>row(rates,o.carrier_service_name||o.level,o,true))
+ rates.querySelector(".rate")?.click()
  }catch{if(v===version)rates.textContent='Live rates unavailable. Please retry or view the dated examples below.'}
 }
 const mode=()=>document.querySelector('input[name=mode]:checked').value
 for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=()=>{
  reset();$('receipt').textContent='';$('delivery').hidden=mode()==='print'
+ if(mode()==='deliver')schedule()
  if(mode()==='print')$('total').textContent='Self print · $24.99 USD · No shipping'
 }
-const fallback=['7722292207809465614','7721809566236790030','7721461637634444574','7721125577255587086','7720791622165794062','7720749569721584910']
+const fallback=[{"id":"7709625749984005409","creator":"lena.tiktokhacker","views":223600000},{"id":"7172533930657189126","creator":"hairbyholliekate","views":85000000},{"id":"7039464462503660847","creator":"mommy_daughter_dancing_","views":59100000},{"id":"7450665948308131114","creator":"unforgettable.chrissy","views":49400000},{"id":"7177810450405526827","creator":"maddieeeee311","views":45600000},{"id":"7445383697118891294","creator":"sam.anthasworld","views":45200000},{"id":"7039530888010681647","creator":"itsalicianicole","views":35800000},{"id":"7173866141591293230","creator":"chanelvanreenen","views":33200000},{"id":"7178406994305387822","creator":"parkerallenstanley","views":30400000},{"id":"7714554072514219294","creator":"itscarissafit","views":24400000}]
 function carousel(ids){
  const feed=$('feed')
  for(const post of ids){
@@ -51,7 +88,7 @@ function carousel(ids){
   const card=document.createElement('article'),frame=document.createElement('iframe'),a=document.createElement('a')
   frame.src='https://www.tiktok.com/player/v1/'+id+'?autoplay=0&controls=1&rel=0'
   frame.title='Elf idea '+(feed.children.length+1);frame.loading='lazy';frame.allowFullscreen=true
-  a.href='https://www.tiktok.com/@elfontheshelf/video/'+id
+  a.href='https://www.tiktok.com/@'+post.creator+'/video/'+id
   a.target='_blank';a.rel='noopener';a.textContent='Open in TikTok ↗'
   const cover=document.createElement('button')
   cover.className='cover';cover.textContent='▶ Play video'
@@ -62,7 +99,7 @@ function carousel(ids){
   }
   const feedIndex=feed.children.length
   if(post.poster){
-   const img=new Image();img.alt='TikTok preview from @elfontheshelf';img.referrerPolicy='no-referrer'
+   const img=new Image();img.alt='TikTok preview from @'+post.creator;img.referrerPolicy='no-referrer'
    img.loading='lazy';img.src=post.poster;img.onerror=()=>{img.remove();placeholder()};cover.prepend(img)
   }else placeholder()
   cover.onclick=()=>{
@@ -70,7 +107,9 @@ function carousel(ids){
    frame.cover=cover;frame.allow='autoplay; fullscreen';frame.src=frame.src.replace('autoplay=0','autoplay=1')
    cover.replaceWith(frame)
   }
-  card.append(cover,a);feed.append(card)
+  const credit=document.createElement('small')
+  credit.textContent='@'+post.creator+' · '+new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(post.views)+' views'
+  card.append(cover,credit,a);feed.append(card)
  }
  function move(direction){
   let end=feed.scrollWidth-feed.clientWidth
@@ -81,11 +120,15 @@ function carousel(ids){
  }
  $('back').onclick=()=>move(-1);$('forward').onclick=()=>move(1)
 }
-fetch('/api/tiktok?covers=2',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()).then(ids=>carousel(Array.isArray(ids)&&ids.length?ids:fallback)).catch(()=>carousel(fallback))
+fetch('/api/tiktok?tag=elfontheshelf-v3',{signal:AbortSignal.timeout(8500)}).then(r=>r.json()).then(ids=>{
+ const posts=new Map(fallback.map(p=>[p.id,p]))
+ for(const post of ids)if(post.creator)posts.set(post.id,post)
+ carousel([...posts.values()].sort((a,b)=>b.views-a.views).slice(0,10))
+}).catch(()=>carousel(fallback))
 $('order').onsubmit=async e=>{
  e.preventDefault()
  const button=e.target.querySelector('button'),msg=$('receipt')
- if(!portrait||!$('kid').value.trim()){msg.textContent='Add a full-body elf photo and a name in Step 1.';return}
+ if(!portrait||!$('kid').value.trim()){msg.textContent='Add an elf portrait and a name in Step 1.';return}
  if(sample||photos.length<5){msg.textContent='Add your own 5–10 photos in Step 2.';return}
  if(mode()==='deliver'&&!choice){msg.textContent='Check shipping, then choose a delivery service.';return}
  button.disabled=true

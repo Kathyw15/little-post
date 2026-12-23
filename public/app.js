@@ -75,6 +75,38 @@ const inputs=original.map((line,i)=>{
 const nameOf=()=>$('kid').value.trim()||'little friend'
 const linesOf=()=>inputs.map(x=>x.value.trim())
 let portrait=null
+function coverArt(){
+ const c=canvas(1275,1650),g=c.getContext('2d')
+ fill(g,'#fff5da')
+ g.strokeStyle='#ac2e26';g.lineWidth=14;g.strokeRect(38,38,1199,1574)
+ label(g,'✦   COLOR ELVES   ✦',160,49,'#ac2e26')
+ label(g,nameOf()+'’s',334,144)
+ label(g,'Elf Adventures',477,122,'#ac2e26')
+ const photo=portrait||photos[0]
+ if(photo)fit(g,photo,1000,885,996)
+ label(g,'MY COLORING STORYBOOK',1550,48)
+ return c
+}
+function opening(g,p,name,caption){
+ fill(g,'#10392f')
+ label(g,'✦   COLOR ELVES   ✦',69,25,'#f6ce76')
+ label(g,'Dear '+name+',',157,66,'#fff7df')
+ if(p)fit(g,p,720,765,578)
+ let rows=[''];g.font='bold 39px Georgia'
+ for(let word of caption.split(/\s+/)){
+ if(g.measureText(rows.at(-1)+word).width>630&&rows.at(-1))rows.push('')
+ rows[rows.length-1]+=word+' '
+ }
+ let size=Math.min(39,230/rows.length)
+ rows.forEach((s,j)=>label(g,s.trim(),1114+(j-(rows.length-1)/2)*size*1.2,size,'#fff8e6'))
+}
+function updateGift(){
+ $('cover').replaceChildren(coverArt())
+ const c=canvas(720,1280)
+ opening(c.getContext('2d'),portrait||photos[0],nameOf(),linesOf()[0])
+ $('film').poster=c.toDataURL('image/jpeg',.9)
+}
+
 const captions=new WeakMap()
 const stories=[
 'I floated down in my tiny parachute and landed just in time for Christmas!',
@@ -111,8 +143,8 @@ $('elf').onchange=async e=>{
  let im=new Image();im.src=src;await im.decode()
  let k=Math.min(1,1200/Math.max(im.width,im.height))
  portrait=canvas(im.width*k,im.height*k);portrait.getContext('2d').drawImage(im,0,0,portrait.width,portrait.height)
- $('portrait').src=portrait.toDataURL('image/jpeg',.85)
- $('elfNote').textContent='This photo will open your video.'
+ $('choose').textContent='Replace elf portrait'
+ $('elfNote').textContent='Your cover and video opening are updated.'
  invalidate()
  }catch{$('elfNote').textContent='Try a JPG or PNG photo.'}finally{URL.revokeObjectURL(src);e.target.value=''}
 }
@@ -157,8 +189,10 @@ function invalidate(){
  $('greeting').textContent='Dear '+nameOf()+','
  $('title').textContent=nameOf()+'’s adventures'
  if(sample&&!portrait&&nameOf()==='Rosie'&&!$('audio').files.length&&linesOf().every((x,i)=>x===original[i]))v.src='adventures.mp4'
- else if(photos.length)v.poster=photos[0].toDataURL('image/jpeg',.8)
- if(v.hasAttribute('src'))v.removeAttribute('poster')
+ updateGift()
+ v.controls=v.hasAttribute('src');$('playIntro').hidden=v.controls
+ $('go').textContent=v.hasAttribute('src')?'Create my video':'▶︎ Make & play my video'
+
 }
 function render(){
  $('detail').parentElement.hidden=sample
@@ -198,7 +232,7 @@ async function demo(){
   c.getContext('2d').drawImage(picture,0,0)
   captions.set(c,stories[photos.length]);photos.push(c);drawings.push(drawing)
  }
- if(!$('kid').value)$('kid').value='Rosie';defaults();render()
+ defaults();render()
  }catch{$('notice').textContent='Sample unavailable. Retry with Restore example or use your own photos.'}
  finally{lock(false)}
 }
@@ -238,8 +272,7 @@ $('pdf').onclick=async()=>{
  try{for(let i=0;i<photos.length;i++){
  $('pdf').textContent='Drawing page '+(i+1);await new Promise(r=>setTimeout(r,15))
  if(!i){
- doc.setFont('times','bold');doc.setFontSize(32)
- doc.text(nameOf()+'’s elf adventures',306,390,{align:'center',maxWidth:510})
+ doc.addImage(coverArt().toDataURL('image/jpeg',.95),'JPEG',0,0,612,792)
  }
  doc.addPage()
  doc.addImage(storyPage(i).toDataURL('image/jpeg',.95),'JPEG',0,0,612,792)
@@ -270,25 +303,18 @@ async function movie(ctx,pics,name){
  function frame(){
  let time=Math.max(0,ctx.currentTime-start),i=ends.findIndex(v=>v>time)
  if(i<0){rec.stop();return}
- fill(g,'#10392f')
- let p=pics[Math.min(pics.length-1,Math.floor(time/duration*pics.length))]
- label(g,'✦   COLOR ELVES   ✦',69,25,'#f6ce76')
- label(g,'Dear '+name+',',157,66,'#fff7df')
- fit(g,p,720,765,578)
- let rows=[''];g.font='bold 39px Georgia'
- for(let word of lines[i].split(/\s+/)){
- if(g.measureText(rows.at(-1)+word).width>630&&rows.at(-1))rows.push('')
- rows[rows.length-1]+=word+' '
- }
- let size=Math.min(39,230/rows.length)
- rows.forEach((s,j)=>label(g,s.trim(),1114+(j-(rows.length-1)/2)*size*1.2,size,'#fff8e6'))
+ const intro=portrait?Math.min(2.5,duration*.25):0
+ const offset=portrait?1:0
+ const pos=time<intro?0:offset+Math.floor((time-intro)/(duration-intro)*(pics.length-offset))
+ opening(g,pics[Math.min(pics.length-1,pos)],name,lines[i])
  note('Creating video · '+Math.floor(time/duration*100)+'% · Keep this tab open')
  requestAnimationFrame(frame)
  }
  frame();return done.finally(()=>stream.getTracks().forEach(t=>t.stop()))
 }
+ $('playIntro').onclick=()=>$('go').click()
 $('go').onclick=async()=>{
- if(photos.length<5)return note('Add at least 5 photos first.')
+ if(photos.length<5)return note('Add at least 5 photos in Step 2 first.')
  if(!$('kid').value.trim())return note('Enter a first name above.')
  if(linesOf().some(x=>!x))return note('Fill in all three sentences.')
  lock(true);invalidate();note('Preparing your video…')
@@ -297,9 +323,9 @@ $('go').onclick=async()=>{
  ctx=new AudioContext();await ctx.resume()
  let blob=await movie(ctx,portrait?[portrait,...photos]:photos,nameOf())
  url=URL.createObjectURL(blob)
- $('film').removeAttribute('poster');$('film').src=url
+ $('film').removeAttribute('poster');$('film').controls=true;$('playIntro').hidden=true;$('film').src=url
  $('save').href=url;$('save').download='Color-Elves.'+blob.type.split('/')[1];$('save').hidden=false;$('share').hidden=!navigator.share
- $('readRow').hidden=!(window.speechSynthesis&&!$('audio').files.length&&linesOf().some((x,i)=>x!==original[i]));note('Ready to play!')
+ $('readRow').hidden=!(window.speechSynthesis&&!$('audio').files.length&&linesOf().some((x,i)=>x!==original[i]));note('Ready to play!');$('film').play().catch(()=>{})
  }catch(e){note(e.message+' Try Safari or Chrome.')}
  finally{lock(false);ctx?.close()}
 }
