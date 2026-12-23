@@ -74,6 +74,61 @@ const inputs=original.map((line,i)=>{
 })
 const nameOf=()=>$('kid').value.trim()||'little friend'
 const linesOf=()=>inputs.map(x=>x.value.trim())
+let portrait=null
+const captions=new WeakMap()
+const stories=[
+'I floated down in my tiny parachute and landed just in time for Christmas!',
+'Peekaboo! I hid inside a snowman made of paper rolls.',
+'I drew silly faces on the bananas. Which smile do you like best?',
+'I read a bedtime story to the bears and their bunny friend.',
+'All aboard! I drove a train made of shoes across the floor.',
+'I went fishing from the ceiling and caught a tiny fish!',
+'I poured a cup of tea for my friends by the Christmas tree.',
+'I balanced bright little balls on top of a picture frame.',
+'I climbed the door using shiny bows as stepping stones.',
+'I left a trail of tiny footprints on the bathroom roll. Oops!'
+]
+function storyPage(i){
+ const c=canvas(1275,1650),g=c.getContext('2d')
+ fill(g,'white');label(g,'Adventure '+(i+1),370,80,'black')
+ const rows=[''];g.font='bold 56px Georgia'
+ for(let word of (captions.get(photos[i])||'').split(/\s+/)){
+  if(g.measureText(rows.at(-1)+word).width>1020&&rows.at(-1))rows.push('')
+  rows[rows.length-1]+=word+' '
+ }
+ rows.forEach((s,j)=>label(g,s.trim(),825+(j-(rows.length-1)/2)*78,56,'black'))
+ label(g,'✦',1370,68,'black');return c
+}
+$('caption').oninput=()=>{
+ if(photos[index])captions.set(photos[index],$('caption').value)
+ $('story').textContent=$('caption').value
+}
+$('choose').onclick=()=>$('elf').click()
+$('elf').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ const src=URL.createObjectURL(file)
+ try{
+ let im=new Image();im.src=src;await im.decode()
+ let k=Math.min(1,1200/Math.max(im.width,im.height))
+ portrait=canvas(im.width*k,im.height*k);portrait.getContext('2d').drawImage(im,0,0,portrait.width,portrait.height)
+ $('portrait').src=portrait.toDataURL('image/jpeg',.85)
+ $('elfNote').textContent='This photo will open your video.'
+ invalidate()
+ }catch{$('elfNote').textContent='Try a JPG or PNG photo.'}finally{URL.revokeObjectURL(src);e.target.value=''}
+}
+$('watch').onclick=()=>{$('trailer').showModal();$('trailer').querySelector('video').play()}
+$('shut').onclick=()=>$('trailer').close()
+$('trailer').onclose=()=>$('trailer').querySelector('video').pause()
+let x0
+$('spread').ontouchstart=e=>x0=e.touches[0].clientX
+$('spread').ontouchend=e=>{let dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>45)preview(index-Math.sign(dx))}
+$('share').onclick=async()=>{
+ try{
+ const blob=await (await fetch(url)).blob()
+ const f=new File([blob],$('save').download,{type:blob.type})
+ await navigator.share({files:[f],title:'Color Elves'})
+ }catch{note('Download the video and attach it in Mail.')}
+}
 function page(i){
  let c=canvas(1275,1650),g=c.getContext('2d')
  fill(g,'white');label(g,nameOf()+'’s elf adventures',140,75,'black')
@@ -82,24 +137,32 @@ function page(i){
  return c
 }
 function preview(i){
+ $('real').replaceChildren()
+ $('story').textContent=$('caption').value=''
+ $('chapter').textContent=''
  if(!photos.length){$('pages').replaceChildren();$('page').textContent='Add photos';return}
  index=(i+photos.length)%photos.length
+ $('real').append(photos[index])
+ $('chapter').textContent='Adventure '+(index+1)
+ $('story').textContent=$('caption').value=captions.get(photos[index])||''
  $('pages').replaceChildren(page(index))
- $('page').textContent='Page '+(index+1)+' of '+photos.length
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('pages').animate([{transform:'perspective(600px) rotateY(-40deg)',transformOrigin:'left',opacity:.4},{transform:'none',opacity:1}],{duration:330})
+ $('page').textContent='Spread '+(index+1)+' of '+photos.length
  Array.from($('list').children).forEach((el,j)=>el.classList.toggle('active',index===j))
 }
 function invalidate(){
  $('readRow').hidden=true;let v=$('film');v.pause();v.removeAttribute('src');v.load()
  if(url)URL.revokeObjectURL(url);url=''
- $('save').hidden=true;note('')
+ $('share').hidden=true;$('save').hidden=true;note('')
  $('greeting').textContent='Dear '+nameOf()+','
  $('title').textContent=nameOf()+'’s adventures'
- if(sample&&nameOf()==='Rosie'&&!$('audio').files.length&&linesOf().every((x,i)=>x===original[i]))v.src='adventures.mp4'
+ if(sample&&!portrait&&nameOf()==='Rosie'&&!$('audio').files.length&&linesOf().every((x,i)=>x===original[i]))v.src='adventures.mp4'
  else if(photos.length)v.poster=photos[0].toDataURL('image/jpeg',.8)
  if(v.hasAttribute('src'))v.removeAttribute('poster')
 }
 function render(){
  $('detail').parentElement.hidden=sample
+ $('aiBox').hidden=sample||!photos.length;$('aiStatus').textContent=''
  $('list').replaceChildren(...photos.map((p,i)=>{
  let b=document.createElement('button');b.style.backgroundImage='url('+p.toDataURL('image/jpeg',.8)+')'
  b.setAttribute('aria-label','Preview page '+(i+1))
@@ -133,9 +196,9 @@ async function demo(){
  for(const [picture,drawing] of pairs){
   let c=canvas(picture.width,picture.height)
   c.getContext('2d').drawImage(picture,0,0)
-  photos.push(c);drawings.push(drawing)
+  captions.set(c,stories[photos.length]);photos.push(c);drawings.push(drawing)
  }
- $('kid').value='Rosie';defaults();render()
+ if(!$('kid').value)$('kid').value='Rosie';defaults();render()
  }catch{$('notice').textContent='Sample unavailable. Retry with Restore example or use your own photos.'}
  finally{lock(false)}
 }
@@ -151,7 +214,7 @@ inputs.forEach(x=>x.oninput=invalidate)
 $('pick').onclick=()=>$('files').click()
 function lock(on){
  busy=on
- for(const x of document.querySelectorAll('#start button,#start input,#movie button,#movie textarea,#audio'))x.disabled=on
+ for(const x of document.querySelectorAll('#start button,#start input,#book button:not(#pdf),#caption,#movie button,#movie textarea,#audio'))x.disabled=on
 }
 $('files').onchange=async e=>{
  lock(true);let bad=0,added=[]
@@ -170,10 +233,17 @@ $('files').onchange=async e=>{
  e.target.value='';render();lock(false)
 }
 $('pdf').onclick=async()=>{
+ const empty=photos.findIndex(p=>!captions.get(p)?.trim());if(empty>=0){preview(empty);$('caption').focus();$('aiStatus').textContent='Write a sentence for this page or choose AI captions.';return}
  let doc=new jspdf.jsPDF({unit:'pt',format:'letter'});$('pdf').disabled=true;lock(true)
  try{for(let i=0;i<photos.length;i++){
  $('pdf').textContent='Drawing page '+(i+1);await new Promise(r=>setTimeout(r,15))
- if(i)doc.addPage()
+ if(!i){
+ doc.setFont('times','bold');doc.setFontSize(32)
+ doc.text(nameOf()+'’s elf adventures',306,390,{align:'center',maxWidth:510})
+ }
+ doc.addPage()
+ doc.addImage(storyPage(i).toDataURL('image/jpeg',.95),'JPEG',0,0,612,792)
+ doc.addPage()
  doc.addImage(page(i).toDataURL('image/jpeg',.93),'JPEG',0,0,612,792)
  }
  doc.save('Color-Elves.pdf')
@@ -225,23 +295,15 @@ $('go').onclick=async()=>{
  let ctx
  try{
  ctx=new AudioContext();await ctx.resume()
- let blob=await movie(ctx,photos,nameOf())
+ let blob=await movie(ctx,portrait?[portrait,...photos]:photos,nameOf())
  url=URL.createObjectURL(blob)
  $('film').removeAttribute('poster');$('film').src=url
- $('save').href=url;$('save').download='Color-Elves.'+blob.type.split('/')[1];$('save').hidden=false
+ $('save').href=url;$('save').download='Color-Elves.'+blob.type.split('/')[1];$('save').hidden=false;$('share').hidden=!navigator.share
  $('readRow').hidden=!(window.speechSynthesis&&!$('audio').files.length&&linesOf().some((x,i)=>x!==original[i]));note('Ready to play!')
  }catch(e){note(e.message+' Try Safari or Chrome.')}
  finally{lock(false);ctx?.close()}
 }
 demo()
-new IntersectionObserver(([entry],observer)=>{
- if(!entry.isIntersecting)return
- observer.disconnect()
- let frame=document.createElement('iframe');frame.title='Recent videos from Elf on the Shelf';frame.width='340';frame.height='470';frame.style.border='0'
- frame.sandbox='allow-scripts allow-popups allow-popups-to-escape-sandbox'
- frame.srcdoc='<style>body{margin:0}</style><blockquote class="tiktok-embed" cite="https://www.tiktok.com/@elfontheshelf" data-unique-id="elfontheshelf" data-embed-type="creator" style="max-width:340px;min-width:288px"><section><a target="_blank" href="https://www.tiktok.com/@elfontheshelf">@elfontheshelf</a></section></blockquote><script async src="https://www.tiktok.com/embed.js"></script>'
- $('feed').append(frame)
-},{rootMargin:'300px'}).observe($('ideas'))
 $('film').onplay=()=>{
  if($('readRow').hidden||!$('read').checked)return
  speechSynthesis.cancel()
@@ -250,3 +312,25 @@ $('film').onplay=()=>{
  speechSynthesis.speak(speech)
 }
 $('film').onpause=()=>window.speechSynthesis?.cancel()
+$('draft').onclick=async()=>{
+ const missing=photos.filter(p=>!captions.get(p)?.trim())
+ if(!missing.length){$('aiStatus').textContent='Every story has text. Clear one to redraft it.';return}
+ lock(true);$('pdf').disabled=true
+ let failed=0
+ try{
+ for(const [i,p] of missing.entries()){
+  $('aiStatus').textContent='Writing '+(i+1)+' of '+missing.length+'…'
+  const scale=Math.min(1,512/Math.max(p.width,p.height)),mini=canvas(Math.max(1,p.width*scale),Math.max(1,p.height*scale))
+  mini.getContext('2d').drawImage(p,0,0,mini.width,mini.height)
+  try{
+   const body=await new Promise(r=>mini.toBlob(r,'image/jpeg',.72))
+   const r=await fetch('/api/caption',{method:'POST',body,signal:AbortSignal.timeout(30000)})
+   if(!r.ok)throw Error()
+   const result=await r.json()
+   if(!result.caption)throw Error()
+   captions.set(p,result.caption);preview(photos.indexOf(p))
+  }catch{failed++}
+ }
+ $('aiStatus').textContent=failed?failed+' captions unavailable. Type your own or retry.':'Review each story before printing.'
+ }finally{lock(false);$('pdf').disabled=photos.length<5}
+}

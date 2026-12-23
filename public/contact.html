@@ -1,0 +1,14 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Contact Color Elves</title><link rel=stylesheet href="shop.css?v=9"><header><strong>✦ Color Elves</strong><a href="./">Back home</a></header><main><section><i>Say hello</i><h1>Contact us</h1><form id=help><label>Your email<input type=email required autocomplete=email maxlength=180 id=email></label><label>Your question<textarea required maxlength=2000 id=question></textarea></label><small>We store your question and email for up to 30 days to respond. Please leave out children’s private details.</small><button class=cta>Send question</button><p role=status id=msg></p></form></section></main>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ const form=e.target,btn=form.querySelector('button'),msg=document.querySelector('#msg')
+ btn.disabled=true
+ try{
+ const r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.querySelector('input').value,question:form.querySelector('textarea').value.trim()})})
+ if(!r.ok||!(await r.json()).saved)throw Error()
+ msg.textContent='Thanks! Your question has been received.';form.reset()
+ }catch{msg.textContent='Your question was not sent. Check your details or retry on colorelves.com.'}
+ finally{btn.disabled=false}
+}
+</script></html>

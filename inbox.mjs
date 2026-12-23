@@ -28,6 +28,7 @@ export async function collect(path,body,env){
  return id?reply({saved:true,id}):reply({},429)
 }
 export async function caption(request,env){
+ if(!env.AI||!env.LIMIT)return reply({},503)
  if(request.headers.get('Content-Type')!=='image/jpeg'||Number(request.headers.get('Content-Length'))>180000)return reply({},400)
  const bytes=new Uint8Array(await request.arrayBuffer())
  if(bytes.length>180000||bytes[0]!==255||bytes[1]!==216)return reply({},400)
