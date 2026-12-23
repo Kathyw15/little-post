@@ -1,7 +1,37 @@
+import {reply,collect,caption} from './inbox.mjs'
+export {Inbox} from './inbox.mjs'
 import shipping from './api/shipping.js'
 export default {
  async fetch(request,env){
-  if(new URL(request.url).pathname!='/api/shipping')return env.ASSETS.fetch(request)
+  if(new URL(request.url).pathname==='/api/tiktok'){
+   const cache=caches.default,key='https://colorelves.com/api/tiktok'
+   try{
+    const cached=await cache.match(key)
+    if(cached)return cached
+    const html=await (await fetch('https://www.tiktok.com/embed/@elfontheshelf',{signal:AbortSignal.timeout(4500)})).text()
+    const ids=[...new Set(Array.from(html.matchAll(/@elfontheshelf\/video\/(\d{19})/g),m=>m[1]))].sort().reverse().slice(0,8)
+    if(ids.length>=3){
+     const response=Response.json(ids,{headers:{'Cache-Control':'public,max-age=3600'}})
+     await cache.put(key,response.clone());return response
+    }
+   }catch{}
+   return Response.json([])
+  }
+  const {pathname:path,origin}=new URL(request.url)
+  if(path==='/api/inbox'){
+   if(!env.INBOX_SECRET||request.headers.get('Authorization')!=='Bearer '+env.INBOX_SECRET)return reply({},403)
+   return reply(await env.BOX.getByName('store').list())
+  }
+  if(['/api/contact','/api/order','/api/caption'].includes(path)){
+   if(request.method!=='POST'||request.headers.get('Origin')!==origin)return reply({},403)
+   if(path==='/api/caption')return caption(request,env)
+   try{
+    const raw=await request.text()
+    if(raw.length>4096)return reply({},413)
+    return await collect(path,JSON.parse(raw),env)
+   }catch{return reply({},400)}
+  }
+  if(path!='/api/shipping')return env.ASSETS.fetch(request)
   if(request.method!=='POST')return new Response(null,{status:405})
   let body
   try {

@@ -2,8 +2,43 @@
   "name": "little-post",
   "main": "worker.mjs",
   "compatibility_date": "2025-09-01",
-  "assets": {"directory":"./public","binding":"ASSETS"},
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "routes": [
-    {"pattern":"colorelves.com","custom_domain":true}
+    {
+      "pattern": "colorelves.com",
+      "custom_domain": true
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BOX",
+        "class_name": "Inbox"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Inbox"
+      ]
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 15,
+        "period": 60
+      }
+    }
   ]
 }
