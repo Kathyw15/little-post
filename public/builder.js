@@ -27,11 +27,11 @@ $('elf').onchange=async e=>{
 }
 
 function selectPhoto(i){
- $('real').replaceChildren(photos[i])
+ if(ordered)showPhoto(i)
  Array.from($('list').children).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
 }
 function render(){
- $('sort').hidden=photos.length<2
+ $('sort').hidden=photos.length<1
  $('demo').hidden=ordered
  $('make').hidden=photos.length<5
  document.querySelector('.gallery').hidden=!photos.length
@@ -42,6 +42,7 @@ function render(){
   el.onclick=()=>selectPhoto(i)
   return el
  }))
+ $('photoEditor').hidden=!photos.length
  if(photos.length)selectPhoto(photos.length-1)
  $('count').textContent=photos.length?photos.length+' of 10 photos added':''
  $('pick').hidden=photos.length===10
@@ -50,7 +51,7 @@ function render(){
 $('remove').onclick=()=>{
  const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
  if(i>=0)photos.splice(i,1)
- render();queueSave()
+ render();updateMake();queueSave()
 }
 $('pick').onclick=()=>ordered?$('files').click():orderFirst('files')
 $('files').onchange=async e=>{
@@ -68,7 +69,7 @@ $('files').onchange=async e=>{
  }
  if(added.length){if(replace)photos.length=0;photos.push(...added)}
  $('notice').textContent=bad?'Some photos did not open. Try JPG or PNG.':e.target.files.length>added.length?'Only the first 10 photos fit.':''
- e.target.value='';render();lock(false);queueSave()
+ e.target.value='';render();lock(false);queueSave();draftStories(added)
 }
 
 const sampleLines=[

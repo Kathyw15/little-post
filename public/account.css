@@ -17,3 +17,34 @@
 @media(prefers-reduced-motion:no-preference){
 .cheer .keepsakes,.cheer .script{animation:unwrap .78s cubic-bezier(.19,1.45,.45,1)}
 @keyframes unwrap{from{transform:translateY(26px) scale(.65);opacity:0}to{transform:none;opacity:1}}}
+#account:has(.orderLink){max-width:1000px;padding-top:0}
+#account .orderLink,#account button.changeLink{display:block;width:max-content;color:#b43124;border:0;box-shadow:none;background:none;text-decoration:none;font:700 15px/1.3 Nunito,sans-serif;padding:12px 0}
+#account .orderLink{margin:0 auto 10px 0;text-align:left}
+#account .orderLink:hover,#account button.changeLink:hover{text-decoration:underline}
+#progress{position:static;font-size:12px;text-align:right;color:#626c73;background:transparent;padding:0;margin:0 auto 8px;max-width:1000px}
+#book:has(#photoEditor:not([hidden])) .gallery{display:block;margin:14px auto 0}
+#book .gallery .selected{display:none}
+#book #sort{justify-content:center;gap:10px;margin:4px auto}
+#book #sort button{font-size:14px;padding:8px 11px;min-height:40px}
+#book #remove{position:static;transform:none;background:none;color:#ae3024;border:none;width:auto;height:auto}
+#photoEditor{max-width:620px;margin:18px auto}
+#photoEditor label{display:block;font-weight:700;margin:18px auto 5px}
+#photoEditor small,#account.occasion small{display:block;margin:12px auto;color:#596471;line-height:1.5}
+#photoEditor textarea,#photoEditor input{width:100%;font-size:16px;padding:12px;border:1px solid #e1d6ca;border-radius:12px;background:white}
+#photoBook,.proofBook{position:relative;display:flex;aspect-ratio:17/11;container-type:inline-size;box-shadow:0 3px #e7ded3,0 6px #89382a,0 15px 32px #40221424;overflow:hidden;border-radius:8px;background:#fffdf8;margin:20px auto;max-width:670px;touch-action:pan-y}
+#photoBook:after,.proofBook:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#1e141133 50%,transparent 55%);pointer-events:none}
+#photoBook>div{display:flex;align-items:center;justify-content:center;width:50%;position:relative;transform:none;background-image:none}
+#photoBook strong{position:absolute;top:6%;left:7%;text-align:left;font:800 4cqw/1.12 Nunito,sans-serif;color:#ffe1ab;white-space:pre-line;max-width:90%;overflow-wrap:anywhere}
+#photoBook em{color:inherit;font:700 5.8cqw/1 Festive,cursive}
+#photoBook #photoText{margin-top:9cqw;color:#fffaf1;font:3.5cqw/1.2 Reader,sans-serif;max-width:86%;overflow-wrap:anywhere}
+#photoBook #photoText.long{font-size:2.8cqw}
+#photoBook canvas{width:92%;height:94%;object-fit:contain}
+.proofBook img{width:100%;height:100%;display:block}
+#account .proofControls{display:flex;align-items:center;justify-content:center;gap:22px}
+#account .proofControls button{margin:0;padding:8px 14px}
+#account video{display:block;max-width:100%;width:490px;max-height:50vh;border-radius:15px;background:#142d34;margin:16px auto}
+#account.occasion .cta{margin:24px auto 6px}
+#account .making,.working:before{color:#bf3926;font-size:32px;display:block;animation:turnstar 2s linear infinite}
+.working:before{content:'✦'}
+@keyframes turnstar{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#account .making,.working:before{animation:none}}

@@ -37,7 +37,15 @@ const token=messages[0].text.match(/access=(\S+)/)[1]
 await api('redeem',{token});await api('redeem',{token})
 assert.equal((await api('orders')).items[0].id,order)
 await api('checkout',{mode:'deliver',qty:1,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:0}},409)
-await api('checkout',{mode:'deliver',qty:2,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:0}})
+const delivery=await api('checkout',{mode:'deliver',qty:2,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:0}})
+const did=new URL(delivery.url).searchParams.get('paid')
+const original=ev.data.object
+ev.data.object={...original,metadata:{order:did},id:'cs_'+did,amount_total:5998,payment_intent:'pi_'+did,customer_details:{email:did+'@example.invalid'},collected_information:{shipping_details:{address:{country:'US',postal_code:'10001'}}}}
+await pay()
+ev.data.object=original
+const queue=await api('orders?mode=deliver',null,200,{Authorization:'Bearer local-only'})
+assert.ok(queue.items.some(o=>o.id===did&&o.gifts.length===2))
+assert.ok(queue.items.every(o=>o.mode==='deliver'))
 await api('save'+q,{draft,version:1},403)
 console.log('Guest checkout, totals, signature, replay, draft isolation, shipping and magic links passed')
 // Exercise an approved identical duplicate and keep a later remake private.
@@ -69,15 +77,25 @@ const photo=await upload('image/jpeg',new Uint8Array([255,216,255,217]))
 const ready={...draft,photos:Array.from({length:5},()=>({id:photo,text:'A little adventure'}))}
 const saved=await api('save'+q,{version:1,draft:ready})
 const pdf=await upload('application/pdf','%PDF-test')
-const files={book:pdf,award:pdf,version:saved.version}
+const files={spreads:ready.photos.map(p=>p.id),book:pdf,award:pdf,version:saved.version}
 await api('submit'+q,files)
 const waiting=(await api('orders')).items.find(x=>x.id===order).gifts[0]
 assert.equal(waiting.state,'processing')
 assert.equal(waiting.files,null)
-for(let n=0;n<75;n++){if((await api('orders')).items.find(x=>x.id===order).gifts[0].state==='approved')break;await new Promise(r=>setTimeout(r,100))}
+for(let n=0;n<75;n++){if((await api('orders')).items.find(x=>x.id===order).gifts[0].state==='proof')break;await new Promise(r=>setTimeout(r,100))}
 await api('save'+q,{version:saved.version+1,draft},409)
 const target=items[0].gifts[1].id
-const copy={version:0,source:gift,sourceVersion:saved.version+2}
+const signed={version:saved.version+2}
+const proof=(await api("orders")).items.find(x=>x.id===order).gifts[0]
+const clip=await fetch(base+"/api/file?order="+order+"&id="+proof.files.movie,{headers:{Cookie:cookie,Range:"bytes=0-1"}})
+assert.equal(clip.status,206)
+assert.equal((await clip.arrayBuffer()).byteLength,2)
+await api('file?order='+order+'&id='+pdf,null,403)
+await api('confirm'+q,{version:0},409)
+await api('confirm'+q,signed)
+await api('confirm'+q,signed,409)
+assert.equal((await fetch(base+'/api/file?order='+order+'&id='+pdf,{headers:{Cookie:cookie}})).status,200)
+const copy={version:0,source:gift,sourceVersion:saved.version+3}
 await api('duplicate?order='+order+'&gift='+target,copy)
 await api('change'+q,{note:'Change the name'})
 await api('manage'+q,{action:'remake'},409)

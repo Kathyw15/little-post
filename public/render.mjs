@@ -1,13 +1,9 @@
-export function openStudio(){
+export async function prepareGift(){
  function awardFile(){
   const award=new jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"letter"})
   award.addImage($("diploma").toDataURL("image/jpeg",.98),"JPEG",0,0,792,612)
   return award
  }
- let index=0
-function lock(on){
- for(const x of document.querySelectorAll('#studio button,#studio textarea,#studio input'))x.disabled=on
-}
 function fill(g,color){g.fillStyle=color;g.fillRect(0,0,g.canvas.width,g.canvas.height)}
 function label(g,s,y,size,color='#154838'){
  g.textAlign='center';g.fillStyle=color;g.font='bold '+size+'px Georgia';g.fillText(s,g.canvas.width/2,y,g.canvas.width*.88)
@@ -17,7 +13,7 @@ function fit(g,p,w,h,y){let k=Math.min(w/p.width,h/p.height);g.drawImage(p,(g.ca
 function outline(p){
  const scale=320/Math.max(p.width,p.height)
  const c=canvas(Math.max(2,p.width*scale),Math.max(2,p.height*scale)),g=c.getContext('2d')
- const w=c.width,h=c.height,n=w*h,detail=Number($('detail').value)
+ const w=c.width,h=c.height,n=w*h,detail=active.draft.detail
  g.imageSmoothingQuality='high';fill(g,'white');g.drawImage(p,0,0,w,h)
  const a=g.getImageData(0,0,w,h).data
  const edges=Array.from({length:256},()=>[])
@@ -106,13 +102,6 @@ function storyPage(i){
  g.textBaseline='alphabetic'
  label(g,'✦',1370,68,'#ffdfa4');return c
 }
-$('caption').oninput=()=>{
- if(photos[index])captions.set(photos[index],$('caption').value);queueSave()
- $('story').textContent=$('caption').value
-}
-let x0
-$('spread').ontouchstart=e=>x0=e.touches[0].clientX
-$('spread').ontouchend=e=>{let dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>45)preview(index-Math.sign(dx))}
 function page(i){
  let c=canvas(1275,1650),g=c.getContext('2d')
  fill(g,'white');label(g,nameOf()+'’s elf adventures',140,75,'black')
@@ -120,95 +109,26 @@ function page(i){
  label(g,'✦   '+(i+1)+'   ✦',1550,46,'black')
  return c
 }
-function preview(i){
- $('real').replaceChildren()
- $('story').textContent=$('caption').value=''
- $('chapter').textContent=''
- if(!photos.length){$('pages').replaceChildren();$('page').textContent='Add photos';return}
- index=(i+photos.length)%photos.length
- 
- setChapter($('left'),$('chapter'),index)
- $('story').textContent=$('caption').value=captions.get(photos[index])||''
- $('pages').replaceChildren(page(index))
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('pages').animate([{transform:'perspective(600px) rotateY(-40deg)',transformOrigin:'left',opacity:.4},{transform:'none',opacity:1}],{duration:330})
- $('page').textContent='Spread '+(index+1)+' of '+photos.length
- Array.from($('list').children).forEach((el,j)=>{el.classList.toggle('active',index===j);el.setAttribute('aria-pressed',String(index===j))})
-}
-$('prev').onclick=()=>preview(index-1)
-$('next').onclick=()=>preview(index+1)
-$('detail').value=detail
-$('detail').onchange=()=>{detail=Number($('detail').value);queueSave();preview(index)}
-function complete(){
- const empty=photos.findIndex(p=>!captions.get(p)?.trim())
- if(empty<0)return true
- preview(empty);$('caption').focus();$('aiStatus').textContent='Write a sentence for this page or choose AI captions.'
- return false
-}
-async function bookFile(){
- let doc=new jspdf.jsPDF({unit:'pt',format:'letter'})
- try{
- await Promise.allSettled([document.fonts.load('800 115px Nunito'),document.fonts.load('80px Reader'),document.fonts.load('700 136px Festive')])
- for(let i=0;i<photos.length;i++){
- $('pdf').textContent='Drawing page '+(i+1);await new Promise(r=>setTimeout(r,15))
- if(!i){
+
+ const doc=new jspdf.jsPDF({unit:'pt',format:'letter'})
+ await document.fonts.ready
  doc.addImage(coverArt().toDataURL('image/jpeg',.95),'JPEG',0,0,612,792)
+ const spreads=[]
+ for(let i=0;i<photos.length;i++){
+  $('notice').textContent='Making page '+(i+1)+' of '+photos.length+'…'
+  await new Promise(r=>setTimeout(r,20))
+  const proof=canvas(1530,990),ctx=proof.getContext('2d')
+  for(const [side,c] of [storyPage(i),page(i)].entries()){
+   ctx.drawImage(c,side*765,0,765,990)
+   doc.addPage()
+   doc.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,612,792)
+   c.width=0
+  }
+  spreads.push(await saveAsset(proof))
+  proof.width=0
  }
- doc.addPage()
- doc.addImage(storyPage(i).toDataURL('image/jpeg',.95),'JPEG',0,0,612,792)
- doc.addPage()
- doc.addImage(page(i).toDataURL('image/jpeg',.93),'JPEG',0,0,612,792)
- }
- return doc
- }finally{$('pdf').textContent='Download coloring book ↓'}
-}
-$('pdf').onclick=async()=>{
- if(!complete())return
- lock(true)
- try{(await bookFile()).save('ColorElves.pdf')}finally{lock(false)}
-}
-$('pronunciation').value=pronounce
-$('pronunciation').placeholder=nameOf()
-$('pronunciation').oninput=()=>{
- pronounce=$('pronunciation').value;queueSave()
-}
-$('approve').onclick=async()=>{
- if(!complete())return
-
- if(!confirm('Start making this gift? Later changes require a manual remake.'))return
- lock(true)
- try{
-  await flush()
-  $('finalNote').textContent='Preparing your pages… Please keep this tab open.'
-  const upload=async doc=>(await call('asset'+scope(),doc.output('blob'))).id
-  const book=await upload(await bookFile()),award=await upload(awardFile())
-  await call('submit'+scope(),{book,award,version:active.version})
-  location.replace(admin?hub+suffix:'/?status='+active.id+suffix)
- }catch(err){$('finalNote').textContent=err.message;lock(false)}
-}
-$('draft').onclick=async()=>{
- const missing=photos.filter(p=>!captions.get(p)?.trim())
- if(!missing.length){$('aiStatus').textContent='Every story has text. Clear one to redraft it.';return}
- lock(true);$('pdf').disabled=true
- let failed=0
- try{
- for(const [i,p] of missing.entries()){
-  $('aiStatus').textContent='Writing '+(i+1)+' of '+missing.length+'…'
-  const scale=Math.min(1,512/Math.max(p.width,p.height)),mini=canvas(Math.max(1,p.width*scale),Math.max(1,p.height*scale))
-  mini.getContext('2d').drawImage(p,0,0,mini.width,mini.height)
-  try{
-   const body=await new Promise(r=>mini.toBlob(r,'image/jpeg',.72))
-   const r=await fetch('/api/caption'+scope(),{method:'POST',body,signal:AbortSignal.timeout(30000)})
-   if(!r.ok)throw Error()
-   const result=await r.json()
-   if(!result.caption)throw Error()
-   captions.set(p,result.caption);queueSave();preview(photos.indexOf(p))
-  }catch{failed++}
- }
- $('aiStatus').textContent=failed?failed+' captions unavailable. Type your own or retry.':'Review each story before printing.'
- }finally{lock(false);$('pdf').disabled=photos.length<5}
-}
-
-$('title').textContent=nameOf()+'’s adventures'
-$('aiBox').hidden=false
-$('cover').append(coverArt().cloneNode(false));$('cover').firstChild.getContext('2d').drawImage(coverArt(),0,0);preview(0)
+ $('notice').textContent='Saving your book and award…'
+ const upload=async pdf=>(await call('asset'+scope(),pdf.output('blob'))).id
+ const book=await upload(doc),award=await upload(awardFile())
+ await call('submit'+scope(),{book,award,spreads,version:active.version})
 }

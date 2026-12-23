@@ -2,9 +2,10 @@ const query=new URLSearchParams(location.search)
 const admin=query.has('admin')
 const offset=Number(query.get('offset')||0)
 const suffix=offset?'&offset='+offset:''
-const hub=admin?'/?admin':'/?orders'
+const hardcopy=admin&&query.get('mode')==='deliver'
+const hub=admin?'/?admin'+(hardcopy?'&mode=deliver':''):'/?orders'
 const records=new WeakMap(),captions=new WeakMap()
-let active,order,template,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
+let active,order,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
 const panel=$('account')
 function element(tag,text,parent=panel){
  const el=document.createElement(tag)
@@ -47,7 +48,10 @@ $('order').onsubmit=async e=>{
  }catch(error){$('receipt').textContent=error.message;lock(false)}
 }
 function accountPage(){
- for(const x of document.querySelectorAll('.hero,.offer,#builder,#faq,#ideas,nav'))x.hidden=true
+ for(const x of document.querySelectorAll('.hero,#builder,#faq,#ideas'))x.hidden=true
+ document.querySelector('nav a[href="#faq"]')?.setAttribute('href','/#faq')
+ document.querySelector('.offer').href='/#shipping'
+ document.querySelector('nav a').href='/?orders&list'
  panel.hidden=false;panel.replaceChildren()
 }
 function login(){
@@ -99,13 +103,138 @@ async function prefill(o,g){
  $('ownHonor').hidden=$('honor').value!=='custom'
  useFace(d.portrait?await restore(d.portrait):heads[d.face],!!d.portrait)
 }
+const pendingStories=new Set(),typed=new WeakSet()
+let currentPhoto
+function syncStory(){
+ const text=captions.get(currentPhoto)||''
+ const waiting=pendingStories.has(currentPhoto)&&!typed.has(currentPhoto)
+ $('caption').value=text
+ $('caption').placeholder=waiting?'Writing your story…':'Add your own story'
+ $('photoText').classList.toggle('long',text.length>90)
+ $('photoText').textContent=text||(waiting?'Writing your story…':'Add your story below')
+ $('aiStatus').textContent=waiting?'Your elf is writing…':text?'Edit any words you like.':'No text yet. Write a sentence for this photo.'
+}
+function showPhoto(i){
+ currentPhoto=photos[i]
+ const left=document.createElement('div'),right=document.createElement('div')
+ left.className='story';right.className='drawing'
+ const heading=element('strong','',left)
+ setChapter(left,heading,i)
+ element('span','',left).id='photoText'
+ right.append(currentPhoto)
+ $('photoBook').replaceChildren(left,right)
+ $('earlier').disabled=i===0
+ $('later').disabled=i===photos.length-1
+ syncStory()
+}
+async function draftStories(added){
+ const todo=added.filter(p=>!captions.get(p)&&!typed.has(p)&&!pendingStories.has(p))
+ todo.forEach(p=>pendingStories.add(p))
+ if(todo.includes(currentPhoto))syncStory()
+ async function next(){
+  while(todo.length){
+   const p=todo.shift()
+   try{
+    if(!photos.includes(p)||typed.has(p))continue
+    const k=Math.min(1,512/Math.max(p.width,p.height))
+    const mini=canvas(Math.max(1,p.width*k),Math.max(1,p.height*k))
+    mini.getContext('2d').drawImage(p,0,0,mini.width,mini.height)
+    const body=await new Promise(r=>mini.toBlob(r,'image/jpeg',.72))
+    const r=await fetch('/api/caption'+scope(),{method:'POST',body,signal:AbortSignal.timeout(35000)})
+    if(!r.ok)continue
+    const result=await r.json()
+    if(result.caption&&photos.includes(p)&&!typed.has(p)){
+     captions.set(p,result.caption);queueSave()
+    }
+   }catch{}finally{
+    pendingStories.delete(p)
+    if(currentPhoto===p&&!typed.has(p))syncStory()
+    updateMake()
+   }
+  }
+ }
+ updateMake()
+ await Promise.all([next(),next()])
+}
+function updateMake(){
+ const waiting=photos.filter(p=>pendingStories.has(p)&&!typed.has(p)).length
+ $('make').disabled=busy||waiting>0
+ $('make').textContent=waiting?'Writing stories… '+(photos.length-waiting)+' / '+photos.length:'Create my previews →'
+}
+function orderLink(){
+ const link=element('a','← See all orders')
+ link.className='orderLink'
+ link.href=hub+'&list'+suffix
+ link.onclick=async e=>{
+  if(!ordered)return
+  e.preventDefault()
+  if(busy)return
+  try{await flush();location.assign(link.href)}catch(err){alert(err.message)}
+ }
+ panel.prepend(link)
+}
+function reviewGift(o,g){
+ const pages=g.files.spreads||[]
+ const viewer=element('div','')
+ viewer.className='proofBook'
+ let index=0
+ const img=element('img','',viewer)
+ const controls=element('div','')
+ controls.className='proofControls'
+ const prev=action(controls,'←',()=>draw(index-1))
+ const label=element('span','',controls)
+ const next=action(controls,'→',()=>draw(index+1))
+ prev.setAttribute('aria-label','Previous spread');next.setAttribute('aria-label','Next spread')
+ function draw(i){
+  index=(i+pages.length)%pages.length
+  img.alt='Story and coloring page '+(index+1)
+  img.src='/api/'+file(o.id,pages[index])
+  label.textContent='Day '+(index+1)+' of '+pages.length
+ }
+ let start
+ viewer.ontouchstart=e=>start=e.touches[0].clientX
+ viewer.ontouchend=e=>{const dx=start-e.changedTouches[0].clientX;if(Math.abs(dx)>25)draw(index+Math.sign(dx))}
+ if(pages.length)draw(0)
+ else {viewer.remove();controls.remove();element('p','This older draft needs a fresh preview. Please request a change below.')}
+ element('h3','Your Elf goodbye video')
+ const video=element('video','')
+ video.playsInline=true;video.controls=true;video.preload='metadata';video.controlsList?.add('nodownload')
+ video.src=g.files.sample?'/sample.mp4':'/api/'+file(o.id,g.files.movie)
+ if(g.files.sample)element('small','Sandbox sample only · Personalized video is not connected yet.')
+ element('p',o.mode==='print'?'Confirm to unlock your digital files.':'Confirm to send your book to our print team.')
+ if(pages.length)action(panel,"I’m happy with everything",async()=>{
+  await call('confirm'+scope(g),{version:g.version});location.reload()
+ }).className='cta'
+ action(panel,'Request a change',async()=>{
+  const note=prompt('What would you like our team to change?')
+  if(note?.trim()){await call('change'+scope(g),{note});location.reload()}
+ }).className='changeLink'
+}
+
 async function statusPage(o,g){
- const ready=['approved','shipped'].includes(g.state)&&g.files?.movie&&g.files.book&&g.files.award
+ if(g.legacy){
+  moment('Update your preview','Your photos and stories are saved. Reopen your draft to make a preview of every page.')
+  orderLink()
+  action(panel,'Reopen my draft',async()=>{
+   await call('refresh'+scope(g),{version:g.version})
+   location.replace('/?gift='+g.id+suffix)
+  }).className='cta'
+  return
+ }
+ const ready=['approved','shipped'].includes(g.state)&&(g.files?.movie||g.files?.sample)&&g.files.book&&g.files.award
+ if(g.state==='proof'){
+  moment('One last look','Flip through each page and watch your video before you confirm.')
+  orderLink();await prefill(o,g);artwork();reviewGift(o,g)
+  return
+ }
  const draft=g.state==='draft'
  const review=['review','remaking'].includes(g.state)
  const who=g.draft.name||'your child'
- moment(ready?'Your gift is ready!':draft?'Let’s make it yours':review?'Your change is with our team':'Your gift is in the works',
- ready?'A little Christmas magic for '+who+'. Download all three gifts below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'This is taking a little longer. We’ll email you when everything is ready.':'We’ve started making your coloring book and Elf goodbye video. You can close this page. We’ll email you when both are ready.')
+ moment(ready?(o.mode==='print'?'Your gift is ready!':g.state==='shipped'?'Your book has shipped!':'Thank you for confirming!'):draft?'Let’s make it yours':review?'Your change is with our team':'Your gift is in the works',
+ ready&&o.mode==='deliver'?(g.state==='shipped'?'Tracking · '+g.tracking:'Your printed book order is with our print team. We’ll email you when it ships.'):ready?'A little Christmas magic for '+who+'. Your downloads are below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'This is taking a little longer. We’ll email you when everything is ready.':'We’ve started making your coloring book and Elf goodbye video. You can close this page. We’ll email you when both are ready.')
+ orderLink()
+
+ if(g.state==='processing')element('div','✦').className='making'
  await prefill(o,g)
  if(g.draft.name)artwork()
  if(draft)action(panel,'Customize my gift →',()=>location.assign('/?gift='+g.id+suffix)).className='cta'
@@ -114,8 +243,6 @@ async function statusPage(o,g){
   element('small','Download by '+new Date(o.expires).toLocaleDateString())
  }
  if(o.status==='address_review')element('p','Your shipping address is under review.')
- if(o.gifts.length>1)action(panel,'Both gifts',()=>location.assign(hub+suffix))
- else action(panel,'My orders',()=>location.assign('/?orders&list'+suffix))
  if(!draft&&!ready)setTimeout(async function refresh(){
   try{
    const r=await call('orders?offset='+offset)
@@ -125,12 +252,12 @@ async function statusPage(o,g){
    if(next.state!==g.state)return statusPage(current,next)
   }catch(err){if(err.code===401)return login()}
   setTimeout(refresh,20000)
- },12000)
+ },4000)
 }
 function downloads(card,o,g){
-    download(card,o,g.files.book,'Coloring book','ColorElves.pdf')
-    download(card,o,g.files.award,'Certificate','Award.pdf')
-    download(card,o,g.files.movie,'Video','Elf.mp4')
+    if(admin||o.mode==='print')download(card,o,g.files.book,'Coloring book','ColorElves.pdf')
+    if(admin||o.mode==='print')download(card,o,g.files.award,'Certificate','Award.pdf')
+    if(g.files.movie)download(card,o,g.files.movie,'Video','Elf.mp4')
     if(o.mode==='print')element('a','Self-print Tutorial PDF',card).href='Self-print-Tutorial.pdf'
     if(!admin&&['approved','shipped'].includes(g.state)){
      action(card,'Request a change',async()=>{
@@ -143,6 +270,7 @@ function dashboard(items,more){
  accountPage()
  element('span',admin?'ColorElves team':'Welcome back').className='script'
  element('h2',admin?'Order queue':'My Elf Gifts')
+ if(admin)element('a',hardcopy?'Show all orders':'Hard copy orders').href=hardcopy?'/?admin':'/?admin&mode=deliver'
  if(!items.length)element('p','No active gifts found.')
  if(!admin)action(panel,'Find more orders by email',login)
  for(const o of items){
@@ -167,12 +295,12 @@ function dashboard(items,more){
   for(const g of o.gifts){
    const card=element('div','',group)
    element('h3','Gift '+g.slot+(g.draft.name?' · '+g.draft.name:''),card)
-   element('p',({processing:'In production',delayed:'Production delayed',draft:'In progress',review:'Change requested',remaking:'Our team is remaking this gift',approved:o.mode==='deliver'?'Approved · Print queue':'Approved',shipped:'Shipped · '+g.tracking})[g.state],card)
+   element('p',({proof:'Awaiting parent approval',processing:'In production',delayed:'Production delayed',draft:'In progress',review:'Change requested',remaking:'Our team is remaking this gift',approved:o.mode==='deliver'?'Approved · Print queue':'Approved',shipped:'Shipped · '+g.tracking})[g.state],card)
    const manage=async(action,tracking)=>{await call('manage'+scope(g),{action,tracking});location.reload()}
    if(admin&&g.request)element('p',g.request,card)
    if(['processing','delayed'].includes(g.state)&&admin)action(card,'Run production',async()=>{await call('retry'+scope(g),{});location.reload()})
    if(!admin&&g.state!=='draft'){
-    action(card,['approved','shipped'].includes(g.state)?'Your gift is ready!':'View progress',()=>location.assign('/?status='+g.id+suffix))
+    action(card,['approved','shipped'].includes(g.state)?'View gift':g.state==='proof'?'Review gift':'View progress',()=>location.assign('/?status='+g.id+suffix))
     continue
    }
    if(admin&&g.state==='review')action(card,'Start manual remake',()=>manage('remake'))
@@ -196,7 +324,7 @@ function dashboard(items,more){
      })
     }
    }
-   if(g.files){
+   if(g.files&&['approved','shipped'].includes(g.state)){
     downloads(card,o,g)
 
    }
@@ -260,10 +388,21 @@ async function edit(o,g){
  $('shipping').hidden=true;$('builder').hidden=false
  $('progress').hidden=false;$('progress').textContent='Gift '+g.slot+' · Changes save automatically'
  panel.replaceChildren()
- action(panel,'← My gifts',async()=>{await flush();location.assign(hub+'&list'+suffix)})
+ orderLink()
+
  if(admin&&g.request)element('p','Requested changes · '+g.request)
- $('explain').textContent='Add 5–10 photos. Tap a photo to move or remove it.'
- $('make').textContent='Add my stories →'
+ $('remove').textContent='Remove';$('sort').append($('remove'))
+ $('explain').textContent='Add 5–10 photos. Cloudflare AI writes an editable story for each photo using a small copy. Only upload photos you have permission to share.'
+ $('pronunciation').value=pronounce
+ $('pronunciation').oninput=()=>{pronounce=$('pronunciation').value}
+ $('caption').oninput=()=>{
+  typed.add(currentPhoto);captions.set(currentPhoto,$('caption').value)
+  $('photoText').classList.toggle('long',$('caption').value.length>90)
+  $('photoText').textContent=$('caption').value
+  $('aiStatus').textContent='';updateMake()
+ }
+ $('kid').addEventListener('input',()=>{if(currentPhoto&&photos.includes(currentPhoto))setChapter($('photoBook').firstChild,$('photoBook').querySelector('strong'),photos.indexOf(currentPhoto))})
+ draftStories(photos)
  for(const [id,delta] of [['earlier',-1],['later',1]])$(id).onclick=()=>{
   const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
   const j=i+delta;if(!photos[j])return
@@ -275,20 +414,20 @@ async function edit(o,g){
   if(busy||photos.length<5)return
   if(!initial().name)return $('kid').focus()
   if($('honor').value==='custom'&&!$('ownHonor').value.trim())return $('ownHonor').focus()
+  const empty=photos.findIndex(p=>!captions.get(p)?.trim())
+  if(empty>=0){selectPhoto(empty);$('caption').focus();return}
   lock(true)
+  $('notice').className='working'
+  $('notice').textContent='Preparing your previews…'
   try{
    await flush()
    if(!window.jspdf)await new Promise((res,rej)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=res;lib.onerror=()=>rej(Error('PDF tools failed to load'));document.head.append(lib)
    })
-   const {openStudio}=await import('./render.mjs?v=31')
-   $('demo')?.remove();$('studio').innerHTML=template
-   $('builder').hidden=true;$('studio').hidden=false
-   const back=element('button','← Edit photos & cover',$('studio'))
-   $('studio').prepend(back)
-   back.onclick=async()=>{await flush();location.reload()}
-   openStudio();$('studio').scrollIntoView()
-  }catch(error){$('notice').textContent=error.message;lock(false)}
+   const {prepareGift}=await import('./render.mjs?v=32')
+   await prepareGift()
+   location.replace(admin?hub+suffix:'/?status='+active.id+suffix)
+  }catch(error){$('notice').className='';$('notice').textContent=error.message;lock(false);updateMake()}
  }
  const intent=sessionStorage.intent;delete sessionStorage.intent
  if(!d.name)$('kid').focus()
@@ -307,7 +446,7 @@ async function boot(){
  accountPage()
  if(admin&&!sessionStorage.staff)return login()
  element('p',query.has('paid')?'Confirming your payment…':'Opening your gifts…')
- const {items,studio,more}=await call('orders?offset='+offset);template=studio
+ const {items,more}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver':''))
  if(query.has('paid')){
   const paid=items.find(o=>o.id===query.get('paid'))
   if(!paid){
@@ -320,7 +459,7 @@ async function boot(){
   history.replaceState(null,'','/?status='+first.id)
   if(first.state!=='draft'||first.version)return statusPage(paid,first)
   moment('Thank you for your purchase!', 'Your payment is confirmed. Now it’s time to customize '+(paid.gifts.length===2?'your two gifts':first.draft.name+'’s gift')+'!')
-  panel.classList.add('cheer')
+  orderLink();panel.classList.add('cheer')
   await prefill(paid,first);artwork()
   action(panel,'Start customizing →',()=>location.assign('/?gift='+first.id)).className='cta'
   return

@@ -1,5 +1,4 @@
 import Stripe from 'stripe'
-import studio from './studio.txt'
 import shipping from './api/shipping.js'
 import {reply,caption} from './inbox.mjs'
 
@@ -126,18 +125,22 @@ export async function produce(e,job){
  const o=await sql(e,"SELECT * FROM orders WHERE id=? AND status IN ('paid','address_review') AND expires>?",g.oid,Date.now()).first()
  if(!o)return
  if(g.state==='processing'&&g.version===job.version){
-  if(!e.MEDIA_URL||!e.MEDIA_TOKEN)return 3600000
+  const sample=e.SITE==='https://feature-guest-studio-little-post.kathytw.workers.dev'&&e.STRIPE_SECRET?.startsWith('sk_test_')&&(!e.MEDIA_URL||!e.MEDIA_TOKEN)
+  if(!sample&&(!e.MEDIA_URL||!e.MEDIA_TOKEN))return 3600000
+  let movie=null
+  if(!sample){
   const d=JSON.parse(g.draft)
   const r=await fetch(e.MEDIA_URL+'/movie',{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({name:d.pronounce||d.name,scene:d.theme,face:d.face}),signal:AbortSignal.timeout(90000)})
   check(r.ok&&r.headers.get('content-type')?.includes('video/mp4'))
   const bytes=await r.arrayBuffer()
   check(bytes.byteLength>12&&new TextDecoder().decode(bytes.slice(4,8))==='ftyp')
-  const movie=await store(e,o.id,'movie',bytes,'video/mp4')
-  const result=await sql(e,"UPDATE gifts SET state='approved',files=?,version=version+1 WHERE id=? AND state='processing' AND version=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status IN ('paid','address_review') AND expires>?)",
-   JSON.stringify({...JSON.parse(g.files),movie}),g.id,g.version,o.id,Date.now()).run()
+  movie=await store(e,o.id,'movie',bytes,'video/mp4')
+  }
+  const result=await sql(e,"UPDATE gifts SET state='proof',files=?,version=version+1 WHERE id=? AND state='processing' AND version=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status IN ('paid','address_review') AND expires>?)",
+   JSON.stringify({...JSON.parse(g.files),movie,sample:!!sample}),g.id,g.version,o.id,Date.now()).run()
   if(!result.meta.changes)return
- }else if(g.state!=='approved'||g.version!==job.version+1)return
- await mail(e,o.email,o.id,'ColorElves · Your gift is ready!')
+ }else if(g.state!=='proof'||g.version!==job.version+1)return
+ await mail(e,o.email,o.id,'ColorElves · Your gift is ready to review')
 }
 async function route(req,e,ctx){
  const url=new URL(req.url),path=url.pathname.slice(5),now=Date.now()
@@ -177,7 +180,8 @@ async function route(req,e,ctx){
  if(path==='orders'&&!post){
  const offset=Number(url.searchParams.get('offset')||0)
  check(Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000)
- const orders=await rows(e,"SELECT * FROM orders WHERE expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?) ORDER BY created DESC,id LIMIT 41 OFFSET ?",now,staff?1:0,a.oid||null,a.email||null,offset)
+ const hardcopy=staff&&url.searchParams.get('mode')==='deliver'
+ const orders=await rows(e,"SELECT * FROM orders WHERE (?=0 OR mode='deliver') AND expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?) ORDER BY created DESC,id LIMIT 41 OFFSET ?",hardcopy?1:0,now,staff?1:0,a.oid||null,a.email||null,offset)
   const more=orders.length>40
   orders.splice(40)
 
@@ -187,9 +191,9 @@ async function route(req,e,ctx){
    const gifts=all.filter(g=>g.oid===o.id)
    items.push({id:o.id,mode:o.mode,status:o.status,expires:o.expires,amount:o.amount,
     ...(staff?{payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
-    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
+    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),legacy:['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
   }
-  return reply({items,more,studio:items.length?studio:null})
+  return reply({items,more})
  }
  const o=await sql(e,"SELECT * FROM orders WHERE id=? AND expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?)",url.searchParams.get('order')||'',now,staff?1:0,a.oid||null,a.email||null).first()
  check(o,403)
@@ -200,18 +204,55 @@ async function route(req,e,ctx){
  }
  if(!post&&path==='file'){
   const id=url.searchParams.get('id')
-  check(await sql(e,'SELECT id FROM assets WHERE oid=? AND id=? AND ready=1',o.id,id).first(),404)
-  const obj=await e.MEDIA.get(o.id+'/'+id)
+  const asset=await sql(e,'SELECT kind FROM assets WHERE oid=? AND id=? AND ready=1',o.id,id).first()
+  check(asset,404)
+  if(asset.kind!=='photo'){
+   const related=await rows(e,"SELECT state,files FROM gifts WHERE oid=? AND files IS NOT NULL",o.id)
+   check(related.some(g=>{
+    const f=JSON.parse(g.files)
+    if(g.state==='proof')return asset.kind==='movie'&&f.movie===id
+    if(!['approved','shipped'].includes(g.state))return false
+    return f.movie===id||((staff||o.mode==='print')&&[f.book,f.award].includes(id))
+   }),403)
+  }
+  const movie=asset.kind==='movie'
+  const obj=await e.MEDIA.get(o.id+'/'+id,movie?{range:req.headers}:{})
   check(obj,404)
-  return new Response(obj.body,{headers:{'Cache-Control':'private, no-store','Content-Type':obj.httpMetadata.contentType,'X-Content-Type-Options':'nosniff'}})
+  const headers={}
+  if(movie){
+   headers['Accept-Ranges']='bytes'
+   const length=obj.range?.length??obj.range?.suffix??obj.size
+   headers['Content-Length']=String(length)
+   if(obj.range){
+    const start=obj.range.offset??obj.size-length
+    headers['Content-Range']='bytes '+start+'-'+(start+length-1)+'/'+obj.size
+   }
+  }
+  return new Response(obj.body,{status:headers['Content-Range']?206:200,headers:{...headers,'Cache-Control':'private, no-store','Content-Type':obj.httpMetadata.contentType,'X-Content-Type-Options':'nosniff'}})
  }
  check(post,405)
  const g=await sql(e,'SELECT * FROM gifts WHERE oid=? AND id=?',o.id,url.searchParams.get('gift')).first()
  check(g,404)
+ if(!staff&&path==='refresh'){
+  const {version}=await json(req)
+  check(['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length&&version===g.version,409)
+  const updated=await sql(e,"UPDATE gifts SET state='draft',files=NULL,version=version+1 WHERE id=? AND state=? AND version=?",g.id,g.state,version).run()
+  check(updated.meta.changes,409)
+  return reply({ok:true})
+ }
+ if(!staff&&path==='confirm'){
+  const {version}=await json(req)
+  check(g.state==='proof'&&g.version===version,409)
+  const f=JSON.parse(g.files)
+  check(f?.spreads?.length&&f.book&&f.award&&(f.movie||(f.sample&&e.STRIPE_SECRET?.startsWith('sk_test_')&&e.SITE==='https://feature-guest-studio-little-post.kathytw.workers.dev')),409)
+  const saved=await sql(e,"UPDATE gifts SET state='approved',version=version+1 WHERE id=? AND state='proof' AND version=?",g.id,version).run()
+  check(saved.meta.changes,409)
+  return reply({ok:true})
+ }
  if(path==='change'&&!staff){
   const note=clean((await json(req)).note,1500)
   check(note)
-  const changed=await sql(e,"UPDATE gifts SET request=?,state='review',version=version+1 WHERE id=? AND state IN ('approved','shipped')",note,g.id).run()
+  const changed=await sql(e,"UPDATE gifts SET request=?,state='review',version=version+1 WHERE id=? AND state IN ('proof','approved','shipped')",note,g.id).run()
   check(changed.meta.changes,409)
   return reply({ok:true})
  }
@@ -261,8 +302,10 @@ async function route(req,e,ctx){
  if(path==='submit'){
   check(d.name&&d.photos.length>=5&&d.photos.every(p=>p.text)&&b.book&&b.award)
   await requireFiles(e,o.id,[b.book,b.award],'pdf')
+  check(Array.isArray(b.spreads)&&b.spreads.length===d.photos.length)
+  await requireFiles(e,o.id,b.spreads,'photo')
   const job=await sql(e,"UPDATE gifts SET state='processing',files=?,version=version+1 WHERE id=? AND state=? AND version=? RETURNING *",
-    JSON.stringify({book:b.book,award:b.award}),g.id,g.state,b.version).first()
+    JSON.stringify({book:b.book,award:b.award,spreads:b.spreads}),g.id,g.state,b.version).first()
   check(job,409)
   await schedule(e,job)
   return reply({ok:true})
