@@ -1,23 +1,27 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Color Elves • One last elf surprise</title><link rel=stylesheet href="studio.css"><link rel=stylesheet href="gift.css">
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Color Elves • One last elf surprise</title><link rel=stylesheet href="studio.css"><link rel=stylesheet href="gift.css?v=16">
 <link rel=icon href=elf.webp><header><a class=brand href="./"><img src="elf.webp" alt="Color Elves"></a><nav><a href="#ideas">Elf ideas</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
 <main>
-<div class=hero><div class=intro><span class=script>From your elf, with love</span><h1>A Christmas<br><em>to remember.</em></h1><p>Give your child a coloring book of their elf’s adventures and a special video message from their elf, just for them.</p><small>From $24.99 USD</small></div>
-<div class=magic role=img aria-label="A gift opens to reveal a personalized coloring book and a video message">
+<div class=hero><div class=intro><span class=script>From your elf, with love</span><h1>When your elf<br> goes home,<br><em>the magic stays.</em></h1><p>Turn your elf’s adventures into a coloring book your child can keep, with a video goodbye made just for them.</p></div>
+<div class=magic role=img aria-label="A personalized coloring book and video message">
 <div class=prizes><canvas id=sample></canvas><div class=tablet><i>▶</i></div></div>
-<div class=box></div><div class=lid><svg viewBox="0 0 200 70"><path fill="none" stroke="#ecab41" stroke-width="13" d="M100 58 C-25 66 36 -58 100 58 C225 66 164 -58 100 58"/></svg></div>
 <span>✦</span><span>✧</span><span>✦</span></div></div>
 <div id=builder>
-<section id=start><div class=step>01</div><div><h2>Meet your elf</h2><div class=personal><div>
+<section id=start><div class=step>01</div><div><h2>Design the cover</h2><div class=personal><div>
 <div id=avatars><button id=choose aria-label="Upload a custom elf photo">＋</button></div>
 <input hidden id=elf type=file accept="image/*"><small id=elfNote>Tap + to use your own elf’s face.</small>
 <label for=kid>Child’s first name</label><input id=kid maxlength=22 placeholder="e.g. Rosie" autocomplete=off>
 <b>Choose a cover</b><div id=styles></div></div>
 <canvas id=jacket width=1020 height=1320 aria-label="Live book cover"></canvas></div></div></section>
-<section id=book><div class=step>02</div><div><h2>Pick 5–10 adventures</h2>
-<input hidden type=file multiple accept="image/*" id=files><button id=pick class=upload><span>＋</span> Choose photos</button>
+<section id=book><div class=step>02</div><div><h2>See the story unfold</h2>
+<div id=demo><div id=shots></div>
+<div id=spread aria-label="Sample coloring book"></div>
+<small id=pageHint aria-live=polite></small></div>
+<dialog id=plans aria-labelledby=planTitle><button id=dismiss aria-label="Close">×</button><h2 id=planTitle>Choose your gift</h2>
+<p>Pick a format to add 5–10 photos. Finish your order in Step 3.</p><div id=offers></div><small>Order requests only. No payment is taken.</small></dialog>
+<input hidden type=file multiple accept="image/*" id=files><button id=pick class=cta>＋ Upload my photos</button>
 <div class=gallery hidden><div id=list></div><div class=selected><div id=real></div><button id=remove aria-label="Remove selected photo">×</button></div></div><small id=count></small><div id=notice role=status></div></div></section>
 <section id=shipping><div class=step>03</div><div><h2>Choose your gift</h2>
-<div class=choices><label><input name=mode type=radio value=print checked> Self print <strong>$24.99</strong><small>PDF + video</small></label><label><input name=mode type=radio value=deliver> Deliver <strong>$29.99</strong><small>Book + video, plus shipping</small></label></div>
+<div class=choices><label><input name=mode type=radio value=print checked> Self print <strong><del>$39.99</del> $24.99</strong><small>PDF + video</small></label><label><input name=mode type=radio value=deliver> Deliver <strong><del>$44.99</del> $29.99</strong><small>Book + video, plus shipping</small></label></div>
 <div id=delivery hidden>
 <form id=lookup><label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
 <small id=destination></small><details id=change><summary>Change destination</summary>
@@ -39,4 +43,4 @@
 <details><summary>Are my photos private?</summary>We keep your email and delivery selection for up to 30 days. Photos stay in your browser unless you choose AI captions. We send only reduced adventure photos for that step. Save your video and book before you close this tab.</details>
 <details><summary>How can I contact you?</summary><a href="contact.html">Contact Color Elves</a> with your question and a reply email.</details></section>
 </main><footer>Color Elves · Preview edition · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=15"></script><script src="stories.js"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=15"></script></html>
+<script src="builder.js?v=16"></script><script src="stories.js?v=16"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=15"></script></html>

@@ -16,29 +16,30 @@ function paint(c,style,head,name,photo){
  line('Elf Adventures',363,'bold 106px')
  line('✦   A Christmas Coloring Book   ✦',429,'italic 42px','#ffdc93')
  g.shadowBlur=0
- g.translate(510,style===2?865:914)
- if(style===2)g.scale(.88,.88)
- const red=g.createLinearGradient(-100,0,100,0)
- red.addColorStop(0,'#ac0a20');red.addColorStop(.5,'#fa3025');red.addColorStop(1,'#940421')
+ g.translate(style===0?549:515,style===2?738:757)
+ g.rotate(.16)
+ if(style===2)g.scale(.86,.86);else g.scale(.94,.94)
+ const red=g.createLinearGradient(-77,0,77,0)
+ red.addColorStop(0,'#ae0d1b');red.addColorStop(.6,'#f63727');red.addColorStop(1,'#960726')
  function shape(path,color){g.fillStyle=color;g.fill(new Path2D(path))}
- g.fillStyle='#53334b44';g.beginPath();g.ellipse(0,306,194,24,0,0,7);g.fill()
- for(let side of [-1,1]){
-  g.save();g.scale(side,1)
-  g.fillStyle='#fff5df';g.fillRect(31,116,46,153)
-  g.fillStyle='#d41b23';for(let y=140;y<260;y+=35)g.fillRect(31,y,46,18)
-  shape('M23 245H83Q105 286 149 262Q162 328 24 307Z','#241f30')
-  g.restore()
+ function limb(path,width,light){
+  g.lineCap='round';g.lineJoin='round'
+  for(const [w,color] of [[width,'#9f101d'],[width-7,light]]){
+   g.strokeStyle=color;g.lineWidth=w;g.stroke(new Path2D(path))
+  }
  }
- shape('M-62 -22Q-183 28 -198 -114L-150 -119Q-129 -38 -54 -82L54 -82Q146 -54 174 51L132 62L81 15L108 141Q0 172 -108 141Z',red)
- shape('M-193 -93C-262 -141 -195 -199 -171 -140Q-125 -155 -150 -104Z M130 51C104 131 215 121 174 39Z','#fff7e6')
- shape('M-94 77Q0 93 94 77L99 111Q0 128 -99 111Z','#362132')
- g.strokeStyle='#fbc155';g.lineWidth=10;g.strokeRect(-27,82,54,38)
- shape('M-119 -52L-64 -93H64L119 -52L74 -14L43 -34L0 2L-44 -34L-77 -14Z','#fff6df')
+ limb('M-32 129 Q-97 183 -134 215 Q-155 234 -179 391',48,'#d32123')
+ limb('M38 134 Q37 243 56 275 Q78 317 113 413',49,'#e62b22')
+ limb('M-45 -34 Q-136 57 -173 6 L-233 -116',38,'#ef3326')
+ limb('M50 -36 Q154 96 194 4 L226 -90',38,'#e92f27')
+ shape('M-253 -101 C-288 -175 -247 -217 -232 -145 Q-203 -169 -211 -116 Z M204 -97 Q190 -160 222 -121 C244 -196 281 -145 245 -80 Z','#fff6e1')
+ shape('M-55 -48 Q-53 25 -75 139 Q-11 177 76 137 L55 -48Z',red)
+ shape('M-97 -39 L-42 -77H44L99 -39L63 -34L46 -8L8 -28L-22 1L-41 -30L-81 -17Z','#fff9e8')
  if(photo){
-  g.beginPath();g.arc(0,-226,164,0,7);g.stroke();g.clip()
+  g.beginPath();g.arc(0,-157,99,0,7);g.lineWidth=6;g.strokeStyle='#f8ce75';g.stroke();g.clip()
   const n=Math.min(head.width,head.height)
-  g.drawImage(head,(head.width-n)/2,(head.height-n)/2,n,n,-164,-390,328,328)
- }else g.drawImage(head,-154,-456,308,397)
+  g.drawImage(head,(head.width-n)/2,(head.height-n)/2,n,n,-99,-256,198,198)
+ }else g.drawImage(head,-94,-302,188,249)
  g.restore()
  c.setAttribute('aria-label',name+'’s Elf Adventures')
 }

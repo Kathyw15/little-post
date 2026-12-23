@@ -25,6 +25,7 @@ function selectPhoto(i){
  Array.from($('list').children).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
 }
 function render(){
+ $('demo').hidden=photos.length>0
  document.querySelector('.gallery').hidden=!photos.length
  $('list').replaceChildren(...photos.map((p,i)=>{
   const el=document.createElement('button')
@@ -36,14 +37,14 @@ function render(){
  if(photos.length)selectPhoto(photos.length-1)
  $('count').textContent=photos.length?photos.length+' of 10 photos added':''
  $('pick').hidden=photos.length===10
- $('pick').textContent=photos.length?'＋ Add photos':'＋ Choose photos'
+ $('pick').textContent=photos.length?'＋ Add photos':'＋ Upload my photos'
 }
 $('remove').onclick=()=>{
  const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
  if(i>=0)photos.splice(i,1)
  render()
 }
-$('pick').onclick=()=>$('files').click()
+$('pick').onclick=()=>photos.length?$('files').click():$('plans').showModal()
 $('files').onchange=async e=>{
  lock(true);let bad=0,added=[]
  let replace=false
@@ -59,4 +60,60 @@ $('files').onchange=async e=>{
  if(added.length){if(replace)photos.length=0;photos.push(...added)}
  $('notice').textContent=bad?'Some photos did not open. Try JPG or PNG.':e.target.files.length>added.length?'Only the first 10 photos fit.':''
  e.target.value='';render();lock(false)
+}
+
+for(const label of document.querySelectorAll('.choices label')){
+ const option=document.createElement('button')
+ option.innerHTML=label.innerHTML
+ option.querySelector('input').remove()
+ option.onclick=()=>{
+  $('plans').close()
+  label.querySelector('input').click()
+  $('files').click()
+ }
+ $('offers').append(option)
+}
+$('dismiss').onclick=()=>$('plans').close()
+
+const sampleLines=[
+ 'I floated in on a tiny parachute, just in time for Christmas!',
+ 'Three rolls of paper later, I was a snowman!',
+ 'I gave the bananas silly faces so you’d smile at breakfast.',
+ 'I read the bears a bedtime story. One of them snored!',
+ 'All aboard the shoe train! Next stop, the North Pole.'
+]
+let page=0, startX=null
+function turn(i,animate=true){
+ const book=$('spread'),forward=(i===0&&page===4)||(i>page&&i-page!==4)
+ const leaf=book.children[forward?1:0]?.cloneNode(true)
+ const left=document.createElement('div'),right=document.createElement('div')
+ left.className='story';right.className='drawing'
+ left.textContent=sampleLines[i]
+ const art=new Image()
+ art.src='adventures/0'+(i+1)+'.png';art.alt=sampleLines[i]
+ right.append(art)
+ book.replaceChildren(left,right)
+ if(leaf&&animate&&page!==i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  leaf.classList.add('leaf')
+  book.append(leaf)
+  leaf.animate([{transform:'rotateY(0)'},{transform:'rotateY('+(forward?-170:170)+'deg)'}],{duration:510,easing:'ease-in-out'}).onfinish=()=>leaf.remove()
+ }
+ page=i
+ Array.from($('shots').children).forEach((item,n)=>item.setAttribute('aria-pressed',n===page))
+ $('pageHint').textContent='Sample '+(i+1)+' of 5 · Swipe or tap to turn'
+}
+sampleLines.forEach((text,i)=>{
+ const button=document.createElement('button'),img=new Image()
+ img.src='adventures/0'+(i+1)+'.webp';img.alt=text
+ button.append(img);button.onclick=()=>turn(i);$('shots').append(button)
+})
+turn(0,false)
+$('spread').onpointerdown=e=>{startX=e.clientX}
+$('spread').onpointercancel=()=>{startX=null}
+$('spread').onpointerup=e=>{
+ if(startX===null)return
+ const rect=e.currentTarget.getBoundingClientRect(),dx=e.clientX-startX
+ const next=Math.abs(dx)>18?dx<0:e.clientX>rect.left+rect.width/2
+ startX=null
+ turn((page+(next?1:4))%5)
 }
