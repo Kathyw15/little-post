@@ -1,3 +1,4 @@
+import {initializePreview} from './preview.mjs'
 import {highlights} from './tags.mjs'
 import {commerce,purge} from './commerce.mjs'
 import {reply,collect} from './inbox.mjs'
@@ -9,6 +10,7 @@ export default {
   if(new URL(request.url).pathname==='/api/tiktok')return highlights()
   if(new URL(request.url).pathname==='/api/locale')return reply({country:request.cf?.country||''})
   const {pathname:path,origin}=new URL(request.url)
+  if(path==='/api/preview-init'&&request.method==='POST'&&origin===env.SITE&&origin==='https://feature-guest-studio-little-post.kathytw.workers.dev')return initializePreview(env)
   if(path==='/api/inbox'){
    if(!env.INBOX_SECRET||request.headers.get('Authorization')!=='Bearer '+env.INBOX_SECRET)return reply({},403)
    return reply(await env.BOX.getByName('store').list())

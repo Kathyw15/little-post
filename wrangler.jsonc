@@ -62,6 +62,31 @@
     ],
     "ai": {
       "binding": "AI"
+    },
+    "vars": {
+      "SITE": "https://feature-guest-studio-little-post.kathytw.workers.dev"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "colorelves-orders-test",
+        "database_id": "f274eb66-7da6-4f5b-8a6a-a079817d469e"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "colorelves-private-test"
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.sql"
+      ],
+      "fallthrough": true
     }
-  }
+  ]
 }
