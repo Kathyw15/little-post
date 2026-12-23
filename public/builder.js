@@ -3,13 +3,19 @@ function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h
 const nameOf=()=>$('kid').value.trim()||'little friend'
 let portrait=null
 
-let busy=false
+let busy=false, ordered=false, requested='files'
+function orderFirst(kind){
+ requested=kind
+ $('guide').textContent='After submitting, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 5–10 adventure photos'})[kind]+'.'
+ $('shipping').scrollIntoView({block:'start'})
+}
 function lock(on){
  busy=on
  for(const x of document.querySelectorAll('#builder input,#builder button,#builder select'))x.disabled=on
 }
-$('choose').onclick=()=>$('elf').click()
+$('choose').onclick=()=>ordered?$('elf').click():orderFirst('elf')
 $('elf').onchange=async e=>{
+ if(!ordered){e.target.value="";return}
  const file=e.target.files[0];if(!file)return
  lock(true);const src=URL.createObjectURL(file)
  try{
@@ -25,7 +31,8 @@ function selectPhoto(i){
  Array.from($('list').children).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
 }
 function render(){
- $('demo').hidden=photos.length>0
+ $('demo').hidden=ordered
+ $('make').hidden=photos.length<5
  document.querySelector('.gallery').hidden=!photos.length
  $('list').replaceChildren(...photos.map((p,i)=>{
   const el=document.createElement('button')
@@ -44,8 +51,9 @@ $('remove').onclick=()=>{
  if(i>=0)photos.splice(i,1)
  render()
 }
-$('pick').onclick=()=>photos.length?$('files').click():$('plans').showModal()
+$('pick').onclick=()=>ordered?$('files').click():orderFirst('files')
 $('files').onchange=async e=>{
+ if(!ordered){e.target.value="";return}
  lock(true);let bad=0,added=[]
  let replace=false
  for(let file of e.target.files){
@@ -61,19 +69,6 @@ $('files').onchange=async e=>{
  $('notice').textContent=bad?'Some photos did not open. Try JPG or PNG.':e.target.files.length>added.length?'Only the first 10 photos fit.':''
  e.target.value='';render();lock(false)
 }
-
-for(const label of document.querySelectorAll('.choices label')){
- const option=document.createElement('button')
- option.innerHTML=label.innerHTML
- option.querySelector('input').remove()
- option.onclick=()=>{
-  $('plans').close()
-  label.querySelector('input').click()
-  $('files').click()
- }
- $('offers').append(option)
-}
-$('dismiss').onclick=()=>$('plans').close()
 
 const sampleLines=[
  'I floated in on a tiny parachute, just in time for Christmas!',

@@ -141,20 +141,40 @@ fetch('/api/tiktok?tag=elfontheshelf-v3',{signal:AbortSignal.timeout(8500)}).the
 $('order').onsubmit=async e=>{
  e.preventDefault()
  const button=e.target.querySelector('button'),msg=$('receipt')
- if(busy)return
- if(!heads.length||!portrait||!$('kid').value.trim()){msg.textContent='Add an elf portrait and a name in Step 1.';return}
- if(photos.length<5){msg.textContent='Add your own 5–10 photos in Step 2.';return}
+ if(busy||ordered)return
+ if(!heads.length||!portrait||!$('kid').value.trim()){msg.textContent='Enter a first name in Step 1.';$('kid').focus();$('kid').placeholder='First name required';return}
+
  if(mode()==='deliver'&&!choice){msg.textContent='Check shipping, then choose a delivery service.';return}
  lock(true)
  try{
  const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),mode:mode(),shipping:choice})})
  const result=await r.json()
  if(!r.ok||!result.saved||!result.id||!result.studio)throw Error()
- $('studio').innerHTML=result.studio
- $('builder').hidden=true
+ ordered=true
+ $('shipping').hidden=true
+ $('demo').hidden=true
+ $('explain').textContent='Request received! Choose 5–10 photos, one per adventure.'
+ $('elfNote').textContent='Request received! Tap + to add your own elf.'
  document.querySelector('.hero').hidden=true
- $('studio').hidden=false
- $('studio').scrollIntoView()
+ lock(false)
+ $('make').onclick=()=>{
+  if(busy||photos.length<5)return
+  if(!$('kid').value.trim())return $('kid').focus()
+  if($('honor').value==='custom'&&!$('ownHonor').value.trim())return $('ownHonor').focus()
+  $('demo').remove()
+  $('studio').innerHTML=result.studio
+  $('builder').hidden=true
+  $('studio').hidden=false
+  $('studio').scrollIntoView()
+  load()
+ }
+ if(requested==='award'){
+  $('honor').value='custom'
+  $('honor').onchange()
+ }
+ const target=$(requested==='award'?'ownHonor':requested==='elf'?'choose':'pick')
+ target.scrollIntoView({block:'center'})
+ target.focus({preventScroll:true})
  }catch{msg.textContent='Request not saved. Please retry on colorelves.com.';lock(false);return}
  async function load(){
   try{
@@ -170,5 +190,4 @@ $('order').onsubmit=async e=>{
    $('studio').prepend(retry)
   }
  }
- await load()
 }

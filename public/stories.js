@@ -69,7 +69,7 @@ function refreshJacket(){
 function useFace(face,uploaded=false){
  custom=uploaded;portrait=face
  Array.from($('avatars').children).forEach((b,i)=>b.setAttribute('aria-pressed',uploaded?b.id==='choose':face===heads[i]))
- $('elfNote').textContent=uploaded?'Using your photo. Tap + to replace it.':'Tap + to use a close-up of your elf’s face.'
+ $('elfNote').textContent=uploaded?'Using your photo. Tap + to replace it.':ordered?'Tap + to use a close-up of your elf’s face.':'Tap + to order with your own elf.'
  refreshJacket()
 }
 $('kid').addEventListener('input',refreshJacket)
@@ -88,6 +88,7 @@ Promise.all([scene.decode(),sheet.decode()]).then(()=>{
  $('sample').width=510;$('sample').height=660
  paint($('sample'),0,heads[0],'Rosie',false)
  useFace(portrait||heads[0],custom)
+ $('awardSample').getContext('2d').drawImage($('diploma'),0,0,880,680)
  document.querySelector('.magic').classList.add('ready')
 }).catch(()=>{$('elfNote').textContent='Cover art couldn’t load. Please refresh.'})
 
@@ -95,7 +96,7 @@ function drawAward(){
  if(!portrait)return
  const c=$('diploma'),g=c.getContext('2d')
  const title=($('honor').value==='custom'?$('ownHonor').value.trim():$('honor').value)||$('honor').options[0].text
- const name=$('kid').value.trim()||'Rosie', prize=$('prize').value.trim()||$('prize').defaultValue
+ const name=$('kid').value.trim()||'Rosie', prize='An Elf Adventure Book'
  c.setAttribute('aria-label',[title,name,prize].join(' — '))
  const ink='#123f39',red='#b82f31',gold='#ce9136',cream='#fffae9'
  function disk(x,y,r,color){
@@ -148,10 +149,17 @@ function drawAward(){
  text('★',1198,'109px Georgia',gold,1424)
  g.restore()
 }
+let lastAward=$('honor').value
 $('honor').onchange=()=>{
+ if(!ordered&&$('honor').value==='custom'){
+  $('honor').value=lastAward
+  orderFirst('award')
+  return
+ }
+ lastAward=$('honor').value
  $('ownHonor').hidden=$('honor').value!=='custom'
  if(!$('ownHonor').hidden)$('ownHonor').focus()
  drawAward()
 }
-$('ownHonor').oninput=$('prize').oninput=drawAward
+$('ownHonor').oninput=drawAward
 document.fonts.ready.then(drawAward)
