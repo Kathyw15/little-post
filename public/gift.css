@@ -102,7 +102,7 @@ del{font:15px sans-serif;color:#6f7479}
 
 #elfNote:empty{display:none}
 label[for=honor]{font-size:11px;letter-spacing:.16em}
-@font-face{font-family:Crayon;src:url("cabinsketch/CabinSketch-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Nunito;src:url("nunito/Nunito.ttf") format("truetype");font-weight:200 1000;font-display:swap}
 @font-face{font-family:Reader;src:url("abeezee/ABeeZee-Regular.ttf") format("truetype");font-display:swap}
 #spread .story:not(.leaf),#spread #left{
  position:relative;display:block;padding:0;color:#fff9e9;font-size:0;
@@ -110,7 +110,7 @@ label[for=honor]{font-size:11px;letter-spacing:.16em}
 }
 #spread .story strong,#spread #chapter{
  position:absolute;top:6%;left:8%;right:6%;text-align:left;white-space:pre-line;
- color:#ffdfa4;font:700 3.8cqw/1.1 Crayon,Pen,cursive;overflow-wrap:anywhere
+ color:#ffdfa4;font:800 3.8cqw/1.1 Nunito,sans-serif;overflow-wrap:anywhere
 }
 #spread .story strong::first-line,#spread #chapter::first-line{font-size:5.1cqw}
 #spread .story span,#spread #story{

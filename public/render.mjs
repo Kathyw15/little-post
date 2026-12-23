@@ -107,9 +107,9 @@ function storyPage(i){
  fill(g,storyColor(i))
  const [day,home]=chapterLines(i)
  g.textAlign='left';g.fillStyle='#ffdfa4'
- g.font='700 115px Crayon, Pen, cursive'
+ g.font='800 115px Nunito, sans-serif'
  g.fillText(day,100,202,1075)
- g.font='700 86px Crayon, Pen, cursive'
+ g.font='800 86px Nunito, sans-serif'
  g.fillText(home,100,307,1075)
  g.fillStyle='#fff9e9';g.textAlign='center';g.textBaseline='middle'
  const words=(captions.get(photos[i])||'').trim().split(/\s+/)
@@ -181,7 +181,7 @@ $('pdf').onclick=async()=>{
  const empty=photos.findIndex(p=>!captions.get(p)?.trim());if(empty>=0){preview(empty);$('caption').focus();$('aiStatus').textContent='Write a sentence for this page or choose AI captions.';return}
  let doc=new jspdf.jsPDF({unit:'pt',format:'letter'});$('pdf').disabled=true;lock(true)
  try{
- await Promise.allSettled([document.fonts.load('700 115px Crayon'),document.fonts.load('80px Reader')])
+ await Promise.allSettled([document.fonts.load('800 115px Nunito'),document.fonts.load('80px Reader')])
  for(let i=0;i<photos.length;i++){
  $('pdf').textContent='Drawing page '+(i+1);await new Promise(r=>setTimeout(r,15))
  if(!i){
