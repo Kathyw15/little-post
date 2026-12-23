@@ -82,7 +82,7 @@ async function movie(ctx,pics,name){
  function frame(){
  let time=Math.max(0,ctx.currentTime-start),i=ends.findIndex(v=>v>time)
  if(i<0){rec.stop();return}
- fill(g,'#104637');label(g,'✦   NORTH POLE POST   ✦',88,29,'#f9c963');label(g,'Dear '+name+',',186,66,'#fff8e6')
+ fill(g,'#104637');label(g,'✦   COLOR ELVES   ✦',88,29,'#f9c963');label(g,'Dear '+name+',',186,66,'#fff8e6')
  g.fillStyle='#fff8e6';g.fillRect(40,240,640,690)
  fit(g,pics[Math.floor(time/duration*pics.length)],602,650,585)
  let rows=[''];g.font='bold 42px Georgia'
