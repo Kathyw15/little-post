@@ -1,12 +1,11 @@
-<div class="made"><span class=script>Made for you</span><h2 id=title></h2><p>Save your files before closing this tab. Your photos stay on this device.</p></div>
+<div class="made"><span class=script>Made for you</span><h2 id=title></h2><p>Review each gift before approving. Your private files expire after 30 days.</p></div>
 <div class=gifts><div><b>Book cover</b><div id=cover></div></div><div><b>Video</b><video id=film playsinline controls></video></div></div>
 <button id=awardPDF>Download award certificate PDF ↓</button>
-<div id=movie><details id=edit><summary>Edit the elf’s three sentences</summary><div id=words></div><small>Custom text appears in the video. For custom narration, attach a recording of all three lines. Otherwise the saved video is silent. You can listen to the edited text with your device voice during playback.</small>
-<label>Optional voice recording<input type=file accept="audio/*" id=audio></label><button id=defaults>Reset message</button></details>
-<small>Check delivery below before promising an arrival date.</small>
-<label id=readRow hidden><input style="width:auto" type=checkbox id=read checked> Read edited text aloud during playback</label><button id=go class=cta>Create my video</button><div id=status role=status></div><a hidden id=save>Download video ↓</a>
-<button id=share hidden>Share video via Mail</button></div><h2>Your coloring book</h2><div class=compare><div><b>BOOK PREVIEW</b><div id=spread><div id=left><strong id=chapter></strong><span id=story></span>✦</div><div id=pages></div></div></div></div>
+<div id=movie><label>How should your elf say the name?<input maxlength=36 id=pronunciation placeholder="Optional spelling, e.g. ROH-zee"></label>
+<button id=listen>Hear the name</button><audio id=sound controls hidden></audio>
+<button id=go class=cta>Create goodbye video</button><div id=status role=status></div></div>
+<h2>Your coloring book</h2><div class=compare><div><b>BOOK PREVIEW</b><div id=spread><div id=left><strong id=chapter></strong><span id=story></span>✦</div><div id=pages></div></div></div></div>
 <div class=controls><button id=prev aria-label="Previous spread">←</button><span id=page></span><button id=next aria-label="Next spread">→</button></div>
 <label>Edit this adventure<textarea id=caption maxlength=140></textarea></label>
 <div id=aiBox hidden><small>AI drafts send reduced copies of your selected adventure photos to Cloudflare Workers AI. Only use photos you have permission to share.</small><button id=draft>Write missing captions with AI</button><small id=aiStatus role=status></small></div>
-<label>Outline detail<input id=detail type=range min=20 max=75 value=56></label><button id=pdf>Download storybook PDF ↓</button>
+<label>Outline detail<input id=detail type=range min=20 max=75 value=56></label><button id=pdf>Preview storybook PDF ↓</button><small>After approval, changes go to our team for a manual remake.</small><button class=cta id=approve>Approve this gift</button><p id=finalNote role=status></p>

@@ -1,0 +1,9 @@
+#account,#progress{max-width:660px;margin:12px auto;text-align:center}
+#account article{background:white;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 20px #45220f0d;overflow-wrap:anywhere}
+#account article>div{border-top:1px dashed #d9cbbb;margin-top:16px}
+#account h3{font:28px Georgia;margin-bottom:5px}
+#account button{max-width:340px;display:block;margin:10px auto}
+#progress{position:sticky;top:0;background:#e7efdf;color:#194836;padding:9px;border-radius:8px;font-size:14px;z-index:4}
+#sort{display:flex;gap:8px}
+#movie audio{width:100%}
+#studio #approve{background:#16493e}

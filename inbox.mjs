@@ -1,4 +1,3 @@
-import studio from './studio.txt'
 import {DurableObject} from 'cloudflare:workers'
 export const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 export class Inbox extends DurableObject {
@@ -21,12 +20,11 @@ export class Inbox extends DurableObject {
  list(){return this.sql.exec('SELECT * FROM requests ORDER BY created DESC LIMIT 200').toArray()}
 }
 export async function collect(path,body,env){
- const {email,question,mode,shipping}=body
- if(typeof email!=='string'||email.length>180||!/^\S+@\S+\.\S+$/.test(email))return reply({},400)
- const contact=path==='/api/contact'
- if(contact?(typeof question!=='string'||!question.trim()||question.length>2000):(!['deliver','print'].includes(mode)||mode==='deliver'&&(!shipping?.postcode||!shipping?.service)))return reply({},400)
- const id=await env.BOX.getByName('store').save(contact?'contact':'request',email,contact?question:JSON.stringify({mode,shipping:mode==='deliver'?shipping:null}))
- return id?reply(contact?{saved:true,id}:{saved:true,id,studio}):reply({},429)
+ const {email,question}=body
+ if(path!=='/api/contact'||typeof email!=='string'||email.length>180||!/^\S+@\S+\.\S+$/.test(email))return reply({},400)
+ if(typeof question!=='string'||!question.trim()||question.length>2000)return reply({},400)
+ const id=await env.BOX.getByName('store').save('contact',email,question)
+ return id?reply({saved:true,id}):reply({},429)
 }
 export async function caption(request,env){
  if(!env.AI||!env.LIMIT)return reply({},503)

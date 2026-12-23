@@ -6,7 +6,7 @@ let portrait=null
 let busy=false, ordered=false, requested='files'
 function orderFirst(kind){
  requested=kind
- $('guide').textContent='After submitting, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 5–10 adventure photos'})[kind]+'.'
+ $('guide').textContent='After payment, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 5–10 adventure photos'})[kind]+'.'
  $('shipping').scrollIntoView({block:'start'})
 }
 function lock(on){
@@ -22,7 +22,7 @@ $('elf').onchange=async e=>{
  let im=new Image();im.src=src;await im.decode()
  let k=Math.min(1,1200/Math.max(im.width,im.height))
  portrait=canvas(im.width*k,im.height*k);portrait.getContext('2d').drawImage(im,0,0,portrait.width,portrait.height)
- useFace(portrait,true)
+ useFace(portrait,true);queueSave()
  }catch{$('elfNote').textContent='Try a JPG or PNG photo.'}finally{lock(false);URL.revokeObjectURL(src);e.target.value=''}
 }
 
@@ -31,6 +31,7 @@ function selectPhoto(i){
  Array.from($('list').children).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
 }
 function render(){
+ $('sort').hidden=photos.length<2
  $('demo').hidden=ordered
  $('make').hidden=photos.length<5
  document.querySelector('.gallery').hidden=!photos.length
@@ -49,7 +50,7 @@ function render(){
 $('remove').onclick=()=>{
  const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
  if(i>=0)photos.splice(i,1)
- render()
+ render();queueSave()
 }
 $('pick').onclick=()=>ordered?$('files').click():orderFirst('files')
 $('files').onchange=async e=>{
@@ -67,7 +68,7 @@ $('files').onchange=async e=>{
  }
  if(added.length){if(replace)photos.length=0;photos.push(...added)}
  $('notice').textContent=bad?'Some photos did not open. Try JPG or PNG.':e.target.files.length>added.length?'Only the first 10 photos fit.':''
- e.target.value='';render();lock(false)
+ e.target.value='';render();lock(false);queueSave()
 }
 
 const sampleLines=[

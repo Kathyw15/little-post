@@ -1,1 +1,9 @@
 .wrangler/
+
+node_modules/
+.dev.vars*
+.env*
+local-test.json
+local-commerce.json
+production-commerce.json
+__pycache__/

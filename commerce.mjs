@@ -1,0 +1,262 @@
+import Stripe from 'stripe'
+import studio from './studio.txt'
+import shipping from './api/shipping.js'
+import {reply,caption} from './inbox.mjs'
+
+const day=86400000, uid=()=>crypto.randomUUID()
+const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('')
+const sql=(e,q,...args)=>e.DB.prepare(q).bind(...args)
+const rows=async(...args)=>(await sql(...args).all()).results
+function check(ok,status=400,message='Check your details and try again.'){
+ if(!ok)throw reply({error:message},status)
+}
+function clean(s,n){check(typeof s==='string'&&s.length<=n);return s.trim()}
+function data(d){
+ check(d && Array.isArray(d.photos)&&d.photos.length<=10&&[0,1,2].includes(d.theme)&&[0,1,2,3].includes(d.award)&&[0,1,2,3].includes(d.face))
+ const photos=d.photos.map(p=>({id:clean(p.id,36),text:clean(p.text,140)}))
+ return {name:clean(d.name,22),pronounce:clean(d.pronounce,36),face:d.face,theme:d.theme,award:d.award,custom:clean(d.custom,42),portrait:clean(d.portrait,36),detail:Math.max(20,Math.min(75,Number(d.detail)||56)),photos}
+}
+async function json(req){
+ const raw=await req.text()
+ check(raw.length<16000)
+ try{return JSON.parse(raw)}catch{check(false)}
+}
+function cookie(hash,seconds){return '__Host-ce='+hash+'; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age='+seconds}
+async function session(e,oid,email,seconds=86400){
+ const token=uid()+uid()
+ await sql(e,"INSERT INTO access VALUES(?,'session',?,?,?)",await digest(token),oid,email,Date.now()+seconds*1000).run()
+ const r=reply({ok:true});r.headers.set('Set-Cookie',cookie(token,seconds));return r
+}
+async function mail(e,email,oid,subject){
+ const token=uid()+uid(),hash=await digest(token)
+ await sql(e,"INSERT INTO access VALUES(?,'link',?,?,?)",hash,oid,email,Date.now()+900000).run()
+ const text=subject+'\n\nContinue securely at '+e.SITE+'/#access='+token+'\nThis single-use link expires in 15 minutes. For a new link, visit My Orders. Save your gifts within 30 days of purchase.'
+ const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:e.MAIL_FROM,to:[email],subject,text})})
+ check(response.ok,503,'Email delivery unavailable.')
+}
+function stripe(e){
+ check(e.STRIPE_SECRET&&e.WEBHOOK_SECRET,503,'Checkout is not open yet.')
+ return new Stripe(e.STRIPE_SECRET,{httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:1})
+}
+async function checkout(e,b){
+ check(e.RESEND_KEY&&e.MAIL_FROM&&e.MEDIA_URL&&e.MEDIA_TOKEN&&e.SITE,503,'Checkout is not open yet.')
+ const api=stripe(e)
+ check(e.STRIPE_SECRET.startsWith('sk_test_')||e.ENABLE_LIVE==='yes'&&e.STRIPE_SECRET.startsWith('sk_live_'),503)
+ const {mode,qty}=b
+ check(['print','deliver'].includes(mode)&&[1,2].includes(qty)&&!b.items)
+ const d=data(b.draft)
+ check(d.name&&!d.photos.length&&!d.portrait)
+ const id=uid(),now=Date.now(),unit=mode==='print'?1999:2999
+ let address=null,cost=0
+ const params={
+  mode:'payment',client_reference_id:id,metadata:{order:id},
+  success_url:e.SITE+'/?paid='+id,cancel_url:e.SITE+'/#shipping',
+  line_items:[{quantity:qty,price_data:{currency:'usd',unit_amount:unit,product_data:{name:'ColorElves · '+(mode==='print'?'Self-print':'Hard Copy + Delivery')}}}]
+ }
+ if(mode==='deliver'){
+  const {country,state,postcode,service}=b.shipping||{}
+  check(country&&postcode&&service)
+  let opts=[]
+  await shipping({method:'POST',body:{country,state,postcode,quantity:qty}},{writeHead(){},end(s){opts=JSON.parse(s)}})
+  const options=opts.filter(x=>x.min_delivery_date&&x.max_delivery_date).sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax)
+  const selected=qty===2?options[0]:options.find(x=>(x.carrier_service_name||x.level)===service)
+  check(selected,409,'Refresh shipping options first.')
+  cost=qty===2?0:Math.round(Number(selected.cost_excl_tax)*100)
+  check(cost===Math.round(Number(b.shipping.cost)*100),409,'Shipping changed. Please refresh your quote.')
+  address={country,state,postcode,service:selected.carrier_service_name||selected.level,cost}
+  params.shipping_address_collection={allowed_countries:[country]}
+  params.shipping_options=[{shipping_rate_data:{type:'fixed_amount',fixed_amount:{amount:cost,currency:'usd'},display_name:qty===2?'Free standard shipping':service}}]
+ }
+ const cs=await api.checkout.sessions.create(params,{idempotencyKey:id})
+ await e.DB.batch([
+  sql(e,'INSERT INTO orders(id,mode,qty,amount,created,expires,checkout,shipping) VALUES(?,?,?,?,?,?,?,?)',id,mode,qty,unit*qty+cost,now,now+2*day,cs.id,JSON.stringify(address)),
+  ...Array.from({length:qty},(_,i)=>sql(e,'INSERT INTO gifts(id,oid,slot,draft) VALUES(?,?,?,?)',uid(),id,i+1,JSON.stringify(i?{...d,name:''}:d)))
+ ])
+ const r=await session(e,id,null,86400)
+ return Response.json({url:cs.url},{headers:r.headers})
+}
+async function webhook(req,e){
+ let event
+ const api=stripe(e)
+ try{
+  event=await api.webhooks.constructEventAsync(await req.text(),req.headers.get('stripe-signature'),e.WEBHOOK_SECRET,300,Stripe.createSubtleCryptoProvider())
+ }catch{check(false)}
+ check(event.livemode===e.STRIPE_SECRET.startsWith('sk_live_'))
+ const s=event.data.object
+ if(event.type==='charge.refunded'&&s.refunded){
+  await sql(e,"UPDATE orders SET status='refunded' WHERE payment=?",s.payment_intent).run()
+ }
+ if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)||s.payment_status!=='paid')return reply({ok:true})
+ const o=await sql(e,'SELECT * FROM orders WHERE checkout=? AND id=?',s.id,s.metadata.order).first()
+ check(o&&s.amount_total===o.amount&&s.currency==='usd'&&s.mode==='payment'&&s.customer_details.email)
+ const email=s.customer_details.email.toLowerCase(),ship=s.collected_information?.shipping_details||s.shipping_details
+ const quote=JSON.parse(o.shipping)
+ const norm=z=>(z||'').replace(/[\s-]/g,'').toUpperCase()
+ const mismatch=quote&&(ship?.address?.country!==quote.country||norm(ship.address.postal_code)!==norm(quote.postcode))
+ await sql(e,"UPDATE orders SET status=?,email=?,payment=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
+ const claim=await sql(e,"UPDATE orders SET notified=1 WHERE id=? AND notified=0 AND status IN ('paid','address_review') RETURNING id",o.id).first()
+ if(claim){
+  try{await mail(e,email,o.id,'ColorElves · Your order is ready to personalize')}
+  catch(err){await sql(e,'UPDATE orders SET notified=0 WHERE id=?',o.id).run();throw err}
+ }
+ return reply({ok:true})
+}
+const editable=(g,staff)=>g.state===(staff?'remaking':'draft')
+async function store(e,oid,kind,bytes,mime){
+ const id=uid()
+ const inserted=await sql(e,'INSERT INTO assets SELECT ?,?,?,0 WHERE (SELECT count(*) FROM assets WHERE oid=?)<120',id,oid,kind,oid).run()
+ check(inserted.meta.changes,429,'Storage limit reached. Please contact us.')
+ await e.MEDIA.put(oid+'/'+id,bytes,{httpMetadata:{contentType:mime}})
+ await sql(e,'UPDATE assets SET ready=1 WHERE id=?',id).run()
+ return id
+}
+async function requireFiles(e,oid,ids,kind){
+ if(!ids.length)return
+ const result=await rows(e,'SELECT id FROM assets WHERE oid=? AND kind=? AND ready=1 AND id IN ('+ids.map(()=>'?').join(',')+')',oid,kind,...ids)
+ check(result.length===new Set(ids).size)
+}
+async function route(req,e,ctx){
+ const url=new URL(req.url),path=url.pathname.slice(5),now=Date.now()
+ check(e.DB&&e.MEDIA,503,'Order services are not configured.')
+ if(path==='stripe'&&req.method==='POST')return webhook(req,e)
+ check(req.method==='POST'||req.method==='GET',405)
+ if(req.method==='POST')check(req.headers.get('Origin')===e.SITE,403)
+ const post=req.method==='POST'
+ if(post&&['login','checkout'].includes(path)){
+  check(e.LIMIT&&(await e.LIMIT.limit({key:path+req.headers.get('CF-Connecting-IP')})).success,429)
+  const b=await json(req)
+  if(path==='checkout')return checkout(e,b)
+  const email=clean(b.email,180).toLowerCase()
+  check(/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email))
+  const lock=await sql(e,'INSERT INTO mail_limits VALUES(?,?) ON CONFLICT(email) DO UPDATE SET expires=excluded.expires WHERE mail_limits.expires<? RETURNING email',email,now+60000,now).first()
+  if(lock)ctx.waitUntil((async()=>{
+   if(await sql(e,"SELECT id FROM orders WHERE email=? AND status IN ('paid','address_review') AND expires>?",email,now).first())await mail(e,email,null,'ColorElves · Your secure sign-in link')
+  })().catch(()=>console.error('Login mail unavailable')))
+  return reply({ok:true})
+ }
+ if(post&&path==='redeem'){
+  const a=await sql(e,"DELETE FROM access WHERE kind='link' AND hash=? AND expires>? RETURNING *",await digest((await json(req)).token),now).first()
+  check(a,401,'This link expired or was already used. Request a new one.')
+  return session(e,a.oid,a.oid?null:a.email)
+ }
+ const hash=await digest(req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-ce=([^;]+)/)?.[1]||'')
+ if(post&&path==='logout'){
+  await sql(e,'DELETE FROM access WHERE hash=?',hash).run()
+  const r=reply({ok:true});r.headers.set('Set-Cookie',cookie('',0));return r
+ }
+ const staff=!!e.ADMIN_SECRET&&req.headers.get('Authorization')==='Bearer '+e.ADMIN_SECRET
+ if(req.headers.has('Authorization')&&!staff)check(false,401,'Invalid staff key.')
+ const a=staff?{}:await sql(e,"SELECT * FROM access WHERE hash=? AND expires>? AND kind='session'",hash,now).first()
+ check(a,401,'Please sign in again.')
+ if(path==='orders'&&!post){
+ const offset=Number(url.searchParams.get('offset')||0)
+ check(Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000)
+ const orders=await rows(e,"SELECT * FROM orders WHERE expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?) ORDER BY created DESC,id LIMIT 41 OFFSET ?",now,staff?1:0,a.oid||null,a.email||null,offset)
+  const more=orders.length>40
+  orders.splice(40)
+
+  const items=[]
+  const all=orders.length?await rows(e,'SELECT * FROM gifts WHERE oid IN ('+orders.map(()=>'?').join(',')+') ORDER BY slot',...orders.map(o=>o.id)):[]
+  for(const o of orders){
+   const gifts=all.filter(g=>g.oid===o.id)
+   items.push({id:o.id,mode:o.mode,status:o.status,expires:o.expires,amount:o.amount,
+    ...(staff?{payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
+    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),files:JSON.parse(g.files)}))})
+  }
+  return reply({items,more,studio:items.length?studio:null})
+ }
+ const o=await sql(e,"SELECT * FROM orders WHERE id=? AND expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?)",url.searchParams.get('order')||'',now,staff?1:0,a.oid||null,a.email||null).first()
+ check(o,403)
+ if(post&&staff&&path==='address'){
+  const result=await sql(e,"UPDATE orders SET status='paid' WHERE id=? AND status='address_review'",o.id).run()
+  check(result.meta.changes,409)
+  return reply({ok:true})
+ }
+ if(!post&&path==='file'){
+  const id=url.searchParams.get('id')
+  check(await sql(e,'SELECT id FROM assets WHERE oid=? AND id=? AND ready=1',o.id,id).first(),404)
+  const obj=await e.MEDIA.get(o.id+'/'+id)
+  check(obj,404)
+  return new Response(obj.body,{headers:{'Cache-Control':'private, no-store','Content-Type':obj.httpMetadata.contentType,'X-Content-Type-Options':'nosniff'}})
+ }
+ check(post,405)
+ const g=await sql(e,'SELECT * FROM gifts WHERE oid=? AND id=?',o.id,url.searchParams.get('gift')).first()
+ check(g,404)
+ if(path==='change'&&!staff){
+  const note=clean((await json(req)).note,1500)
+  check(note)
+  const changed=await sql(e,"UPDATE gifts SET request=?,state='review',version=version+1 WHERE id=? AND state IN ('approved','shipped')",note,g.id).run()
+  check(changed.meta.changes,409)
+  return reply({ok:true})
+ }
+ if(staff&&path==='manage'){
+  const {action,tracking}=await json(req)
+  const ship=action==='ship'
+  check(ship?o.mode==='deliver'&&o.status==='paid'&&clean(tracking,100):action==='remake')
+  const update=await sql(e,'UPDATE gifts SET state=?,tracking=?,version=version+1 WHERE id=? AND state=?',ship?'shipped':'remaking',ship?tracking:null,g.id,ship?'approved':'review').run()
+  check(update.meta.changes,409)
+  if(ship)ctx.waitUntil(mail(e,o.email,o.id,'ColorElves · Your gift has shipped'))
+  return reply({ok:true})
+ }
+ check(editable(g,staff),409,'This gift is locked. Request a manual change.')
+ if(path==='duplicate'&&!staff){
+  const {source,version,sourceVersion}=await json(req)
+  const src=await sql(e,"SELECT * FROM gifts WHERE id=? AND oid=? AND state='approved' AND version=?",source,o.id,sourceVersion).first()
+  check(src&&src.id!==g.id&&src.files,409)
+  const result=await sql(e,"UPDATE gifts SET draft=?,files=?,state='approved',version=version+1 WHERE id=? AND state='draft' AND version=? AND EXISTS(SELECT 1 FROM gifts WHERE id=? AND state='approved' AND version=?)",src.draft,src.files,g.id,version,source,sourceVersion).run()
+  check(result.meta.changes,409)
+  return reply({ok:true})
+ }
+ if(path==='caption')return caption(req,e)
+ if(path==='asset'){
+  const type=req.headers.get('Content-Type'),pdf=type==='application/pdf'
+  const limit=pdf?24000000:2500000
+  check((pdf||type==='image/jpeg')&&Number(req.headers.get('content-length'))<=limit,413)
+  const bytes=new Uint8Array(await req.arrayBuffer())
+  check(bytes.length<=limit&&(pdf?new TextDecoder().decode(bytes.slice(0,5))==='%PDF-':bytes[0]===255&&bytes[1]===216))
+  return reply({id:await store(e,o.id,pdf?'pdf':'photo',bytes,type)})
+ }
+ const b=await json(req)
+ if(path==='save'){
+  const d=data(b.draft)
+  await requireFiles(e,o.id,[d.portrait,...d.photos.map(x=>x.id)].filter(Boolean),'photo')
+  const v=await sql(e,'UPDATE gifts SET draft=?,version=version+1 WHERE id=? AND version=? AND state=? RETURNING version',JSON.stringify(d),g.id,b.version,g.state).first()
+  check(v,409,'Gift changed in another tab. Reload to continue.')
+  return reply(v)
+ }
+ const d=JSON.parse(g.draft)
+ if(path==='voice'||path==='movie'){
+  const name=d.pronounce||d.name
+  check(name&&e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Voice service unavailable.')
+  const quota=await sql(e,'UPDATE orders SET renders=renders+1 WHERE id=? AND renders<qty*40',o.id).run()
+  check(quota.meta.changes,429)
+  const response=await fetch(e.MEDIA_URL+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({name,scene:d.theme,face:d.face}),signal:AbortSignal.timeout(90000)})
+  check(response.ok,503,'Video or voice template unavailable. Please retry later.')
+  if(path==='voice')return new Response(response.body,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store'}})
+  return reply({id:await store(e,o.id,'movie',await response.arrayBuffer(),'video/mp4')})
+ }
+ if(path==='approve'){
+  check(d.name&&d.photos.length>=5&&d.photos.every(p=>p.text)&&b.movie&&b.book&&b.award)
+  await requireFiles(e,o.id,[b.movie],'movie')
+  await requireFiles(e,o.id,[b.book,b.award],'pdf')
+  const result=await sql(e,"UPDATE gifts SET state='approved',files=?,version=version+1 WHERE id=? AND state=? AND version=?",
+   JSON.stringify({book:b.book,award:b.award,movie:b.movie}),g.id,g.state,b.version).run()
+  check(result.meta.changes,409,'Reload to see the latest revision.')
+  ctx.waitUntil(mail(e,o.email,o.id,'ColorElves · Your gifts are ready to download'))
+  return reply({ok:true})
+ }
+ check(false,404)
+}
+export async function commerce(req,e,ctx){
+ try{return await route(req,e,ctx)}
+ catch(err){if(err instanceof Response)return err;console.error('Order service error',err.name);return reply({error:'Service unavailable. Try again.'},503)}
+}
+export async function purge(e){
+ const now=Date.now()
+ for(const {id} of await rows(e,'SELECT id FROM orders WHERE expires<=? LIMIT 50',now)){
+  const files=await rows(e,'SELECT id FROM assets WHERE oid=?',id)
+  if(files.length)await e.MEDIA.delete(files.map(f=>id+'/'+f.id))
+  await sql(e,'DELETE FROM orders WHERE id=?',id).run()
+ }
+ await e.DB.batch(['access','mail_limits'].map(t=>sql(e,'DELETE FROM '+t+' WHERE expires<=?',now)))
+}

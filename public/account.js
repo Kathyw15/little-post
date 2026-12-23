@@ -1,0 +1,268 @@
+const query=new URLSearchParams(location.search)
+const admin=query.has('admin')
+const offset=Number(query.get('offset')||0)
+const suffix=offset?'&offset='+offset:''
+const hub=admin?'/?admin':'/?orders'
+const records=new WeakMap(),captions=new WeakMap()
+let active,order,template,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
+const panel=$('account')
+function element(tag,text,parent=panel){
+ const el=document.createElement(tag)
+ el.textContent=text;parent.append(el);return el
+}
+function action(parent,text,fn){
+ const el=element('button',text,parent)
+ el.onclick=async()=>{
+  el.disabled=true
+  try{await fn()}catch(err){alert(err.message)}finally{el.disabled=false}
+ }
+ return el
+}
+async function call(path,b,raw=false){
+ const headers={}
+ if(admin)headers.Authorization='Bearer '+sessionStorage.staff
+ if(b&&!(b instanceof Blob))headers['Content-Type']='application/json'
+ const r=await fetch('/api/'+path,{method:b?'POST':'GET',headers,body:b instanceof Blob?b:JSON.stringify(b),cache:'no-store'})
+ if(!r.ok){
+  const error=new Error((await r.json().catch(()=>({}))).error||'Please retry.')
+  error.code=r.status;throw error
+ }
+ return raw?r.blob():r.json()
+}
+const scope=(g=active)=>'?order='+g.oid+'&gift='+g.id
+const file=(oid,id)=>'file?order='+oid+'&id='+id
+function initial(){
+ return {name:$('kid').value.trim(),theme,face:Math.max(0,heads.indexOf(portrait)),award:$('honor').selectedIndex,custom:$('ownHonor').value,detail,pronounce,photos:[],portrait:''}
+}
+$('order').onsubmit=async e=>{
+ e.preventDefault()
+ if(busy||ordered)return
+ if(!$('kid').value.trim()){$('kid').focus();$('receipt').textContent='Enter your child’s first name in Step 1.';return}
+ if(mode()==='deliver'&&!choice){$('receipt').textContent='Check your shipping quote first.';return}
+ lock(true)
+ try{
+  sessionStorage.intent=requested
+  const {url}=await call('checkout',{mode:mode(),qty:$('two').checked?2:1,shipping:choice,draft:initial()})
+  location.assign(url)
+ }catch(error){$('receipt').textContent=error.message;lock(false)}
+}
+function accountPage(){
+ for(const x of document.querySelectorAll('.hero,.offer,#builder,#faq,#ideas,nav'))x.hidden=true
+ panel.hidden=false;panel.replaceChildren()
+}
+function login(){
+ accountPage()
+ element('h2',admin?'Team access':'My orders')
+ element('p',admin?'Use your private staff key.':'Enter the email you used at checkout. We’ll send a one-time link.')
+ const input=element('input','');input.type=admin?'password':'email';input.placeholder=admin?'Staff key':'Email address'
+ action(panel,admin?'Open dashboard':'Send sign-in link',async()=>{
+  if(admin){sessionStorage.staff=input.value;location.reload();return}
+  await call('login',{email:input.value})
+  panel.replaceChildren();element('p','If you have an active order, check your inbox. The link lasts 15 minutes.')
+ }).className='cta'
+}
+function download(parent,o,id,label,filename){
+ action(parent,label,async()=>{
+  const data=await call(file(o.id,id),undefined,true)
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(data);link.download=filename;link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ })
+}
+function dashboard(items,more){
+ accountPage()
+ element('span',admin?'ColorElves team':'Welcome back').className='script'
+ element('h2',admin?'Order queue':'My Elf Gifts')
+ if(!items.length)element('p','No active gifts found.')
+ if(!admin)action(panel,'Find more orders by email',login)
+ for(const o of items){
+  const group=element('article','')
+  element('b',(o.mode==='print'?'Self-print':'Hard copy')+' · '+usd(o.amount/100),group)
+  element('small','Save before '+new Date(o.expires).toLocaleDateString(),group)
+  if(o.status==='address_review')element('p','Address needs manual review. Please contact us before printing.',group)
+  if(admin){
+   element('p',o.email,group)
+   element('small','Order '+o.id,group)
+   if(o.address){
+    const address=o.address.address
+    element('p',[o.address.name,address.line1,address.line2,address.city,address.state,address.postal_code,address.country,o.shipping.service].filter(Boolean).join(' · '),group)
+   }
+   if(o.payment)element('a','View payment or refund in Stripe',group).href='https://dashboard.stripe.com/'+(o.test?'test/':'')+'payments/'+encodeURIComponent(o.payment)
+   if(o.status==='address_review')action(group,'Confirm shipping address reviewed',async()=>{
+    if(confirm('Address and shipping price confirmed with customer?')){
+     await call('address?order='+o.id,{});location.reload()
+    }
+   })
+  }
+  for(const g of o.gifts){
+   const card=element('div','',group)
+   element('h3','Gift '+g.slot+(g.draft.name?' · '+g.draft.name:''),card)
+   element('p',({draft:'In progress',review:'Change requested',remaking:'Our team is remaking this gift',approved:o.mode==='deliver'?'Approved · Print queue':'Approved',shipped:'Shipped · '+g.tracking})[g.state],card)
+   const manage=async(action,tracking)=>{await call('manage'+scope(g),{action,tracking});location.reload()}
+   if(admin&&g.request)element('p',g.request,card)
+   if(admin&&g.state==='review')action(card,'Start manual remake',()=>manage('remake'))
+   if(admin&&g.state==='approved'&&o.mode==='deliver'&&o.status==='paid')action(card,'Mark shipped',()=>{
+    const tracking=prompt('Tracking number');if(tracking)return manage('ship',tracking)
+   })
+   if(g.state===(admin?'remaking':'draft')){
+    const link='/?'+(admin?'admin&':'')+'gift='+g.id+suffix
+    action(card,g.draft.photos.length?'Continue editing':'Start fresh',()=>location.assign(link)).className='cta'
+    const source=o.gifts.find(x=>x.id!==g.id&&x.draft.photos.length)
+    if(!admin&&source&&!g.draft.photos.length){
+     if(source.state==='approved')action(card,'Use an identical copy',async()=>{
+      if(confirm('Approve an identical gift, including the same name, photos and video?')){
+       await call('duplicate'+scope(g),{source:source.id,version:g.version,sourceVersion:source.version})
+       location.reload()
+      }
+     })
+     action(card,'Duplicate gift '+source.slot+' & personalize',async()=>{
+      await call('save'+scope(g),{draft:source.draft,version:g.version})
+      location.assign(link)
+     })
+    }
+   }
+   if(g.files){
+    download(card,o,g.files.book,'Coloring book','ColorElves.pdf')
+    download(card,o,g.files.award,'Certificate','Award.pdf')
+    download(card,o,g.files.movie,'Video','Elf.mp4')
+    if(o.mode==='print')element('a','Self-print Tutorial PDF',card).href='Self-print-Tutorial.pdf'
+    if(!admin&&['approved','shipped'].includes(g.state)){
+     action(card,'Request a change',async()=>{
+      const note=prompt('What would you like our team to remake?')
+      if(note?.trim()){await call('change'+scope(g),{note});location.reload()}
+     })
+    }
+   }
+  }
+ }
+ if(offset)action(panel,'Newer orders',()=>location.assign(hub+'&offset='+Math.max(0,offset-40)))
+ if(more)action(panel,'Older orders',()=>location.assign(hub+'&offset='+(offset+40)))
+ action(panel,'Sign out',async()=>{delete sessionStorage.staff;await call('logout',{});location.assign('/')})
+}
+async function saveAsset(c){
+ if(records.has(c))return records.get(c)
+ const jpg=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.89))
+ if(!jpg)throw Error('Could not prepare photo.')
+ const {id}=await call('asset'+scope(),jpg)
+ records.set(c,id);return id
+}
+async function persist(){
+ const d=initial(),snapshot=photos.slice()
+ if(custom)d.portrait=await saveAsset(portrait)
+ for(const p of snapshot)d.photos.push({id:await saveAsset(p),text:captions.get(p)||''})
+ const result=await call('save'+scope(),{draft:d,version:active.version})
+ active.version=result.version;active.draft=d
+}
+function flush(){
+ clearTimeout(saveTimer);saveTimer=null
+ const mark=revision
+ $('progress').textContent='Saving…'
+ writing=writing.catch(()=>{}).then(persist).then(()=>{
+  if(mark===revision){changed=false;$('progress').textContent='✓ Saved · Gift '+active.slot}
+ }).catch(e=>{$('progress').textContent='Not saved · '+e.message;throw e})
+ return writing
+}
+function queueSave(){
+ if(!active||!ordered)return
+ changed=true;revision++
+ $('progress').textContent='Unsaved changes'
+ clearTimeout(saveTimer);saveTimer=setTimeout(()=>flush().catch(()=>{}),700)
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&changed&&saveTimer)flush().catch(()=>{})
+})
+window.addEventListener('beforeunload',e=>{if(changed){e.preventDefault();e.returnValue=''}})
+async function restore(id){
+ const blob=await call(file(order.id,id),undefined,true)
+ const img=new Image();img.src=URL.createObjectURL(blob)
+ try{
+  await img.decode();const c=canvas(img.width,img.height)
+  c.getContext('2d').drawImage(img,0,0);records.set(c,id);return c
+ }finally{URL.revokeObjectURL(img.src)}
+}
+async function edit(o,g){
+ order=o;active=g
+ const d=g.draft
+ await artReady
+ if(!heads.length)throw Error('Cover artwork unavailable. Reload to try again.')
+ document.querySelector('[name=mode][value='+o.mode+']').checked=true
+ $('kid').value=d.name;theme=d.theme;detail=d.detail;pronounce=d.pronounce
+ useFace(d.portrait?await restore(d.portrait):heads[d.face],!!d.portrait)
+ for(const p of d.photos){
+  const img=await restore(p.id)
+  photos.push(img);captions.set(img,p.text)
+ }
+ ordered=true
+ $('honor').selectedIndex=d.award;$('ownHonor').value=d.custom;$('honor').onchange()
+ render()
+ $('shipping').hidden=true;$('builder').hidden=false
+ $('progress').hidden=false;$('progress').textContent='Gift '+g.slot+' · Changes save automatically'
+ panel.replaceChildren()
+ action(panel,'← My gifts',async()=>{await flush();location.assign(hub+suffix)})
+ if(admin&&g.request)element('p','Requested changes · '+g.request)
+ $('explain').textContent='Add 5–10 photos. Tap a photo to move or remove it.'
+ $('make').textContent='Review my gift →'
+ for(const [id,delta] of [['earlier',-1],['later',1]])$(id).onclick=()=>{
+  const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
+  const j=i+delta;if(!photos[j])return
+  ;[photos[i],photos[j]]=[photos[j],photos[i]];render();selectPhoto(j);queueSave()
+ }
+ $('builder').addEventListener('input',e=>{if(e.target.type!=='file')queueSave()})
+ $('builder').addEventListener('click',e=>{if(e.target.closest('#avatars button:not(#choose),#styles button'))queueSave()})
+ $('make').onclick=async()=>{
+  if(busy||photos.length<5)return
+  if(!initial().name)return $('kid').focus()
+  if($('honor').value==='custom'&&!$('ownHonor').value.trim())return $('ownHonor').focus()
+  lock(true)
+  try{
+   await flush()
+   if(!window.jspdf)await new Promise((res,rej)=>{
+    const lib=document.createElement('script');lib.src='pdf.js';lib.onload=res;lib.onerror=()=>rej(Error('PDF tools failed to load'));document.head.append(lib)
+   })
+   const {openStudio}=await import('./render.mjs?v=30')
+   $('demo')?.remove();$('studio').innerHTML=template
+   $('builder').hidden=true;$('studio').hidden=false
+   const back=element('button','← Edit photos & cover',$('studio'))
+   $('studio').prepend(back)
+   back.onclick=async()=>{await flush();location.reload()}
+   openStudio();$('studio').scrollIntoView()
+  }catch(error){$('notice').textContent=error.message;lock(false)}
+ }
+ const intent=sessionStorage.intent;delete sessionStorage.intent
+ if(!d.name)$('kid').focus()
+ if(intent==='award'){$('honor').value='custom';$('honor').onchange()}
+ if(intent==='elf')$('choose').focus()
+ if(intent==='files'&&d.name)$('pick').focus()
+}
+async function boot(){
+ if(!admin&&location.hash.startsWith('#access=')){
+  const token=location.hash.slice(8);history.replaceState(null,'','/?orders')
+  accountPage()
+  action(panel,'Open my gifts',async()=>{await call('redeem',{token});location.replace('/?orders')}).className='cta'
+  return
+ }
+ if(!admin&&!['orders','paid','gift'].some(k=>query.has(k)))return
+ accountPage()
+ if(admin&&!sessionStorage.staff)return login()
+ element('p',query.has('paid')?'Confirming your payment…':'Opening your gifts…')
+ const {items,studio,more}=await call('orders?offset='+offset);template=studio
+ if(query.has('paid')){
+  const paid=items.find(o=>o.id===query.get('paid'))
+  if(!paid){
+   const attempts=Number(sessionStorage.poll||0)+1;sessionStorage.poll=attempts
+   if(attempts<=12){setTimeout(()=>location.reload(),2500);return}
+   delete sessionStorage.poll;login();element('p','Still waiting for payment confirmation. Check your email before trying again.');return
+  }
+  delete sessionStorage.poll
+  location.replace(paid.gifts.length===1?'/?gift='+paid.gifts[0].id:'/?orders');return
+ }
+ for(const o of items){
+  const g=o.gifts.find(x=>x.id===query.get('gift'))
+  if(g&&g.state===(admin?'remaking':'draft'))return edit(o,g)
+ }
+ dashboard(items,more)
+}
+boot().catch(err=>{
+ if(err.code===401){if(admin)delete sessionStorage.staff;login();return}
+ accountPage();element('p',err.message);action(panel,'Try again',()=>location.reload())
+})

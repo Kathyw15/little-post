@@ -1,0 +1,25 @@
+// Local-only provider fixtures. Never deploy this entry point.
+import worker from '../worker.mjs'
+export {Inbox} from '../inbox.mjs'
+const send=globalThis.fetch
+let sent=[]
+globalThis.fetch=async(input,init)=>{
+ const req=new Request(input,init),url=new URL(req.url)
+ if(url.hostname==='api.stripe.com'){
+  const p=new URLSearchParams(await req.text()),id=p.get('client_reference_id')
+  return Response.json({id:'cs_'+id,url:'http://localhost:8791/?paid='+id})
+ }
+ if(url.hostname==='api.resend.com'){sent.push(await req.json());return Response.json({id:'test'})}
+ if(url.hostname==='api.lulu.com')return Response.json([{carrier_service_name:'Standard',cost_excl_tax:'5.50',currency:'USD',min_delivery_date:'2026-12-22',max_delivery_date:'2026-12-25'}])
+ if(url.hostname==='mock.invalid')return new Response('test fixture')
+ if(url.hostname==='www.tiktok.com')return new Response('')
+ return send(req)
+}
+export default {
+ async fetch(req,e,ctx){
+  const u=new URL(req.url)
+  if(!['localhost','127.0.0.1'].includes(u.hostname))return new Response(null,{status:403})
+  if(u.pathname==='/test-mail')return Response.json(sent)
+  return worker.fetch(req,e,ctx)
+ }
+}

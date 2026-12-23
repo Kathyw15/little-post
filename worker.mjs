@@ -1,9 +1,11 @@
 import {highlights} from './tags.mjs'
-import {reply,collect,caption} from './inbox.mjs'
+import {commerce,purge} from './commerce.mjs'
+import {reply,collect} from './inbox.mjs'
 export {Inbox} from './inbox.mjs'
 import shipping from './api/shipping.js'
 export default {
- async fetch(request,env){
+ async scheduled(event,env,ctx){ctx.waitUntil(purge(env))},
+ async fetch(request,env,ctx){
   if(new URL(request.url).pathname==='/api/tiktok')return highlights()
   if(new URL(request.url).pathname==='/api/locale')return reply({country:request.cf?.country||''})
   const {pathname:path,origin}=new URL(request.url)
@@ -11,15 +13,16 @@ export default {
    if(!env.INBOX_SECRET||request.headers.get('Authorization')!=='Bearer '+env.INBOX_SECRET)return reply({},403)
    return reply(await env.BOX.getByName('store').list())
   }
-  if(['/api/contact','/api/order','/api/caption'].includes(path)){
+  if(path==='/api/contact'){
    if(request.method!=='POST'||request.headers.get('Origin')!==origin)return reply({},403)
-   if(path==='/api/caption')return caption(request,env)
+
    try{
     const raw=await request.text()
     if(raw.length>4096)return reply({},413)
     return await collect(path,JSON.parse(raw),env)
    }catch{return reply({},400)}
   }
+  if(path.startsWith('/api/')&&path!='/api/shipping')return commerce(request,env,ctx)
   if(path!='/api/shipping')return env.ASSETS.fetch(request)
   if(request.method!=='POST')return new Response(null,{status:405})
   let body
