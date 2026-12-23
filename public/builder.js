@@ -82,15 +82,19 @@ const sampleLines=[
  'I read the bears a bedtime story. One of them snored!',
  'All aboard the shoe train! Next stop, the North Pole.'
 ]
+const sampleArt=sampleLines.map((text,i)=>{
+ const art=new Image()
+ art.src="adventures/0"+(i+1)+".png"
+ art.alt=text
+ return art
+})
 let page=0, startX=null
 function turn(i,animate=true){
  const book=$('spread'),forward=(i===0&&page===4)||(i>page&&i-page!==4)
  const left=document.createElement('div'),right=document.createElement('div')
  left.className='story';right.className='drawing'
  left.textContent=sampleLines[i]
- const art=new Image()
- art.src='adventures/0'+(i+1)+'.png';art.alt=sampleLines[i]
- right.append(art)
+ right.append(sampleArt[i])
  book.replaceChildren(left,right)
  if(animate&&page!==i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   // Animate only a paper highlight so neither page can mirror across the spine.
