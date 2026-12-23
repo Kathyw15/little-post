@@ -55,10 +55,16 @@ function carousel(ids){
   a.target='_blank';a.rel='noopener';a.textContent='Open in TikTok ↗'
   const cover=document.createElement('button')
   cover.className='cover';cover.textContent='▶ Play video'
+  const placeholder=()=>{
+   const pic=new Image();pic.src='adventures/'+String(feedIndex+1).padStart(2,'0')+'.webp'
+   pic.alt='Color Elves illustration for TikTok link';cover.prepend(pic)
+   const tag=document.createElement('small');tag.textContent='Color Elves sample cover';tag.className='tag';cover.append(tag)
+  }
+  const feedIndex=feed.children.length
   if(post.poster){
    const img=new Image();img.alt='TikTok preview from @elfontheshelf';img.referrerPolicy='no-referrer'
-   img.loading='lazy';img.src=post.poster;img.onerror=()=>img.remove();cover.prepend(img)
-  }
+   img.loading='lazy';img.src=post.poster;img.onerror=()=>{img.remove();placeholder()};cover.prepend(img)
+  }else placeholder()
   cover.onclick=()=>{
    for(const other of feed.querySelectorAll('iframe'))other.replaceWith(other.cover)
    frame.cover=cover;frame.allow='autoplay; fullscreen';frame.src=frame.src.replace('autoplay=0','autoplay=1')
@@ -75,7 +81,7 @@ function carousel(ids){
  }
  $('back').onclick=()=>move(-1);$('forward').onclick=()=>move(1)
 }
-fetch('/api/tiktok?covers=1',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()).then(ids=>carousel(Array.isArray(ids)&&ids.length?ids:fallback)).catch(()=>carousel(fallback))
+fetch('/api/tiktok?covers=2',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()).then(ids=>carousel(Array.isArray(ids)&&ids.length?ids:fallback)).catch(()=>carousel(fallback))
 $('order').onsubmit=async e=>{
  e.preventDefault()
  const button=e.target.querySelector('button'),msg=$('receipt')

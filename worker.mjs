@@ -4,17 +4,20 @@ import shipping from './api/shipping.js'
 export default {
  async fetch(request,env){
   if(new URL(request.url).pathname==='/api/tiktok'){
-   const cache=caches.default,key='https://colorelves.com/api/tiktok?covers=1'
+   const cache=caches.default,key='https://colorelves.com/api/tiktok?covers=2'
    try{
     const cached=await cache.match(key)
     if(cached)return cached
     const html=await (await fetch('https://www.tiktok.com/embed/@elfontheshelf',{signal:AbortSignal.timeout(4500)})).text()
     const posts=new Map()
-    for(const segment of html.split('@elfontheshelf/video/').slice(1)){
+    for(const segment of html.split(/@elfontheshelf\/video\//).slice(1)){
      const id=segment.slice(0,19)
-     const poster=segment.match(/poster="([^"]+)"/)?.[1]?.replaceAll('&amp;','&')
-     if(!/^\d{19}$/.test(id)||!poster||!/^https:\/\/[\w.-]+\.tiktokcdn(?:-us)?\.com\//.test(poster)||poster.includes('photomode'))continue
-     posts.set(id,{id,poster})
+     if(!/^\d{19}$/.test(id)||posts.has(id))continue
+     const raw=segment.match(/poster="([^"]+)"/)?.[1]||segment.match(/<img[^>]+src="([^"]+?(?:tos-|tiktokx-)[^"]+)"/)?.[1]
+     const poster=raw?.replaceAll('&amp;','&')
+     if(poster?.includes('photomode'))continue
+     const valid=poster&&/^https:\/\/[\w.-]+\.(?:tiktokcdn[\w-]*|tiktokv|byteoversea|ibytedtos)\.com\//.test(poster)
+     posts.set(id,{id,poster:valid?poster:null})
     }
     const ids=Array.from(posts.values()).sort((a,b)=>b.id.localeCompare(a.id)).slice(0,8)
     if(ids.length>=3){
