@@ -4,12 +4,19 @@ import shipping from './api/shipping.js'
 export default {
  async fetch(request,env){
   if(new URL(request.url).pathname==='/api/tiktok'){
-   const cache=caches.default,key='https://colorelves.com/api/tiktok'
+   const cache=caches.default,key='https://colorelves.com/api/tiktok?covers=1'
    try{
     const cached=await cache.match(key)
     if(cached)return cached
     const html=await (await fetch('https://www.tiktok.com/embed/@elfontheshelf',{signal:AbortSignal.timeout(4500)})).text()
-    const ids=[...new Set(Array.from(html.matchAll(/@elfontheshelf\/video\/(\d{19})/g),m=>m[1]))].sort().reverse().slice(0,8)
+    const posts=new Map()
+    for(const segment of html.split('@elfontheshelf/video/').slice(1)){
+     const id=segment.slice(0,19)
+     const poster=segment.match(/poster="([^"]+)"/)?.[1]?.replaceAll('&amp;','&')
+     if(!/^\d{19}$/.test(id)||!poster||!/^https:\/\/[\w.-]+\.tiktokcdn(?:-us)?\.com\//.test(poster)||poster.includes('photomode'))continue
+     posts.set(id,{id,poster})
+    }
+    const ids=Array.from(posts.values()).sort((a,b)=>b.id.localeCompare(a.id)).slice(0,8)
     if(ids.length>=3){
      const response=Response.json(ids,{headers:{'Cache-Control':'public,max-age=3600'}})
      await cache.put(key,response.clone());return response

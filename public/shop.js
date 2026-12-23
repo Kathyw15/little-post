@@ -46,13 +46,25 @@ for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=
 const fallback=['7722292207809465614','7721809566236790030','7721461637634444574','7721125577255587086','7720791622165794062','7720749569721584910']
 function carousel(ids){
  const feed=$('feed')
- for(const id of ids){
+ for(const post of ids){
+  const id=post.id||post
   const card=document.createElement('article'),frame=document.createElement('iframe'),a=document.createElement('a')
   frame.src='https://www.tiktok.com/player/v1/'+id+'?autoplay=0&controls=1&rel=0'
   frame.title='Elf idea '+(feed.children.length+1);frame.loading='lazy';frame.allowFullscreen=true
   a.href='https://www.tiktok.com/@elfontheshelf/video/'+id
   a.target='_blank';a.rel='noopener';a.textContent='Open in TikTok ↗'
-  card.append(frame,a);feed.append(card)
+  const cover=document.createElement('button')
+  cover.className='cover';cover.textContent='▶ Play video'
+  if(post.poster){
+   const img=new Image();img.alt='TikTok preview from @elfontheshelf';img.referrerPolicy='no-referrer'
+   img.loading='lazy';img.src=post.poster;img.onerror=()=>img.remove();cover.prepend(img)
+  }
+  cover.onclick=()=>{
+   for(const other of feed.querySelectorAll('iframe'))other.replaceWith(other.cover)
+   frame.cover=cover;frame.allow='autoplay; fullscreen';frame.src=frame.src.replace('autoplay=0','autoplay=1')
+   cover.replaceWith(frame)
+  }
+  card.append(cover,a);feed.append(card)
  }
  function move(direction){
   let end=feed.scrollWidth-feed.clientWidth
@@ -63,7 +75,7 @@ function carousel(ids){
  }
  $('back').onclick=()=>move(-1);$('forward').onclick=()=>move(1)
 }
-fetch('/api/tiktok',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()).then(ids=>carousel(Array.isArray(ids)&&ids.length?ids:fallback)).catch(()=>carousel(fallback))
+fetch('/api/tiktok?covers=1',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()).then(ids=>carousel(Array.isArray(ids)&&ids.length?ids:fallback)).catch(()=>carousel(fallback))
 $('order').onsubmit=async e=>{
  e.preventDefault()
  const button=e.target.querySelector('button'),msg=$('receipt')
