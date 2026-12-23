@@ -1,0 +1,53 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Little Post • Elf keepsakes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff9ec;color:#12483b;font:16px/1.5 Arial,sans-serif}header,main{max-width:1080px;margin:auto;padding:20px 6%}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #12483b30}strong{font:bold 25px Georgia}small{font-size:12px}main{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center;padding-top:6vh}h1{font: bold clamp(46px,5vw,76px)/.99 Georgia;letter-spacing:-.05em;margin:18px 0}em,b{color:#be392c}b{letter-spacing:2px;font-size:11px}p{max-width:390px}aside{background:#fffef9;padding:24px;border:1px solid #eadcca;border-radius:26px;box-shadow:0 12px 40px #62381510}button,input{font:inherit;color:inherit;border-radius:12px;padding:13px;width:100%;border:1px solid #ded9cc;background:white}button{cursor:pointer;font-weight:bold}button:hover{filter:brightness(.95)}#pick{border:2px dashed #83aa98;background:#f1f7ee;padding:24px 5px;margin:16px 0}#go,a{display:block;background:#bd382b;color:white;border:none;text-align:center;border-radius:14px;padding:15px;text-decoration:none;margin:12px 0}label{font-size:14px;font-weight:bold}input{margin-top:6px}#list{display:flex;gap:6px;flex-wrap:wrap}#list button{width:55px;height:55px;padding:0;background-size:cover;color:white;text-shadow:0 1px 3px black;text-align:right;vertical-align:top}svg{width:85%;display:block;margin:auto}video{width:65%;display:block;margin:auto;border-radius:15px}#status,aside small{display:block;text-align:center;font-size:13px}h2{font: bold 28px Georgia;margin:0 0 15px}#sample{border:none;background:none;text-decoration:underline} @media(max-width:750px){main{display:block;padding-top:24px}svg{width:220px}aside{margin:24px 0;padding:18px}header{padding:14px 6%}h1{font-size:47px}article{text-align:center}p{margin:12px auto}}
+</style><link rel=stylesheet href=shop.css>
+<header><strong>✉ Little Post</strong><a href="#shipping">Shipping & prices</a></header>
+<main><article><b>PERSONALIZED CHRISTMAS GIFTS</b>
+<h1>One last bit of<br><em>Christmas magic.</em></h1>
+<p>Give your little one a goodbye video from their elf and a real coloring book made from 5–10 of your photos.</p>
+<div class=price><strong>$29.99</strong> USD + shipping</div>
+<a class=cta href="#create">Make my free preview →</a>
+<a class=watch href="#shipping">Check delivery to my address ↓</a></article>
+<section class=scene><div class=book><i>Rosie’s</i>Elf Adventures<svg viewBox="0 0 380 214" xmlns="http://www.w3.org/2000/svg" aria-label="An elf popping out of a holiday envelope">
+<g fill="#edaf37" font-size="32"><text x="31" y="110">✦</text><text x="288" y="65">✦</text><text x="326" y="138">✧</text></g>
+<g transform="rotate(-6 190 110)">
+<path fill="#942f24" d="M76 109L188 38 304 109V199H76Z"/>
+<path fill="#26725c" d="M125 173Q130 109 190 112T255 173"/>
+<path fill="#f8bb91" d="M148 84L122 74Q122 105 150 106M229 84L258 74Q258 105 229 106"/>
+<ellipse cx="190" cy="87" rx="49" ry="46" fill="#ffce9e"/>
+<path d="M142 91Q126 32 194 35Q254 34 237 94L219 66Q207 86 174 77L180 67Z" fill="#793c24"/>
+<path d="M140 65Q160 -16 260 33Q222 31 239 67Z" fill="#cb402c"/>
+<circle cx="261" cy="33" r="11" fill="#efad37"/>
+<path d="M141 64Q188 51 239 65" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+<g fill="#39251d"><circle cx="171" cy="92" r="4"/><circle cx="209" cy="92" r="4"/></g>
+<path d="M181 105Q191 117 200 105" stroke="#773a27" stroke-width="3" fill="none"/>
+<g fill="#ef8b74"><circle cx="158" cy="104" r="7"/><circle cx="222" cy="104" r="7"/></g>
+<path fill="#dc5036" d="M76 109L190 159 304 109V199H76Z"/>
+<path fill="#ba3326" d="M76 199L190 145 304 199Z"/>
+<circle cx="190" cy="155" r="19" fill="#ffd478"/><text x="179" y="164" font-size="26" fill="#bd382b">♥</text>
+</g></svg><small>MY COLORING BOOK</small></div>
+<button id=play aria-label="Play example video"><span>Dear Rosie,</span><span class=triangle>▶︎</span><small>Watch sample</small></button></section></main>
+<dialog id=player><button id=close>Close ×</button><video controls playsinline src="sample.mp4" preload=none></video></dialog>
+<div class=strip>✦ &nbsp; 19-second video &nbsp; · &nbsp; Printed book &nbsp; · &nbsp; PDF &nbsp; ✦</div>
+<div class=grid>
+<section id=shipping><b>01 &nbsp; / &nbsp; DELIVERY</b><h2>When will it arrive?</h2>
+<p>One 8½ × 11 inch coloring book, printed to order. Check availability for your destination.</p>
+<form id=lookup><label>Country or territory<select id=country autocomplete=country></select></label>
+<div class=fields><label id=region>State / province code<input id=state maxlength=4 placeholder="NY" pattern="[a-zA-Z0-9]{1,4}"></label>
+<label>ZIP / postal code<input autocomplete=postal-code id=zip placeholder="10001" maxlength=14 pattern="[a-zA-Z0-9 &#45;]+"></label></div>
+<button class=cta>Check shipping & total</button></form>
+<div id=rates aria-live=polite></div>
+<small>Residential street addresses only. Estimates from Lulu include production. Allow another 1–2 business days for manual review. Taxes and import duties may apply. Delivery by Christmas is not guaranteed.</small>
+<details><summary>Compare sample destinations</summary><small>Lulu quotes on Dec 23, 2026 · USD · lowest residential rate. Historical examples only.</small>
+<div id=examples></div></details></section>
+<section id=create><b>02 &nbsp; / &nbsp; PERSONALIZE</b><aside><div id=formBox><h2>Make your keepsakes</h2>
+<label>Child’s first name · optional<input id=kid maxlength=22 placeholder="e.g. Rosie"></label>
+<input hidden type=file multiple accept="image/*" id=files><button id=pick>＋ Add elf photos<br><small>Choose 5–10 JPG or PNG photos</small></button>
+<div id=list></div>
+<button id=go>Create free preview →</button>
+<small>Photos stay on this device. No sign-up.</small><button id=sample>Try with sample illustrations</button></div>
+<div id=status role=status></div><div id=result></div></aside><details><summary>What’s inside the book?</summary>24 interior pages with one coloring scene per photo, drawing prompts and space for your child’s own adventures. Choose bright photos with simple backgrounds for cleaner outlines.</details>
+<details><summary>Can I order today?</summary>Preview only. No payments or print orders yet. Download the video and PDF for free. Only your shipping region and postal code are sent for a quote.</details></section></div>
+<footer>✉ Little Post &nbsp; · &nbsp; Independent holiday gifts &nbsp; · &nbsp; Preview edition</footer>
+<script src=pdf.js></script><script src=app.js></script><script src=data.js></script><script src=shop.js></script></html>
