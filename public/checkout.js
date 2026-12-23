@@ -94,8 +94,9 @@ for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=
  if(mode()==='print')$('total').textContent='Self print · $19.99 USD · No shipping'
 }
 const fallback=[{"id":"7709625749984005409","creator":"lena.tiktokhacker","views":223600000},{"id":"7172533930657189126","creator":"hairbyholliekate","views":85000000},{"id":"7039464462503660847","creator":"mommy_daughter_dancing_","views":59100000},{"id":"7450665948308131114","creator":"unforgettable.chrissy","views":49400000},{"id":"7177810450405526827","creator":"maddieeeee311","views":45600000},{"id":"7445383697118891294","creator":"sam.anthasworld","views":45200000},{"id":"7039530888010681647","creator":"itsalicianicole","views":35800000},{"id":"7173866141591293230","creator":"chanelvanreenen","views":33200000},{"id":"7178406994305387822","creator":"parkerallenstanley","views":30400000},{"id":"7714554072514219294","creator":"itscarissafit","views":24400000}]
+const feed=$('feed'), posterIds=new Set(fallback.map(post=>post.id))
 function carousel(ids){
- const feed=$('feed')
+ feed.replaceChildren()
  for(const post of ids){
   const id=post.id||post
   const card=document.createElement('article'),frame=document.createElement('iframe'),a=document.createElement('a')
@@ -104,17 +105,19 @@ function carousel(ids){
   a.href='https://www.tiktok.com/@'+post.creator+'/video/'+id
   a.target='_blank';a.rel='noopener';a.textContent='Open in TikTok ↗'
   const cover=document.createElement('button')
-  cover.className='cover';cover.textContent='▶ Play video'
-  const placeholder=()=>{
-   const pic=new Image();pic.src='adventures/'+String(feedIndex+1).padStart(2,'0')+'.webp'
-   pic.alt='Color Elves illustration for TikTok link';cover.prepend(pic)
-   const tag=document.createElement('small');tag.textContent='Color Elves sample cover';tag.className='tag';cover.append(tag)
+  cover.className='cover'
+  cover.setAttribute('aria-label','Play video by @'+post.creator)
+  const img=new Image(),play=document.createElement('span')
+  img.alt='';img.referrerPolicy='no-referrer'
+  const local=posterIds.has(id)
+  img.onerror=()=>{
+   if(local&&post.poster&&img.src!==post.poster){img.src=post.poster;return}
+   img.remove()
+   play.className='';play.textContent='Play video'
   }
-  const feedIndex=feed.children.length
-  if(post.poster){
-   const img=new Image();img.alt='TikTok preview from @'+post.creator;img.referrerPolicy='no-referrer'
-   img.loading='lazy';img.src=post.poster;img.onerror=()=>{img.remove();placeholder()};cover.prepend(img)
-  }else placeholder()
+  img.src=local?'posters/'+id+'.webp':post.poster
+  play.className='playIcon'
+  cover.append(img,play)
   cover.onclick=()=>{
    for(const other of feed.querySelectorAll('iframe'))other.replaceWith(other.cover)
    frame.cover=cover;frame.allow='autoplay; fullscreen';frame.src=frame.src.replace('autoplay=0','autoplay=1')
@@ -124,20 +127,32 @@ function carousel(ids){
   credit.textContent='@'+post.creator+' · '+new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(post.views)+' views'
   card.append(cover,credit,a);feed.append(card)
  }
- function move(direction){
+}
+let resumeAt=0
+function pauseFeed(){resumeAt=Date.now()+6500}
+for(const event of ['pointerdown','wheel','keydown'])feed.addEventListener(event,pauseFeed,{passive:true})
+function move(direction){
   let end=feed.scrollWidth-feed.clientWidth
   let left=feed.scrollLeft+direction*(feed.firstChild.offsetWidth+14)
   if(direction>0&&feed.scrollLeft>=end-2)left=0
   if(direction<0&&feed.scrollLeft<=2)left=end
   feed.scrollTo({left,behavior:'smooth'})
  }
- $('back').onclick=()=>move(-1);$('forward').onclick=()=>move(1)
-}
+$('back').onclick=()=>{pauseFeed();move(-1)}
+$('forward').onclick=()=>{pauseFeed();move(1)}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+setInterval(()=>{
+ if(document.hidden||reduced.matches||Date.now()<resumeAt||feed.querySelector('iframe')||feed.matches(':focus-within')||matchMedia('(hover:hover)').matches&&feed.matches(':hover'))return
+ const rect=feed.getBoundingClientRect()
+ if(rect.top<innerHeight&&rect.bottom>0)move(1)
+},2400)
+carousel(fallback)
 fetch('/api/tiktok?tag=elfontheshelf-v3',{signal:AbortSignal.timeout(8500)}).then(r=>r.json()).then(ids=>{
  const posts=new Map(fallback.map(p=>[p.id,p]))
- for(const post of ids)if(post.creator)posts.set(post.id,post)
- carousel([...posts.values()].sort((a,b)=>b.views-a.views).slice(0,10))
-}).catch(()=>carousel(fallback))
+ for(const post of ids)if(post.creator&&(posterIds.has(post.id)||post.poster))posts.set(post.id,post)
+ const ranked=[...posts.values()].sort((a,b)=>b.views-a.views).slice(0,10)
+ if(!resumeAt&&!feed.querySelector('iframe')&&ranked.some((p,i)=>p.id!==fallback[i].id||p.views!==fallback[i].views))carousel(ranked)
+}).catch(()=>{/* Local covers remain available offline. */})
 $('order').onsubmit=async e=>{
  e.preventDefault()
  const button=e.target.querySelector('button'),msg=$('receipt')
