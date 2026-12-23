@@ -104,14 +104,17 @@ function updateGift(){
 const captions=new WeakMap()
 function storyPage(i){
  const c=canvas(1275,1650),g=c.getContext('2d')
- fill(g,'white');label(g,'Adventure '+(i+1),370,80,'black')
+ fill(g,storyColor(i))
+ const [day,home]=chapterLines(i)
+ label(g,day,325,89,'#ffdfa4')
+ label(g,home,430,73,'#ffdfa4')
  const rows=[''];g.font='bold 56px Georgia'
  for(let word of (captions.get(photos[i])||'').split(/\s+/)){
   if(g.measureText(rows.at(-1)+word).width>1020&&rows.at(-1))rows.push('')
   rows[rows.length-1]+=word+' '
  }
- rows.forEach((s,j)=>label(g,s.trim(),825+(j-(rows.length-1)/2)*78,56,'black'))
- label(g,'✦',1370,68,'black');return c
+ rows.forEach((s,j)=>label(g,s.trim(),825+(j-(rows.length-1)/2)*78,56,'#fff9e9'))
+ label(g,'✦',1370,68,'#ffdfa4');return c
 }
 $('caption').oninput=()=>{
  if(photos[index])captions.set(photos[index],$('caption').value)
@@ -141,7 +144,7 @@ function preview(i){
  if(!photos.length){$('pages').replaceChildren();$('page').textContent='Add photos';return}
  index=(i+photos.length)%photos.length
  
- $('chapter').textContent='Adventure '+(index+1)
+ setChapter($('left'),$('chapter'),index)
  $('story').textContent=$('caption').value=captions.get(photos[index])||''
  $('pages').replaceChildren(page(index))
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('pages').animate([{transform:'perspective(600px) rotateY(-40deg)',transformOrigin:'left',opacity:.4},{transform:'none',opacity:1}],{duration:330})

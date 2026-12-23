@@ -14,7 +14,7 @@ function paint(c,style,head,name,photo){
  }
  line(name+'’s',258,'italic bold 103px','#ffd579')
  line('Elf Adventures',363,'bold 106px')
- line('✦   A Christmas Coloring Book   ✦',429,'italic 42px','#ffdc93')
+ line('✦   A Holiday Coloring Book   ✦',429,'italic 42px','#ffdc93')
  g.shadowBlur=0
  g.translate(482,style===2?746:785)
  g.rotate(.09)
@@ -69,7 +69,7 @@ function refreshJacket(){
 function useFace(face,uploaded=false){
  custom=uploaded;portrait=face
  Array.from($('avatars').children).forEach((b,i)=>b.setAttribute('aria-pressed',uploaded?b.id==='choose':face===heads[i]))
- $('elfNote').textContent=uploaded?'Using your photo. Tap + to replace it.':ordered?'Tap + to use a close-up of your elf’s face.':'Tap + to order with your own elf.'
+ $('elfNote').textContent=uploaded?'Portrait added.':''
  refreshJacket()
 }
 $('kid').addEventListener('input',refreshJacket)

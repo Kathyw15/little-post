@@ -174,7 +174,7 @@ $('order').onsubmit=async e=>{
  $('shipping').hidden=true
  $('demo').hidden=true
  $('explain').textContent='Request received! Choose 5–10 photos, one per adventure.'
- $('elfNote').textContent='Request received! Tap + to add your own elf.'
+ $('elfNote').textContent='Request received! Choose your elf.'
  document.querySelector('.hero').hidden=true
  lock(false)
  $('make').onclick=()=>{
@@ -201,7 +201,7 @@ $('order').onsubmit=async e=>{
    if(!window.jspdf)await new Promise((resolve,reject)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=resolve;lib.onerror=reject;document.head.append(lib)
    })
-   const {openStudio}=await import('./render.mjs?v=24')
+   const {openStudio}=await import('./render.mjs?v=25')
    openStudio()
   }catch{
    const retry=document.createElement('button')

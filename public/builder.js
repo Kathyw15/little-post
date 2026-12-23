@@ -84,11 +84,27 @@ const sampleArt=sampleLines.map((text,i)=>{
  return art
 })
 let page=0, startX=null
+function chapterLines(i){
+ const name=$('kid').value.trim()||'Rosie'
+ return ['Elf’s Day '+(i+1),'at '+name+'’s Home']
+}
+function storyColor(i){return i%2?'#984b4c':'#16493e'}
+function setChapter(side,heading,i){
+ heading.textContent=chapterLines(i).join('\n')
+ side.style.backgroundColor=storyColor(i)
+}
+$('kid').addEventListener('input',()=>{
+ const heading=$('spread')?.querySelector('.story strong')
+ if(heading)setChapter(heading.parentElement,heading,page)
+})
 function turn(i,animate=true){
  const book=$('spread'),forward=(i===0&&page===4)||(i>page&&i-page!==4)
  const left=document.createElement('div'),right=document.createElement('div')
  left.className='story';right.className='drawing'
- left.textContent=sampleLines[i]
+ const heading=document.createElement('strong'),copy=document.createElement('span')
+ setChapter(left,heading,i)
+ copy.textContent=sampleLines[i]
+ left.append(heading,copy)
  right.append(sampleArt[i])
  book.replaceChildren(left,right)
  if(animate&&page!==i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){

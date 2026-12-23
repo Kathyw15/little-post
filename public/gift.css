@@ -99,3 +99,14 @@ del{font:15px sans-serif;color:#6f7479}
 .intro .script{font-size:min(6.6cqw,30px)}
 .keepsakes{display:inline-grid;gap:5px;list-style:none;padding:0;margin:0;text-align:left;font-size:clamp(15px,4.6cqw,18px)}
 .keepsakes span{display:inline-block;width:1.65em}
+
+#elfNote:empty{display:none}
+label[for=honor]{font-size:11px;letter-spacing:.16em}
+#spread .story:not(.leaf),#spread #left{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ padding:3%;gap:3cqw;text-align:center;color:#fff9e9;overflow-wrap:anywhere;
+ background-image:linear-gradient(90deg,#fff1,transparent 20%,transparent 82%,#0003);
+ font:italic 3.8cqw/1.28 Georgia,serif
+}
+#spread .story strong,#spread #chapter{white-space:pre-line;color:#ffdfa4;font:bold 4.2cqw/1.16 Georgia,serif;max-width:100%}
+#spread .story span,#spread #story{max-width:100%;min-height:0;overflow:auto}
