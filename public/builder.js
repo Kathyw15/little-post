@@ -85,7 +85,6 @@ const sampleLines=[
 let page=0, startX=null
 function turn(i,animate=true){
  const book=$('spread'),forward=(i===0&&page===4)||(i>page&&i-page!==4)
- const leaf=book.children[forward?1:0]?.cloneNode(true)
  const left=document.createElement('div'),right=document.createElement('div')
  left.className='story';right.className='drawing'
  left.textContent=sampleLines[i]
@@ -93,10 +92,18 @@ function turn(i,animate=true){
  art.src='adventures/0'+(i+1)+'.png';art.alt=sampleLines[i]
  right.append(art)
  book.replaceChildren(left,right)
- if(leaf&&animate&&page!==i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  leaf.classList.add('leaf')
+ if(animate&&page!==i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  // Animate only a paper highlight so neither page can mirror across the spine.
+  const leaf=document.createElement('div')
+  leaf.className='leaf '+(forward?'drawing':'story')
+  leaf.setAttribute('aria-hidden','true')
+  leaf.style.background='linear-gradient(90deg,#a4875b22,#fff9eaae,#80491c24)'
   book.append(leaf)
-  leaf.animate([{transform:'rotateY(0)'},{transform:'rotateY('+(forward?-170:170)+'deg)'}],{duration:510,easing:'ease-in-out'}).onfinish=()=>leaf.remove()
+  leaf.animate([
+   {transform:'rotateY(0deg)',opacity:0},
+   {opacity:.85,offset:.35},
+   {transform:forward?'rotateY(-89deg)':'rotateY(89deg)',opacity:0}
+  ],{duration:300,easing:'ease-out',fill:'forwards'}).onfinish=()=>leaf.remove()
  }
  page=i
  Array.from($('shots').children).forEach((item,n)=>item.setAttribute('aria-pressed',n===page))
