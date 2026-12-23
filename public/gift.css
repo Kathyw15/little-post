@@ -97,3 +97,5 @@ del{font:15px sans-serif;color:#6f7479}
 .intro{container-type:inline-size;min-width:0}
 .intro h1{font-size:min(9.7cqw,56px);line-height:1.12}
 .intro .script{font-size:min(6.6cqw,30px)}
+.keepsakes{display:inline-grid;gap:5px;list-style:none;padding:0;margin:0;text-align:left;font-size:clamp(15px,4.6cqw,18px)}
+.keepsakes span{display:inline-block;width:1.65em}
