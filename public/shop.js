@@ -38,7 +38,3 @@ $('lookup').onsubmit=async e=>{
  options.sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax).forEach(o=>row(rates,o.carrier_service_name||o.level,o,true))
  }catch{if(v===version)rates.textContent='Live rates unavailable. Please retry or view the dated examples below.'}
 }
-const video=document.querySelector('dialog video')
-$('play').onclick=()=>{$('player').showModal();video.play()}
-$('close').onclick=()=>$('player').close()
-$('player').onclose=()=>video.pause()
