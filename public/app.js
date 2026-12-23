@@ -5,15 +5,67 @@ function label(g,s,y,size,color='#154838'){
  g.textAlign='center';g.fillStyle=color;g.font='bold '+size+'px Georgia';g.fillText(s,g.canvas.width/2,y,g.canvas.width*.88)
 }
 function fit(g,p,w,h,y){let k=Math.min(w/p.width,h/p.height);g.drawImage(p,(g.canvas.width-p.width*k)/2,y-p.height*k/2,p.width*k,p.height*k)}
+// Group neighboring pixels before drawing the entire perimeter of each region.
 function outline(p){
- let k=850/Math.max(p.width,p.height),c=canvas(Math.max(1,p.width*k),Math.max(1,p.height*k)),g=c.getContext('2d'),w=c.width
- fill(g,'white');g.filter='blur(1.6px)';g.drawImage(p,0,0,w,c.height)
- let d=g.getImageData(0,0,w,c.height),a=d.data.slice()
- for(let i=0;i<a.length;i+=4){
- let x=i/4%w,edge=x>1&&x<w-2&&Math.max(...[0,1,2].map(j=>Math.hypot(a[i+j+8]-a[i+j-8],a[i+j+w*8]-a[i+j-w*8])))>84-Number($('detail').value)
- d.data.fill(edge?0:255,i,i+3)
+ const scale=320/Math.max(p.width,p.height)
+ const c=canvas(Math.max(2,p.width*scale),Math.max(2,p.height*scale)),g=c.getContext('2d')
+ const w=c.width,h=c.height,n=w*h,detail=Number($('detail').value)
+ g.imageSmoothingQuality='high';fill(g,'white');g.drawImage(p,0,0,w,h)
+ const a=g.getImageData(0,0,w,h).data
+ const edges=Array.from({length:256},()=>[])
+ function edge(i,j){
+  let d=0
+  for(let k=0;k<3;k++)d=Math.max(d,Math.abs(a[i*4+k]-a[j*4+k]))
+  edges[d].push(i,j)
  }
- g.putImageData(d,0,0);return c
+ const parent=new Int32Array(n),size=new Int32Array(n).fill(1),limit=new Float32Array(n).fill(255)
+ for(let i=0;i<n;i++){
+  parent[i]=i
+  if(i%w)edge(i,i-1)
+  if(i>=w)edge(i,i-w)
+ }
+ function root(i){
+  while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}
+  return i
+ }
+ const minimum=Math.max(30,n*(90-detail)/10000)
+ for(let pass=0;pass<2;pass++)edges.forEach((pairs,d)=>{
+  for(let k=0;k<pairs.length;k+=2){
+   let u=root(pairs[k]),v=root(pairs[k+1])
+   if(u===v)continue
+   if(pass?Math.min(size[u],size[v])>=minimum:d>Math.min(limit[u],limit[v]))continue
+   if(size[u]<size[v])[u,v]=[v,u]
+   parent[v]=u;size[u]+=size[v];limit[u]=d+(100-detail)*12/size[u]
+  }
+ })
+ // Smooth labels, not the ink, so every shared edge stays connected.
+ let labels=parent.map((_,i)=>root(i)),votes=new Uint16Array(n)
+ for(const radius of [4,3,2]){
+  const next=labels.slice()
+  for(let i=0;i<n;i++){
+   const x=i%w,y=Math.floor(i/w)
+   const start=Math.max(0,x-radius),end=Math.min(w-1,x+radius)
+   let best=labels[i],count=0
+   const top=Math.max(0,y-radius),bottom=Math.min(h-1,y+radius)
+   for(let row=top;row<=bottom;row++)for(let j=row*w+start;j<=row*w+end;j++){
+    let id=labels[j],score=++votes[id]
+    if(score>count||score===count&&id===labels[i]){best=id;count=score}
+   }
+   next[i]=best
+   for(let row=top;row<=bottom;row++)for(let j=row*w+start;j<=row*w+end;j++)votes[labels[j]]=0
+  }
+  labels=next
+ }
+ const out=canvas(w*4+16,h*4+16),pen=out.getContext('2d')
+ fill(pen,'white');pen.translate(8,8);pen.scale(4,4)
+ pen.lineWidth=2.4;pen.lineCap='round';pen.lineJoin='round'
+ pen.beginPath();pen.rect(0,0,w,h)
+ for(let i=0;i<n;i++){
+  let x=i%w,y=Math.floor(i/w)
+  if(x&&labels[i]!==labels[i-1]){pen.moveTo(x,y);pen.lineTo(x,y+1)}
+  if(y&&labels[i]!==labels[i-w]){pen.moveTo(x,y);pen.lineTo(x+1,y)}
+ }
+ pen.stroke();return out
 }
 const original=["I've had so much fun exploring your home these past few days!","You've been so good this year that I left you a gift, and it should arrive at your door in a couple of days.","See you next year!"]
 let sample=true,index=0,url='',busy=false
@@ -25,7 +77,7 @@ const linesOf=()=>inputs.map(x=>x.value.trim())
 function page(i){
  let c=canvas(1275,1650),g=c.getContext('2d')
  fill(g,'white');label(g,nameOf()+'’s elf adventures',140,75,'black')
- fit(g,outline(photos[i]),1110,1250,837)
+ fit(g,sample?drawings[i]:outline(photos[i]),1110,1250,837)
  label(g,'✦   '+(i+1)+'   ✦',1550,46,'black')
  return c
 }
@@ -42,11 +94,12 @@ function invalidate(){
  $('save').hidden=true;note('')
  $('greeting').textContent='Dear '+nameOf()+','
  $('title').textContent=nameOf()+'’s adventures'
- if(sample&&nameOf()==='Rosie'&&!$('audio').files.length&&linesOf().every((x,i)=>x===original[i]))v.src='example.mp4'
+ if(sample&&nameOf()==='Rosie'&&!$('audio').files.length&&linesOf().every((x,i)=>x===original[i]))v.src='adventures.mp4'
  else if(photos.length)v.poster=photos[0].toDataURL('image/jpeg',.8)
  if(v.hasAttribute('src'))v.removeAttribute('poster')
 }
 function render(){
+ $('detail').parentElement.hidden=sample
  $('list').replaceChildren(...photos.map((p,i)=>{
  let b=document.createElement('button');b.style.backgroundImage='url('+p.toDataURL('image/jpeg',.8)+')'
  b.setAttribute('aria-label','Preview page '+(i+1))
@@ -59,17 +112,32 @@ function render(){
  $('pdf').disabled=photos.length<5
  $('film').removeAttribute('poster');invalidate();preview(0)
 }
-const sprite=new Image()
-sprite.src='scenes.png'
+let drawings=[]
+async function loadArt(n,ext){
+ const im=new Image()
+ im.src='adventures/'+String(n).padStart(2,'0')+'.'+ext
+ await im.decode()
+ if(n===6&&ext==="png"){
+  const sheet=canvas(im.width,im.height),pen=sheet.getContext("2d")
+  pen.drawImage(im,0,0);pen.fillStyle="black"
+  for(const x of [0.133,0.766])pen.fillRect(im.width*x,0,im.width*0.082,16)
+  return sheet
+ }
+ return im
+}
 async function demo(){
  lock(true)
- try{await sprite.decode();photos.length=0;sample=true
- for(let i=0;i<10;i++){
- let c=canvas(390,390)
- c.getContext('2d').drawImage(sprite,i%5*396.6+5,Math.floor(i/5)*396.5+5,386,386,0,0,390,390);photos.push(c)
+ try{
+ const pairs=await Promise.all(Array.from({length:10},(_,i)=>Promise.all([loadArt(i+1,'webp'),loadArt(i+1,'png')])))
+ photos.length=0;sample=true;drawings=[]
+ for(const [picture,drawing] of pairs){
+  let c=canvas(picture.width,picture.height)
+  c.getContext('2d').drawImage(picture,0,0)
+  photos.push(c);drawings.push(drawing)
  }
  $('kid').value='Rosie';defaults();render()
- }finally{lock(false)}
+ }catch{$('notice').textContent='Sample unavailable. Retry with Restore example or use your own photos.'}
+ finally{lock(false)}
 }
 function defaults(){inputs.forEach((x,i)=>x.value=original[i]);$('audio').value='';invalidate()}
 $('defaults').onclick=defaults
