@@ -38,8 +38,9 @@ function stripe(e){
  check(e.STRIPE_SECRET&&e.WEBHOOK_SECRET,503,'Checkout is not open yet.')
  return new Stripe(e.STRIPE_SECRET,{httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:1})
 }
-async function checkout(e,b){
- check(e.RESEND_KEY&&e.MAIL_FROM&&e.MEDIA_URL&&e.MEDIA_TOKEN&&e.SITE,503,'Checkout is not open yet.')
+async function checkout(e,b,origin){
+ const sandbox=origin==='https://feature-guest-studio-little-post.kathytw.workers.dev'&&e.SITE===origin&&e.STRIPE_SECRET?.startsWith('sk_test_')
+ check(e.RESEND_KEY&&e.MAIL_FROM&&e.SITE&&(sandbox||(e.MEDIA_URL&&e.MEDIA_TOKEN)),503,'Checkout is not open yet.')
  const api=stripe(e)
  check(e.STRIPE_SECRET.startsWith('sk_test_')||e.ENABLE_LIVE==='yes'&&e.STRIPE_SECRET.startsWith('sk_live_'),503)
  const {mode,qty}=b
@@ -125,7 +126,7 @@ async function route(req,e,ctx){
  if(post&&['login','checkout'].includes(path)){
   check(e.LIMIT&&(await e.LIMIT.limit({key:path+req.headers.get('CF-Connecting-IP')})).success,429)
   const b=await json(req)
-  if(path==='checkout')return checkout(e,b)
+  if(path==='checkout')return checkout(e,b,url.origin)
   const email=clean(b.email,180).toLowerCase()
   check(/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email))
   const lock=await sql(e,'INSERT INTO mail_limits VALUES(?,?) ON CONFLICT(email) DO UPDATE SET expires=excluded.expires WHERE mail_limits.expires<? RETURNING email',email,now+60000,now).first()

@@ -64,6 +64,7 @@
       "binding": "AI"
     },
     "vars": {
+      "MAIL_FROM": "ColorElves <hello@colorelves.com>",
       "SITE": "https://feature-guest-studio-little-post.kathytw.workers.dev"
     },
     "d1_databases": [
