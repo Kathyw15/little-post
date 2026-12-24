@@ -22,3 +22,9 @@
 .double input[type=checkbox]{flex:none;width:19px;height:19px;accent-color:#175842;margin:1px 0}
 .double small{font-weight:400;margin-top:3px}
 @media(max-width:700px){.step:before{width:30px;height:30px;left:-2px;top:40px}.brand img{height:55px;width:50px}.offer{font-size:13px;line-height:32px}.offer span{padding-inline:12px}}
+
+header .brand{display:inline-flex;align-items:center;gap:3px;color:var(--red);font:700 clamp(23px,6.4vw,36px)/1 Pen,cursive;text-decoration:none;white-space:nowrap}
+@media(max-width:480px){
+ header nav{gap:clamp(8px,3vw,14px);font-size:clamp(11px,3.2vw,13px)}
+ header .brand img{width:clamp(32px,10vw,46px);height:auto}
+}
