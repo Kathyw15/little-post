@@ -4,8 +4,9 @@ import hmac,json,os,subprocess,tempfile,threading,urllib.request,urllib.parse
 from pathlib import Path
 
 slots=threading.BoundedSemaphore(2)
-def voice(text):
-    payload={'model':'gpt-4o-mini-tts','voice':os.getenv('OPENAI_VOICE','coral'),
+SPEAKER=os.getenv('OPENAI_VOICE','coral')
+def voice(text,speaker=SPEAKER):
+    payload={'model':'gpt-4o-mini-tts','voice':speaker,
              'input':text, 'response_format':'mp3',
              'instructions':'Speak only the supplied words in American English as a cheerful Christmas elf. Bright, gentle, intimate, smiling and natural. If given a single name, call it out warmly and briefly.'}
     req=urllib.request.Request('https://api.openai.com/v1/audio/speech',
@@ -45,7 +46,11 @@ class Service(BaseHTTPRequestHandler):
             src=Path(os.environ.get('TEMPLATES','templates'))/f'{scene}-{face}.mp4'
             if not src.is_file():src=src.parent/f'{scene}.mp4'
             if self.path=='/movie' and not src.is_file():return self.send_error(503)
-            data=voice(name+'!')
+            speaker=SPEAKER
+            if scene==0 and src.is_file():
+                speaker=subprocess.check_output(['ffprobe','-v','error','-show_entries','format_tags=artist','-of','default=nw=1:nk=1',str(src)],timeout=6,text=True).strip()
+                if not speaker:return self.send_error(503)
+            data=voice(name+'!',speaker)
             if self.path=='/movie':data=render(src,data)
             self.send_response(200)
             self.send_header('Content-Type','audio/mpeg' if self.path=='/voice' else 'video/mp4')
