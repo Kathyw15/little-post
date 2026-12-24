@@ -1,3 +1,4 @@
+import {validPaymentMode} from './payment-mode.mjs'
 import {letter} from './letters.mjs'
 import {letterBook} from './book.mjs'
 import Stripe from 'stripe'
@@ -33,7 +34,9 @@ async function mail(e,email,oid,type,g){
  const expires=oid?(await sql(e,'SELECT expires FROM orders WHERE id=?',oid).first()).expires:Date.now()+900000
  await sql(e,"INSERT INTO access VALUES(?,?,?,?,?)",hash,oid?'gift':'link',oid,email,expires).run()
  const message=letter(type,{site:e.SITE,token,oid,expires,gift:g?.id,name:g&&JSON.parse(g.draft).name})
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:e.MAIL_FROM,to:[email],...message})})
+ const body=JSON.stringify({from:e.MAIL_FROM,to:[email],...message})
+ if(e.SITE!=='http://localhost:8791')return e.BOX.getByName('outbox').enqueueLetter(hash,body,expires,type==='login')
+ const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_KEY,'Content-Type':'application/json'},body})
  check(response.ok,503,'Email delivery unavailable.')
 }
 function stripe(e){
@@ -44,7 +47,7 @@ async function checkout(e,b,origin){
  const sandbox=origin==='https://feature-guest-studio-little-post.kathytw.workers.dev'&&e.SITE===origin&&e.STRIPE_SECRET?.startsWith('sk_test_')
  check(e.RESEND_KEY&&e.MAIL_FROM&&e.SITE&&(sandbox||(e.MEDIA_URL&&e.MEDIA_TOKEN)),503,'Checkout is not open yet.')
  const api=stripe(e)
- check(e.STRIPE_SECRET.startsWith('sk_test_')||e.ENABLE_LIVE==='yes'&&e.STRIPE_SECRET.startsWith('sk_live_'),503)
+ check(origin===e.SITE&&validPaymentMode(e),503,'Checkout is unavailable. Please try again later.')
  const {mode,qty}=b
  check(['print','deliver'].includes(mode)&&[1,2].includes(qty)&&!b.items)
  const d=data(b.draft)
@@ -144,6 +147,7 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
 }
 async function renderMedia(e,path,payload,mime){
  const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':path==='page'?'image/jpeg':'application/json'},body:path==='page'?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
+ if(r.status===429)throw reply({error:'All elves are busy. Please try again shortly.'},429)
  if(!r.ok)console.error('Media endpoint failed',path,r.status)
  if(path==='page'&&[422,424].includes(r.status))throw new Response(null,{status:424})
  check(path!=='voice'||r.status!==422,422,'Try a shorter pronunciation for your greeting.')
@@ -178,7 +182,7 @@ function productionStatus(g){
  const f=JSON.parse(g.files)||{}
  const active=g.state==='processing'
  const stale=active&&Date.now()-(f.updated||0)>180000
- return {completed:f.spreads?.length||0,bookReady:!!f.book,retrying:active&&!!f.retrying,
+ return {queued:active&&!!f.queued,completed:f.spreads?.length||0,bookReady:!!f.book,retrying:active&&!!f.retrying,
   canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.printResumes||0)<4}
 }
 export async function produce(e,job){
@@ -205,7 +209,7 @@ export async function produce(e,job){
     const pdf=await letterBook([files.cover,...files.spreads.flat()],read)
     files.book=await store(e,o.id,'pdf',pdf,'application/pdf')
    }
-   files.updated=Date.now();files.retrying=false
+   files.updated=Date.now();files.retrying=false;files.queued=false
    await sql(e,"UPDATE gifts SET files=? WHERE id=? AND version=? AND state='processing'",JSON.stringify(files),g.id,g.version).run()
    job.attempt=0
    return 1000
@@ -241,7 +245,11 @@ function shareable(g,mode,key){
 async function route(req,e,ctx){
  const url=new URL(req.url),path=url.pathname.slice(5),now=Date.now()
  check(e.DB&&e.MEDIA,503,'Order services are not configured.')
- if(path==='stripe'&&req.method==='POST')return webhook(req,e)
+ if(path==='stripe'&&req.method==='POST'){
+  check(url.origin===e.SITE,403)
+  check(e.SITE==='https://colorelves.com'?e.STRIPE_SECRET?.startsWith('sk_live_'):e.STRIPE_SECRET?.startsWith('sk_test_'),503)
+  return webhook(req,e)
+ }
  check(req.method==='POST'||req.method==='GET',405)
  if(req.method==='POST')check(req.headers.get('Origin')===e.SITE,403)
  const post=req.method==='POST'
@@ -290,7 +298,8 @@ async function route(req,e,ctx){
  const offset=Number(url.searchParams.get('offset')||0)
  check(Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000)
  const hardcopy=staff&&url.searchParams.get('mode')==='deliver'
- const orders=await rows(e,"SELECT * FROM orders WHERE (?=0 OR mode='deliver') AND expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?) ORDER BY created DESC,id LIMIT 41 OFFSET ?",hardcopy?1:0,now,staff?1:0,a.oid||null,a.email||null,offset)
+ const scope=staff?(hardcopy?"mode='deliver'":"1"):a.oid?'id=?':'email=?'
+ const orders=await rows(e,`SELECT * FROM orders WHERE ${scope} AND expires>? AND status IN ('paid','address_review') ORDER BY created DESC,id LIMIT 41 OFFSET ?`,...(staff?[]:[a.oid||a.email]),now,offset)
   const more=orders.length>40
   orders.splice(40)
 
@@ -455,7 +464,7 @@ export async function reminders(e,now=Date.now()){
   AND EXISTS (SELECT 1 FROM gifts g WHERE g.oid=o.id AND g.state IN ('approved','shipped')
     AND (json_extract(g.files,'$.movie') IS NOT NULL OR (o.mode='print' AND json_extract(g.files,'$.book') IS NOT NULL)))
   AND NOT EXISTS (SELECT 1 FROM mail_limits m WHERE m.email='expiry:'||o.id AND m.expires>?)
-  ORDER BY o.expires LIMIT 10`,now+2*day,now+3*day,now)
+  ORDER BY o.expires LIMIT 40`,now+2*day,now+3*day,now)
  for(const o of due){
   const key='expiry:'+o.id
   const claimed=await sql(e,'INSERT INTO mail_limits VALUES(?,?) ON CONFLICT(email) DO UPDATE SET expires=excluded.expires WHERE mail_limits.expires<=? RETURNING email',key,now+600000,now).first()
@@ -464,7 +473,7 @@ export async function reminders(e,now=Date.now()){
    await mail(e,o.email,o.id,'reminder')
    await sql(e,'UPDATE mail_limits SET expires=? WHERE email=?',o.expires,key).run()
   }catch(err){console.error('Reminder delivery failed',err.status||err.name)}
-  if(due.length>1)await new Promise(resolve=>setTimeout(resolve,600))
+
  }
 }
 export async function purge(e){

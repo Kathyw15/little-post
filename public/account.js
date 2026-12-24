@@ -405,9 +405,9 @@ async function statusPage(o,g){
    const done=next.completed||0
    target=10+80*done/total+(next.bookReady?5:0)
    if(!intro)display(target)
-   stage.textContent=paused?(done<total?'Paused at page '+(done+1)+'/'+total:'Book illustrated · Video pending'):done<total?'Illustrating page '+(done+1)+'/'+total:next.bookReady?'Finishing your elf video…':'Binding your coloring book…'
+   stage.textContent=next.queued?'In line · '+done+' of '+total+' pages ready':paused?(done<total?'Paused at page '+(done+1)+'/'+total:'Book illustrated · Video pending'):done<total?'Illustrating page '+(done+1)+'/'+total:next.bookReady?'Finishing your elf video…':'Binding your coloring book…'
    resume.hidden=!next.canResume
-   info.textContent=paused?(next.canResume?'Resume when you’re ready.':'Please contact us for help.') :next.canResume?'Taking longer than expected. Your progress is saved.':'It usually takes 3–5 minutes. If it takes longer, check back later. We’ll email you when it’s ready.'
+   info.textContent=paused?(next.canResume?'Resume when you’re ready.':'Please contact us for help.') :next.canResume?'Taking longer than expected. Your progress is saved.':'You can close this page. We’ll email you when your gift is ready.'
   }
   track(g)
   if(intro)requestAnimationFrame(enter)
@@ -434,7 +434,7 @@ async function statusPage(o,g){
    if(next.state!==g.state||next.version!==g.version)return statusPage(current,next)
    if(next.state==="processing")panel.track?.(next)
   }catch(err){if(err.code===401)return login();panel.disconnected?.()}
-  setTimeout(refresh,8000)
+  setTimeout(refresh,document.hidden?60000:10000+Math.random()*5000)
  },4000)
 }
 function downloads(card,o,g){
@@ -780,7 +780,15 @@ function voicePicker(){
    await flush()
    if(run!==epoch)return
    const results=await Promise.allSettled(buttons.map(async(b,i)=>{
-    const clip=await call('greeting'+scope(),{voice:base+i,version:active.version},true)
+    let clip
+    for(let n=0;n<5;n++){
+     if(run!==epoch)return
+     try{clip=await call('greeting'+scope(),{voice:base+i,version:active.version},true);break}
+     catch(err){
+      if(err.code!==429||n===4)throw err
+      await new Promise(resolve=>setTimeout(resolve,(1000+Math.random()*1000)*2**n))
+     }
+    }
     if(run===epoch){clips[i]=URL.createObjectURL(clip);b.disabled=false}
    }))
    if(run!==epoch)return

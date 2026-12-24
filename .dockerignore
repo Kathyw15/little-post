@@ -1,0 +1,10 @@
+**
+!media/
+!media/*.py
+!media/Dockerfile
+!public/
+!public/nunito/
+!public/nunito/Nunito.ttf
+!public/adventures/
+!public/adventures/03.png
+!public/forest-gift-*.mp4

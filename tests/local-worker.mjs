@@ -3,7 +3,7 @@ import {reminders} from '../commerce.mjs'
 import worker from '../worker.mjs'
 export {Inbox} from '../worker.mjs'
 const send=globalThis.fetch
-let sent=[], failFirst=true
+let sent=[], failFirst=true, busyFirst=true
 const pausedPages=new Set()
 globalThis.fetch=async(input,init)=>{
  const req=new Request(input,init),url=new URL(req.url)
@@ -14,6 +14,7 @@ globalThis.fetch=async(input,init)=>{
  if(url.hostname==='api.resend.com'){sent.push(await req.json());return Response.json({id:'test'})}
  if(url.hostname==='api.lulu.com')return Response.json([{carrier_service_name:'Standard',cost_excl_tax:'5.50',currency:'USD',min_delivery_date:'2026-12-22',max_delivery_date:'2026-12-25'}])
  if(url.hostname==='mock.invalid'){
+  if(url.pathname==='/page'&&busyFirst){busyFirst=false;return new Response(null,{status:429})}
   if(url.pathname==='/page'&&failFirst){failFirst=false;return new Response(null,{status:502})}
   if(url.pathname==='/page'){
    const bytes=new Uint8Array(await req.arrayBuffer())
@@ -39,6 +40,10 @@ export default {
   if(u.pathname==='/test-reminder'&&req.method==='POST'){
    await e.DB.prepare('UPDATE orders SET expires=? WHERE id=?').bind(Date.now()+259200000,u.searchParams.get('order')).run()
    await reminders(e)
+   return Response.json({ok:true})
+  }
+  if(u.pathname==='/test-outbox'&&req.method==='POST'){
+   await e.BOX.getByName('outbox').enqueueLetter('test-'+crypto.randomUUID(),JSON.stringify({to:['outbox@example.invalid'],subject:'fixture'}),Date.now()+60000,false)
    return Response.json({ok:true})
   }
   if(u.pathname==='/test-mail')return Response.json(sent)

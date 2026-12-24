@@ -1,7 +1,15 @@
 import fs from 'node:fs'
 const production=process.argv.includes('--production')
 const cfg=JSON.parse(fs.readFileSync('wrangler.jsonc'))
-if(production&&!process.env.D1_ID)throw Error('Provide D1_ID')
+if(production){
+ const id=process.env.D1_ID?.toLowerCase()
+ if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)||id.startsWith('00000000-')||cfg.previews.d1_databases.some(db=>db.database_id===id)){
+  throw Error('Provide a dedicated production D1_ID')
+ }
+ delete cfg.previews
+ cfg.workers_dev=false
+ cfg.preview_urls=false
+}
 Object.assign(cfg,{
  compatibility_date:'2025-12-01',
  compatibility_flags:['nodejs_compat'],

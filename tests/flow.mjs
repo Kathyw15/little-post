@@ -146,3 +146,9 @@ for(const subject of ['We have something special to show you','A little piece of
 }
 assert.ok(inbox.some(m=>m.text.includes('?status='+gift+'#access=')))
 console.log('Review, approval and deduplicated reminder passed')
+const countMail=async()=> (await (await fetch(base+'/test-mail')).json()).filter(m=>m.subject==='fixture').length
+const before=await countMail()
+await fetch(base+'/test-outbox',{method:'POST'})
+for(let n=0;n<20&&await countMail()===before;n++)await new Promise(r=>setTimeout(r,200))
+assert.equal(await countMail(),before+1)
+console.log('Durable email delivery passed')

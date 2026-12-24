@@ -5,7 +5,12 @@ from array import array
 from pathlib import Path
 from forest import encode, TEMPLATES
 
-slots=threading.BoundedSemaphore(2)
+def pool(key, default):
+    limit=int(os.getenv(key,str(default)))
+    if not 1<=limit<=32:raise ValueError(key)
+    return threading.BoundedSemaphore(limit)
+
+pools={'/page':pool('PAGE_SLOTS',1),'/movie':pool('MOVIE_SLOTS',1),'/voice':pool('VOICE_SLOTS',2)}
 RATE=48000
 
 def pcm(wav):
@@ -71,11 +76,17 @@ def valid(text,limit):
     return isinstance(text,str) and text.isprintable() and 0<len(text.strip())<=limit
 
 class Service(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path!='/healthz':return self.send_error(404)
+        self.send_response(204)
+        self.end_headers()
+
     def do_POST(self):
         if not hmac.compare_digest(self.headers.get('Authorization','').encode(),('Bearer '+os.environ['MEDIA_TOKEN']).encode()):
             return self.send_error(403)
         if self.path not in ('/voice','/movie','/page','/capabilities'):return self.send_error(404)
-        if not slots.acquire(False):return self.send_error(429)
+        slots=pools.get(self.path)
+        if slots and not slots.acquire(False):return self.send_error(429)
         try:
             self.connection.settimeout(12)
             length=int(self.headers.get('Content-Length','0'))
@@ -108,8 +119,10 @@ class Service(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
         except (ValueError,wave.Error,EOFError,TypeError):self.send_error(422)
+        except urllib.error.HTTPError as exc:self.send_error(429 if exc.code==429 else 502)
         except Exception as exc:self.send_error(502,type(exc).__name__)
-        finally:slots.release()
+        finally:
+            if slots:slots.release()
 
 if __name__=='__main__':
     if len(os.environ.get('MEDIA_TOKEN',''))<32 or not os.getenv('OPENAI_API_KEY'):
