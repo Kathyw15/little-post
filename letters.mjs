@@ -37,17 +37,19 @@ export function letter(type,{site,oid,gift,name,expires,token}){
  const footer='© ColorElves · Made with care for the people who make the magic.'
  const text=[heading,...before,button+'\n'+url,...after,sign+'\nThe ColorElves Team',privacy,'Got a question? Contact us\n'+contact,footer].filter(Boolean).join('\n\n')
  const paragraphs=lines=>lines.map(s=>'<p style="margin:0 0 16px">'+escape(s)+'</p>').join('')
- const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(subject)}</title></head>
-<body style="margin:0;background:#f4efe5"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:18px 8px">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fffaf0" style="max-width:540px;border-top:5px solid #16493e;border-radius:14px">
-<tr><td align="center" style="padding:24px 20px 16px;color:#aa3024;font:bold italic 23px Georgia,serif"><img src="${site}/mail/elf.png" width="32" alt="" style="vertical-align:middle"> ColorElves</td></tr>
-<tr><td align="center" style="padding:0 7% 24px;color:#253c48;font:16px/25px Arial,sans-serif">
+ // Keep light text readable when Gmail inverts colors over fixed gradients.
+ const light=content=>`<div class="screen"><div class="difference">${content}</div></div>`
+ const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><style>u + .body .screen{background:#000;mix-blend-mode:screen}u + .body .difference{background:#000;mix-blend-mode:difference}</style><title>${escape(subject)}</title></head>
+<body class="body" style="margin:0;background:#062e21"><table bgcolor="#062e21" style="background-image:linear-gradient(#062e21,#062e21)" role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:18px 8px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#09452f" style="background-color:#09452f;background-image:linear-gradient(#09452f,#09452f);max-width:540px;border-top:3px solid #dbb66e;border-radius:14px">
+<tr><td align="center" style="padding:24px 20px 16px;color:#ffdda0;font:bold italic 23px Georgia,serif"><img src="${site}/mail/elf.png" width="32" alt="" style="vertical-align:middle"> <span class="screen"><span class="difference">ColorElves</span></span></td></tr>
+<tr><td align="center" style="padding:0 7% 24px;color:#fffaf0;font:16px/25px Arial,sans-serif">
 <img src="${site}/mail/holiday-${picture}.png" width="72" height="72" alt="">
-<h1 style="margin:12px 0 22px;font:normal 31px/36px Georgia,serif;color:#144b3f">${escape(heading)}</h1>
-${paragraphs(before)}
-<table role="presentation" cellspacing="0" cellpadding="0" align="center"><tr><td style="padding:6px 0 22px"><a href="${escape(url)}" style="display:inline-block;padding:14px 24px;background:#af3124;border-radius:32px;color:white;font:bold 16px/22px Arial,sans-serif;text-decoration:none">${escape(button)} &nbsp;→</a></td></tr></table>
-${paragraphs(after)}<div style="font:italic 18px/25px Georgia,serif;color:#184e40">${sign}<br>The ColorElves Team</div></td></tr>
-<tr><td align="center" style="padding:18px 7%;border-top:1px dashed #d8c6a7;color:#60665f;font:12px/19px Arial,sans-serif">${privacy?escape(privacy)+'<br><br>':''}Got a question? <a href="${escape(contact)}" style="color:#17493e">Contact us</a><br>${footer}</td></tr>
+<h1 style="margin:12px 0 22px;font:normal 31px/36px Georgia,serif;color:#fff3d5">${light(escape(heading))}</h1>
+${light(paragraphs(before))}
+<table role="presentation" cellspacing="0" cellpadding="0" align="center"><tr><td style="padding:6px 0 22px"><a href="${escape(url)}" style="display:inline-block;padding:14px 24px;background-color:#b32c2a;background-image:linear-gradient(#b32c2a,#b32c2a);border-radius:32px;color:white;font:bold 16px/22px Arial,sans-serif;text-decoration:none">${light(escape(button)+" &nbsp;→")}</a></td></tr></table>
+<div class="screen"><div class="difference">${paragraphs(after)}<div style="font:italic 18px/25px Georgia,serif;color:#ffdda0">${sign}<br>The ColorElves Team</div></div></div></td></tr>
+<tr><td align="center" style="padding:18px 7%;border-top:1px dashed #55836c;color:#d3e7dc;font:12px/19px Arial,sans-serif"><div class="screen"><div class="difference">${privacy?escape(privacy)+'<br><br>':''}Got a question? <a href="${escape(contact)}" style="color:#ffdda0">Contact us</a><br>${footer}</div></div></td></tr>
 </table></td></tr></table></body></html>`
  return {subject,text,html}
 }

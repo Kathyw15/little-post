@@ -4,6 +4,7 @@ import {letter} from '../letters.mjs'
 for(const type of ['paid','proof','login','approved','shipped','reminder']){
  const login=type==='login'
  const {html,text,subject}=letter(type,{site:'https://colorelves.com',name:'A & <B>',oid:login?null:'order',expires:1800000000000,token:'example'})
+ assert.ok(html.includes('bgcolor="#09452f"') && html.includes("linear-gradient(#09452f,#09452f)"))
  assert.ok(!/christmas/i.test(html+text+subject))
  assert.ok(!html.includes('<B>'))
  if(type==='proof'||type==='shipped')assert.ok(html.includes('A &amp; &lt;B&gt;'))
