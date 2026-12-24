@@ -1,16 +1,16 @@
+import {personalPage} from './keepsake.mjs'
 export async function prepareGift(){
+ const printed=order.mode==='deliver'
  function awardFile(){
   const award=new jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"letter"})
   award.addImage($("diploma").toDataURL("image/jpeg",.98),"JPEG",0,0,792,612)
   return award
  }
 function fill(g,color){g.fillStyle=color;g.fillRect(0,0,g.canvas.width,g.canvas.height)}
-function label(g,s,y,size,color='#154838'){
- g.textAlign='center';g.fillStyle=color;g.font='bold '+size+'px Georgia';g.fillText(s,g.canvas.width/2,y,g.canvas.width*.88)
-}
 function coverArt(){return $('jacket')}
 function storyPage(i){
- const c=canvas(1275,1650),g=c.getContext('2d')
+ const c=printed?canvas(2550,3300):canvas(1275,1650),g=c.getContext('2d')
+ if(printed)g.scale(2,2)
  fill(g,storyColor(i))
  const [day,home]=chapterLines(i)
  g.textAlign='left';g.fillStyle='#ffdfa4'
@@ -37,7 +37,7 @@ function storyPage(i){
  }
  rows.forEach((s,j)=>g.fillText(s,637.5,825+(j-(rows.length-1)/2)*size*1.32,1095))
  g.textBaseline='alphabetic'
- label(g,'✦',1370,68,'#ffdfa4');return c
+ g.font='bold 68px Georgia';g.fillStyle='#ffdfa4';g.fillText('✦',637.5,1370);return c
 }
 
  await document.fonts.ready
@@ -50,5 +50,12 @@ function storyPage(i){
   c.width=0
  }
  const award=(await call('asset'+scope(),awardFile().output('blob'))).id
- await call('submit'+scope(),{cover,award,stories,version:active.version})
+ const ends=[]
+ if(printed){
+  for(const diploma of [null,$('diploma')]){
+   const page=personalPage(canvas(2550,3300),initial().name,diploma)
+   try{ends.push(await saveAsset(page))}finally{page.width=0}
+  }
+ }
+ await call('submit'+scope(),{cover,award,stories,ends,version:active.version})
 }

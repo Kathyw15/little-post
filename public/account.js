@@ -184,6 +184,7 @@ function proofReader(o,spreads,cover,onPage){
     return cache.get(i)
    }
    if(!i)spread.classList.add('closedBook')
+   else if(o.mode==='deliver'&&spreads.length===17)spread.classList.add('paperTrim')
    const images=[].concat(pages[i]).map((id,k)=>{
     if(!id&&i===0){
      const source=$('jacket'),canvas=element('canvas','',spread)
@@ -191,9 +192,10 @@ function proofReader(o,spreads,cover,onPage){
      canvas.getContext('2d').drawImage(source,0,0)
      return
     }
+    if(!id){element('div','',spread).style.width='50%';return}
     const img=element('img','',spread)
-    img.alt=i?(k?'Coloring page ':'Story spread ')+i:'Book cover'
-    img.src='/api/'+file(o.id,id)
+    img.alt=spread.classList.contains('paperTrim')?'Page '+(2*i-2+k):i?(k?'Coloring page ':'Story spread ')+i:'Book cover'
+    img.src=id.startsWith('/activities/')?id:'/api/'+file(o.id,id)
     return img.decode()
    })
    cache.set(i,Promise.all(images).then(()=>spread).catch(()=>{cache.delete(i);return null}))
@@ -232,7 +234,7 @@ function proofReader(o,spreads,cover,onPage){
    index=target
    onPage?.(index===last?null:fresh.querySelector("img:last-child"),index)
    prev.disabled=index===0;next.disabled=index===last
-   status.textContent=index===0?'Front cover':index===last?'Back cover':'Day '+index+' of '+spreads.length
+   status.textContent=index===0?'Front cover':index===last?'Back cover':spreads.length===17?'Pages '+Math.max(1,index*2-2)+'–'+Math.min(32,index*2-1):'Day '+index+' of '+spreads.length
    for(const i of cache.keys())if(![index,index-1,index+1].includes(i))cache.delete(i)
    load(index-1);load(index+1)
   }finally{busy=false}
@@ -260,7 +262,8 @@ function proofReader(o,spreads,cover,onPage){
  turn(0)
 }
 function reviewGift(o,g){
- const pages=g.files.spreads||[]
+ const leaves=g.files.interior
+ const pages=leaves?[ [null,leaves[0]],...Array.from({length:15},(_,i)=>leaves.slice(2*i+1,2*i+3)),[leaves[31],null] ]:g.files.spreads||[]
  const ready=['approved','shipped'].includes(g.state),digital=ready&&o.mode==='print'
  let tools
  if(pages.length)proofReader(o,pages,g.files.cover,(image,i)=>{
@@ -408,7 +411,10 @@ async function statusPage(o,g){
  },4000)
 }
 function downloads(card,o,g){
-    if(admin||o.mode==='print')download(card,o,g.files.book,'Coloring book','ColorElves.pdf')
+    if(admin&&g.files.interior){
+     download(card,o,g.files.cover,'Front cover artwork','Front-cover.jpg')
+     download(card,o,g.files.book,'32-page interior','Interior.pdf')
+    }else if(admin||o.mode==='print')download(card,o,g.files.book,'Coloring book','ColorElves.pdf')
     if(admin||o.mode==='print')download(card,o,g.files.award,'Certificate','Award.pdf')
     if(g.files.movie)download(card,o,g.files.movie,'Video','Elf.mp4')
     if(o.mode==='print')element('a','Self-print Tutorial PDF',card).href='Self-print-Tutorial.pdf'
@@ -665,7 +671,7 @@ async function edit(o,g){
    if(!window.jspdf)await new Promise((res,rej)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=res;lib.onerror=()=>rej(Error('PDF tools failed to load'));document.head.append(lib)
    })
-   const {prepareGift}=await import('./render.mjs?v=41')
+   const {prepareGift}=await import('./render.mjs?v=42')
    await prepareGift()
    location.replace(admin?hub+suffix:'/?status='+active.id+suffix)
   }catch(error){$('creating').close();$('notice').className='';$('notice').textContent=error.message;lock(false);updateMake()}

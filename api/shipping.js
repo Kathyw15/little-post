@@ -7,7 +7,7 @@ module.exports=async function handler(req,res){
  let {country,state,postcode}=body
  if(!/^[A-Z]{2}$/.test(country)||!/^[A-Z0-9]{0,4}$/.test(state)||!/^[A-Z0-9 -]{0,14}$/.test(postcode))return finish(400,[])
  let r=await fetch('https://api.lulu.com/shipping-options/',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(9000),body:JSON.stringify({
- currency:'USD',line_items:[{quantity:body.quantity===2?2:1,page_count:24,pod_package_id:'0850X1100.BW.STD.SS.060UW444.GXX'}],
+ currency:'USD',line_items:[{quantity:body.quantity===2?2:1,page_count:32,pod_package_id:'0850X1100.FC.STD.PB.060UW444.MXX'}],
  shipping_address:{country,...state&&{state},...postcode&&{postcode}}})})
  if(!r.ok)return finish(r.status===400?400:503,[])
  let options=await r.json()

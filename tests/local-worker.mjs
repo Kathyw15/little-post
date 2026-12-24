@@ -19,6 +19,7 @@ globalThis.fetch=async(input,init)=>{
   if(url.pathname==='/page'&&failFirst){failFirst=false;return new Response(null,{status:502})}
   if(url.pathname==='/page'){
    const bytes=new Uint8Array(await req.arrayBuffer())
+   if(bytes[2]===255&&bytes.length>1100)return new Response(bytes,{headers:{'Content-Type':'image/jpeg'}})
    if(bytes[2]===42){
     const id=bytes.join(',')
     if(!pausedPages.has(id)){pausedPages.add(id);return new Response(null,{status:422})}

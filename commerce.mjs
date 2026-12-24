@@ -1,5 +1,6 @@
 import {isLiveKey,validPaymentMode,liveMedia} from './payment-mode.mjs'
 import {letter} from './letters.mjs'
+import {interior} from './public/keepsake.mjs'
 import {letterBook} from './book.mjs'
 import Stripe from 'stripe'
 import shipping from './api/shipping.js'
@@ -234,7 +235,16 @@ export async function produce(e,job){
     })
     files.spreads.push([files.stories[i],page])
    }else{
-    const pdf=await letterBook([files.cover,...files.spreads.flat()],read)
+    let pdf
+    if(files.ends){
+     files.interior=interior(files.spreads,...files.ends)
+     pdf=await letterBook(files.interior,async id=>{
+      if(!id.startsWith('/activities/'))return read(id)
+      const res=await e.ASSETS.fetch(new URL(id,e.SITE).href)
+      check(res.ok,502)
+      return res.arrayBuffer()
+     },true)
+    }else pdf=await letterBook([files.cover,...files.spreads.flat()],read)
     files.book=await store(e,o.id,'pdf',pdf,'application/pdf')
    }
    files.updated=Date.now();files.retrying=false;files.queued=false
@@ -468,12 +478,14 @@ async function route(req,e,ctx){
   check(b.version===g.version&&d.name&&d.photos.length>=3&&d.photos.every(p=>p.text)&&b.cover&&b.award)
   await requireFiles(e,o.id,[b.award],'pdf')
   check(Array.isArray(b.stories)&&b.stories.length===d.photos.length)
-  await requireFiles(e,o.id,[b.cover,...b.stories],'photo')
+  const ends=o.mode==='deliver'?b.ends:null
+  if(o.mode==='deliver')check(Array.isArray(ends)&&ends.length===2&&ends.every(id=>typeof id==='string'&&id.length===36)&&ends[0]!==ends[1],409,'Refresh this page to prepare your printed book.')
+  await requireFiles(e,o.id,[b.cover,...b.stories,...(ends||[])],'photo')
   check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Illustrations are not connected yet. Your draft is saved.')
   const ready=await renderMedia(e,'capabilities',{},'application/json')
   check(JSON.parse(new TextDecoder().decode(ready)).illustration,503)
   const job=await sql(e,"UPDATE gifts SET state='processing',files=?,version=version+1 WHERE id=? AND state=? AND version=? RETURNING *",
-    JSON.stringify({cover:b.cover,award:b.award,stories:b.stories,spreads:[],updated:Date.now()}),g.id,g.state,b.version).first()
+    JSON.stringify({ends,cover:b.cover,award:b.award,stories:b.stories,spreads:[],updated:Date.now()}),g.id,g.state,b.version).first()
   check(job,409)
   await schedule(e,job)
   return reply({ok:true})

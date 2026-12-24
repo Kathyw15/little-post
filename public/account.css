@@ -169,3 +169,5 @@ body:has(#creating[open]){overflow:hidden}
 #account .giftBar{flex-direction:column;align-items:center;gap:3px;margin:30px auto 0}
 #account .giftBar button{width:100%;max-width:350px}
 #account .giftBar button:last-child{background:none;color:#ad3529;border:none;font-size:14px}
+#account .paperTrim img{box-sizing:border-box;padding:2.86% 2.94% 2.86% 1.47%}
+#account .paperTrim img:last-child{padding-left:2.94%;padding-right:1.47%;transform-origin:left center}
