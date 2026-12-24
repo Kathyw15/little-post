@@ -137,3 +137,12 @@ assert.equal(pair.gifts[0].state,'remaking')
 assert.equal(pair.gifts[1].state,'approved')
 assert.deepEqual(pair.gifts[1].files,pair.gifts[0].files)
 console.log('Single delivery scope, email lookup, exact copy, post-approval lock and staff handoff passed')
+for(let n=0;n<2;n++)assert.ok((await fetch(base+'/test-reminder?order='+order,{method:'POST'})).ok)
+const inbox=(await (await fetch(base+'/test-mail')).json()).filter(m=>m.to[0]===email)
+for(const subject of ['We have something special to show you','A little piece of this holiday to keep','Have you saved your little keepsakes?']){
+ const matching=inbox.filter(m=>m.subject===subject)
+ assert.equal(matching.length,1,subject)
+ assert.match(matching[0].html,/mail\/elf.png/)
+}
+assert.ok(inbox.some(m=>m.text.includes('?status='+gift+'#access=')))
+console.log('Review, approval and deduplicated reminder passed')

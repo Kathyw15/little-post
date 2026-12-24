@@ -1,3 +1,4 @@
+import {letter} from './letters.mjs'
 import {letterBook} from './book.mjs'
 import Stripe from 'stripe'
 import shipping from './api/shipping.js'
@@ -27,12 +28,12 @@ async function session(e,oid,email,seconds=86400){
  await sql(e,"INSERT INTO access VALUES(?,'session',?,?,?)",await digest(token),oid,email,Date.now()+seconds*1000).run()
  const r=reply({ok:true});r.headers.set('Set-Cookie',cookie(token,seconds));return r
 }
-async function mail(e,email,oid,subject){
+async function mail(e,email,oid,type,g){
  const token=uid()+uid(),hash=await digest(token)
  const expires=oid?(await sql(e,'SELECT expires FROM orders WHERE id=?',oid).first()).expires:Date.now()+900000
  await sql(e,"INSERT INTO access VALUES(?,?,?,?,?)",hash,oid?'gift':'link',oid,email,expires).run()
- const text=subject+'\n\nContinue securely at '+e.SITE+'/#access='+token+(oid?'\nKeep this private link to return to your gift until '+new Date(expires).toUTCString()+'. Anyone with it can access this order.':'\nThis single-use link expires in 15 minutes.')
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:e.MAIL_FROM,to:[email],subject,text})})
+ const message=letter(type,{site:e.SITE,token,oid,expires,gift:g?.id,name:g&&JSON.parse(g.draft).name})
+ const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:e.MAIL_FROM,to:[email],...message})})
  check(response.ok,503,'Email delivery unavailable.')
 }
 function stripe(e){
@@ -98,7 +99,7 @@ async function webhook(req,e){
  await sql(e,"UPDATE orders SET status=?,email=?,payment=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
  const claim=await sql(e,"UPDATE orders SET notified=1 WHERE id=? AND notified=0 AND status IN ('paid','address_review') RETURNING id",o.id).first()
  if(claim){
-  try{await mail(e,email,o.id,'ColorElves · Your order is ready to personalize')}
+  try{await mail(e,email,o.id,'paid')}
   catch(err){await sql(e,'UPDATE orders SET notified=0 WHERE id=?',o.id).run();throw err}
  }
  return reply({ok:true})
@@ -214,7 +215,7 @@ export async function produce(e,job){
    JSON.stringify({...files,movie,sample:!!sample}),g.id,g.version,o.id,Date.now()).run()
   if(!result.meta.changes)return
  }else if(g.state!=='proof'||g.version!==job.version+1)return
- await mail(e,o.email,o.id,'ColorElves · Your gift is ready to review')
+ await mail(e,o.email,o.id,'proof',g)
 }
 async function serveAsset(req,e,oid,id,kind){
   const movie=kind==='movie'
@@ -265,7 +266,7 @@ async function route(req,e,ctx){
   check(/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email))
   const lock=await sql(e,'INSERT INTO mail_limits VALUES(?,?) ON CONFLICT(email) DO UPDATE SET expires=excluded.expires WHERE mail_limits.expires<? RETURNING email',email,now+60000,now).first()
   if(lock)ctx.waitUntil((async()=>{
-   if(await sql(e,"SELECT id FROM orders WHERE email=? AND status IN ('paid','address_review') AND expires>?",email,now).first())await mail(e,email,null,'ColorElves · Your secure sign-in link')
+   if(await sql(e,"SELECT id FROM orders WHERE email=? AND status IN ('paid','address_review') AND expires>?",email,now).first())await mail(e,email,null,'login')
   })().catch(()=>console.error('Login mail unavailable')))
   return reply({ok:true})
  }
@@ -352,6 +353,7 @@ async function route(req,e,ctx){
   check(f?.spreads?.length&&f.book&&f.award&&(f.movie||(f.sample&&e.STRIPE_SECRET?.startsWith('sk_test_')&&e.SITE==='https://feature-guest-studio-little-post.kathytw.workers.dev')),409)
   const saved=await sql(e,"UPDATE gifts SET state='approved',version=version+1 WHERE id=? AND state='proof' AND version=?",g.id,version).run()
   check(saved.meta.changes,409)
+  if(o.mode==='print'&&f.movie)ctx.waitUntil(mail(e,o.email,o.id,'approved',g))
   return reply({ok:true})
  }
  if(path==='change'&&!staff){
@@ -384,7 +386,7 @@ async function route(req,e,ctx){
   check(ship?o.mode==='deliver'&&o.status==='paid'&&clean(tracking,100):action==='remake')
   const update=await sql(e,'UPDATE gifts SET state=?,tracking=?,version=version+1 WHERE id=? AND state=?',ship?'shipped':'remaking',ship?tracking:null,g.id,ship?'approved':'review').run()
   check(update.meta.changes,409)
-  if(ship)ctx.waitUntil(mail(e,o.email,o.id,'ColorElves · Your gift has shipped'))
+  if(ship)ctx.waitUntil(mail(e,o.email,o.id,'shipped',g))
   return reply({ok:true})
  }
  check(editable(g,staff),409,'This gift is locked. Request a manual change.')
@@ -444,6 +446,26 @@ async function route(req,e,ctx){
 export async function commerce(req,e,ctx){
  try{return await route(req,e,ctx)}
  catch(err){if(err instanceof Response)return err;console.error('Order service error',err.name);return reply({error:'Service unavailable. Try again.'},503)}
+}
+// The 15-minute cleanup trigger also picks up orders in their 72-hour window.
+// The key cannot collide with a sign-in email. A short lease allows recovery after a crash.
+export async function reminders(e,now=Date.now()){
+ const due=await rows(e,`SELECT o.id,o.email,o.expires FROM orders o
+  WHERE o.status IN ('paid','address_review') AND o.expires>? AND o.expires<=?
+  AND EXISTS (SELECT 1 FROM gifts g WHERE g.oid=o.id AND g.state IN ('approved','shipped')
+    AND (json_extract(g.files,'$.movie') IS NOT NULL OR (o.mode='print' AND json_extract(g.files,'$.book') IS NOT NULL)))
+  AND NOT EXISTS (SELECT 1 FROM mail_limits m WHERE m.email='expiry:'||o.id AND m.expires>?)
+  ORDER BY o.expires LIMIT 10`,now+2*day,now+3*day,now)
+ for(const o of due){
+  const key='expiry:'+o.id
+  const claimed=await sql(e,'INSERT INTO mail_limits VALUES(?,?) ON CONFLICT(email) DO UPDATE SET expires=excluded.expires WHERE mail_limits.expires<=? RETURNING email',key,now+600000,now).first()
+  if(!claimed)continue
+  try{
+   await mail(e,o.email,o.id,'reminder')
+   await sql(e,'UPDATE mail_limits SET expires=? WHERE email=?',o.expires,key).run()
+  }catch(err){console.error('Reminder delivery failed',err.status||err.name)}
+  if(due.length>1)await new Promise(resolve=>setTimeout(resolve,600))
+ }
 }
 export async function purge(e){
  const now=Date.now()

@@ -1,5 +1,5 @@
 import {highlights} from './tags.mjs'
-import {commerce,purge} from './commerce.mjs'
+import {commerce,purge,reminders} from './commerce.mjs'
 import {reply,collect} from './inbox.mjs'
 import {Inbox as ContactInbox} from './inbox.mjs'
 import {produce} from './commerce.mjs'
@@ -39,7 +39,7 @@ export class Inbox extends ContactInbox {
 }
 import shipping from './api/shipping.js'
 export default {
- async scheduled(event,env,ctx){ctx.waitUntil(purge(env))},
+ async scheduled(event,env,ctx){ctx.waitUntil(purge(env));ctx.waitUntil(reminders(env))},
  async fetch(request,env,ctx){
   if(new URL(request.url).pathname==='/api/tiktok')return highlights()
   if(new URL(request.url).pathname==='/api/locale')return reply({country:request.cf?.country||''})

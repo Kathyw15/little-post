@@ -714,7 +714,7 @@ async function boot(){
  if(!admin&&location.hash.startsWith('#access=')){
   const token=location.hash.slice(8);history.replaceState(null,'','/?orders')
   accountPage()
-  try{await call('redeem',{token});location.replace('/?orders')}catch{login();element('p','Please request a new link.')}
+  try{await call('redeem',{token});location.replace(query.has('status')?'/?status='+encodeURIComponent(query.get('status')):'/?orders')}catch{login();element('p','Please request a new link.')}
   return
  }
  if(!admin&&!['orders','paid','gift','status'].some(k=>query.has(k)))return

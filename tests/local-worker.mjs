@@ -1,3 +1,4 @@
+import {reminders} from '../commerce.mjs'
 // Local-only provider fixtures. Never deploy this entry point.
 import worker from '../worker.mjs'
 export {Inbox} from '../worker.mjs'
@@ -35,6 +36,11 @@ export default {
  async fetch(req,e,ctx){
   const u=new URL(req.url)
   if(!['localhost','127.0.0.1'].includes(u.hostname))return new Response(null,{status:403})
+  if(u.pathname==='/test-reminder'&&req.method==='POST'){
+   await e.DB.prepare('UPDATE orders SET expires=? WHERE id=?').bind(Date.now()+259200000,u.searchParams.get('order')).run()
+   await reminders(e)
+   return Response.json({ok:true})
+  }
   if(u.pathname==='/test-mail')return Response.json(sent)
   return worker.fetch(req,e,ctx)
  }
