@@ -216,6 +216,27 @@ export async function produce(e,job){
  }else if(g.state!=='proof'||g.version!==job.version+1)return
  await mail(e,o.email,o.id,'ColorElves · Your gift is ready to review')
 }
+async function serveAsset(req,e,oid,id,kind){
+  const movie=kind==='movie'
+  const obj=await e.MEDIA.get(oid+'/'+id,movie?{range:req.headers}:{})
+  check(obj,404)
+  const headers={}
+  if(movie){
+   headers['Accept-Ranges']='bytes'
+   const length=obj.range?.length??obj.range?.suffix??obj.size
+   headers['Content-Length']=String(length)
+   if(obj.range){
+    const start=obj.range.offset??obj.size-length
+    headers['Content-Range']='bytes '+start+'-'+(start+length-1)+'/'+obj.size
+   }
+  }
+  return new Response(obj.body,{status:headers['Content-Range']?206:200,headers:{...headers,'Cache-Control':'private, no-store','Content-Type':obj.httpMetadata.contentType,'X-Content-Type-Options':'nosniff'}})
+}
+function shareable(g,mode,key){
+ if(!g||!['approved','shipped'].includes(g.state))return
+ if(key!=='movie'&&!(mode==='print'&&['book','award'].includes(key)))return
+ return JSON.parse(g.files||'{}')?.[key]
+}
 async function route(req,e,ctx){
  const url=new URL(req.url),path=url.pathname.slice(5),now=Date.now()
  check(e.DB&&e.MEDIA,503,'Order services are not configured.')
@@ -223,6 +244,19 @@ async function route(req,e,ctx){
  check(req.method==='POST'||req.method==='GET',405)
  if(req.method==='POST')check(req.headers.get('Origin')===e.SITE,403)
  const post=req.method==='POST'
+ if(!post&&path==='shared'){
+  const hash=await digest(url.searchParams.get('token')||'')
+  const grant=await sql(e,"SELECT kind,oid FROM access WHERE hash=? AND expires>? AND kind LIKE 'share:%'",hash,now).first()
+  check(grant,404)
+  const [,gift,key,id]=grant.kind.split(':')
+  const g=await sql(e,"SELECT g.state,g.files,o.mode FROM gifts g JOIN orders o ON g.oid=o.id WHERE g.id=? AND o.id=? AND o.expires>? AND o.status IN ('paid','address_review')",gift,grant.oid,now).first()
+  check(id&&shareable(g,g?.mode,key)===id,404)
+  const response=await serveAsset(req,e,grant.oid,id,key==='movie'?'movie':'pdf')
+  response.headers.set('Referrer-Policy','no-referrer')
+  response.headers.set('X-Robots-Tag','noindex, nofollow')
+  response.headers.set('Content-Disposition','inline; filename="'+({movie:'Elf.mp4',book:'ColorElves.pdf',award:'Award.pdf'})[key]+'"')
+  return response
+ }
  if(post&&['login','checkout'].includes(path)){
   check(e.LIMIT&&(await e.LIMIT.limit({key:path+req.headers.get('CF-Connecting-IP')})).success,429)
   const b=await json(req)
@@ -290,24 +324,20 @@ async function route(req,e,ctx){
     return f.movie===id||((staff||o.mode==='print')&&[f.book,f.award].includes(id))
    }),403)
   }
-  const movie=asset.kind==='movie'
-  const obj=await e.MEDIA.get(o.id+'/'+id,movie?{range:req.headers}:{})
-  check(obj,404)
-  const headers={}
-  if(movie){
-   headers['Accept-Ranges']='bytes'
-   const length=obj.range?.length??obj.range?.suffix??obj.size
-   headers['Content-Length']=String(length)
-   if(obj.range){
-    const start=obj.range.offset??obj.size-length
-    headers['Content-Range']='bytes '+start+'-'+(start+length-1)+'/'+obj.size
-   }
-  }
-  return new Response(obj.body,{status:headers['Content-Range']?206:200,headers:{...headers,'Cache-Control':'private, no-store','Content-Type':obj.httpMetadata.contentType,'X-Content-Type-Options':'nosniff'}})
+  return serveAsset(req,e,o.id,id,asset.kind)
  }
  check(post,405)
  const g=await sql(e,'SELECT * FROM gifts WHERE oid=? AND id=?',o.id,url.searchParams.get('gift')).first()
  check(g,404)
+ if(!staff&&path==='share'){
+  const key=(await json(req)).key
+  const id=shareable(g,o.mode,key)
+  check(id,403)
+  check((await e.LIMIT.limit({key:'share:'+g.id})).success,429)
+  const token=uid()+uid(),expires=Math.min(o.expires,now+day)
+  await sql(e,'INSERT INTO access VALUES(?,?,?,NULL,?)',await digest(token),'share:'+g.id+':'+key+':'+id,o.id,expires).run()
+  return reply({url:e.SITE+'/api/shared?token='+token,expires})
+ }
  if(!staff&&path==='refresh'){
   const {version}=await json(req)
   check(['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.stories&&version===g.version,409)

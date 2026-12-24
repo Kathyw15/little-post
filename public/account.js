@@ -186,26 +186,43 @@ function questionLink(parent,o){
  link.className='orderQuestion'
  link.href='/contact.html?order='+encodeURIComponent(o.id)
 }
-function proofReader(o,pages){
+function proofReader(o,spreads,cover){
+ const pages=[cover,...spreads,null],last=pages.length-1
  const row=element('div','')
  row.className='proofControls'
- const prev=action(row,'‹',()=>turn(-1))
+ const prev=element('button','‹',row);prev.onclick=()=>turn(-1)
  const viewer=element('div','',row)
  viewer.className='proofBook'
- const next=action(row,'›',()=>turn(1))
+ const next=element('button','›',row);next.onclick=()=>turn(1)
  prev.setAttribute('aria-label','Previous spread');next.setAttribute('aria-label','Next spread')
  const status=element('span','',row)
  status.setAttribute('role','status')
  const cache=new Map()
  let index=0,busy=false,start
- const wrap=i=>(i+pages.length)%pages.length
+ prev.disabled=true
  function load(i){
+  if(i<0||i>last)return
   if(!cache.has(i)){
    const spread=document.createElement('div')
    spread.className='bookSpread'
+   if(i===last){
+    spread.classList.add('closedBook','endPaper')
+    element('img','',spread).src='/mark.webp'
+    element('strong','The End',spread)
+    element('span','✦  ColorElves  ✦',spread)
+    cache.set(i,Promise.resolve(spread))
+    return cache.get(i)
+   }
+   if(!i)spread.classList.add('closedBook')
    const images=[].concat(pages[i]).map((id,k)=>{
+    if(!id&&i===0){
+     const source=$('jacket'),canvas=element('canvas','',spread)
+     canvas.width=source.width;canvas.height=source.height
+     canvas.getContext('2d').drawImage(source,0,0)
+     return
+    }
     const img=element('img','',spread)
-    img.alt=(k?'Coloring page ':'Story spread ')+(i+1)
+    img.alt=i?(k?'Coloring page ':'Story spread ')+i:'Book cover'
     img.src='/api/'+file(o.id,id)
     return img.decode()
    })
@@ -216,7 +233,8 @@ function proofReader(o,pages){
  async function turn(dir){
   if(busy)return
   busy=true
-  const old=viewer.firstElementChild,target=old?wrap(index+dir):index
+  const old=viewer.firstElementChild,target=old?index+dir:index
+  if(target<0||target>last){busy=false;return}
   const fresh=await load(target)
   try{
    if(!fresh){
@@ -242,9 +260,10 @@ function proofReader(o,pages){
    }
    if(old!==fresh)old?.remove()
    index=target
-   status.textContent='Day '+(index+1)+' of '+pages.length
-   for(const i of cache.keys())if(![index,wrap(index-1),wrap(index+1)].includes(i))cache.delete(i)
-   load(wrap(index-1));load(wrap(index+1))
+   prev.disabled=index===0;next.disabled=index===last
+   status.textContent=index===0?'Front cover':index===last?'Back cover':'Day '+index+' of '+spreads.length
+   for(const i of cache.keys())if(![index,index-1,index+1].includes(i))cache.delete(i)
+   load(index-1);load(index+1)
   }finally{busy=false}
  }
  viewer.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null
@@ -258,7 +277,7 @@ function proofReader(o,pages){
 }
 function reviewGift(o,g){
  const pages=g.files.spreads||[]
- if(pages.length)proofReader(o,pages)
+ if(pages.length)proofReader(o,pages,g.files.cover)
  else element('p','This older draft needs a fresh preview. Please contact us below.')
  element('h3','Your Elf goodbye video')
  const video=element('video','')
@@ -272,7 +291,11 @@ function reviewGift(o,g){
  video.src=g.files.sample?preview:'/api/'+file(o.id,g.files.movie)
  if(!g.files.sample)element('small','Narrated with an AI-generated voice.')
  if(g.files.sample)element('small','Sandbox sample · AI voice with no personalized greeting. Video downloads are unavailable in this demo.')
- element('h3','Your cover & certificate');artwork()
+ element('h3','Your certificate')
+ const award=element('img','')
+ award.className='awardPreview';award.alt='Personalized award certificate'
+ award.src=$('diploma').toDataURL('image/png')
+ if(g.state!=='proof')return
  element('p',o.mode==='print'?'Confirm to unlock your digital files.':'Confirm to send your book to our print team.')
  if(pages.length)action(panel,"I’m happy with everything",async()=>{
   await call('confirm'+scope(g),{version:g.version});location.reload()
@@ -362,11 +385,13 @@ async function statusPage(o,g){
   panel.disconnected=()=>info.textContent='Checking your connection. We’ll try again shortly.'
  }
  await prefill(o,g)
- if(g.draft.name)artwork()
+ if(!ready&&g.draft.name)artwork()
  if(draft)action(panel,'Customize my gift →',()=>location.assign('/?gift='+g.id+suffix)).className='cta'
  if(ready){
-  downloads(panel,o,g)
+  reviewGift(o,g)
+  giftActions(o,g)
   element('small','Download by '+new Date(o.expires).toLocaleDateString())
+  questionLink(panel,o)
  }
  if(o.status==='address_review')element('p','Your shipping address is under review.')
  if(!draft&&!ready)setTimeout(async function refresh(){
@@ -386,9 +411,83 @@ function downloads(card,o,g){
     if(admin||o.mode==='print')download(card,o,g.files.award,'Certificate','Award.pdf')
     if(g.files.movie)download(card,o,g.files.movie,'Video','Elf.mp4')
     if(o.mode==='print')element('a','Self-print Tutorial PDF',card).href='Self-print-Tutorial.pdf'
-    if(!admin&&['approved','shipped'].includes(g.state)){
-     questionLink(card,o)
-    }
+}
+function giftActions(o,g){
+ const files=[]
+ if(o.mode==='print')files.push(['book','Coloring book','ColorElves.pdf'],['award','Certificate','Award.pdf'])
+ if(g.files.movie)files.push(['movie','Elf video','Elf.mp4'])
+ if(o.mode==='print')files.push(['guide','Self-print tutorial','Self-print-Tutorial.pdf'])
+ const bar=element('div','')
+ bar.className='giftBar'
+ const tray=element('div','')
+ tray.className='giftTray'
+ tray.hidden=true
+ const paths=['M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5','M12 16V3m-5 5 5-5 5 5M6 10H4v11h16V10h-2']
+ const buttons=['Download','Share'].map((title,i)=>{
+  const btn=element('button',title,bar)
+  btn.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>')
+  btn.setAttribute('aria-expanded','false')
+  btn.onclick=()=>{
+   const open=btn.getAttribute('aria-expanded')==='false'
+   buttons.forEach(b=>b.setAttribute('aria-expanded',String(open&&b===btn)))
+   tray.hidden=!open
+   tray.replaceChildren()
+   if(!open)return
+   if(i)return shareMenu()
+   for(const [key,label,name] of files){
+    if(key==='guide'){
+     const a=element('a',label,tray);a.href=name;a.download=name
+    }else download(tray,o,g.files[key],label,name)
+   }
+  }
+  return btn
+ })
+ if(!files.length)buttons[0].hidden=true
+ function shareMenu(){
+  const site=new URL('/',location.origin).href
+  const options=element('div','',tray)
+  const dest=element('div','',tray)
+  function destinations(title,url){
+   dest.replaceChildren()
+   const body=encodeURIComponent(title+'\n'+url)
+   element('a','Email',dest).href='mailto:?subject='+encodeURIComponent(title)+'&body='+body
+   element('a','Messages',dest).href='sms:'+(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'&':'?')+'body='+body
+   if(navigator.share)action(dest,'More apps',async()=>{
+    try{await navigator.share({title,text:title,url})}catch(e){if(e.name!=='AbortError')throw e}
+   })
+   const copy=action(dest,'Copy link',async()=>{
+    try{await navigator.clipboard.writeText(url);copy.textContent='Copied ✓'}
+    catch{const input=element('input','',dest);input.value=url;input.readOnly=true;input.select()}
+   })
+  }
+  if(files.length){
+   const pick=element('select','',options)
+   pick.setAttribute('aria-label','Choose a file to share')
+   element('option','Choose a file…',pick).value=''
+   for(const [key,label] of files)element('option',label,pick).value=key
+   pick.onchange=async()=>{
+    const key=pick.value
+    dest.replaceChildren()
+    if(!key)return
+    const [,label,name]=files.find(f=>f[0]===key)
+    pick.disabled=true
+    try{
+     dest.textContent='Preparing link…'
+     const grant=key==='guide'?{url:site+name}:await call('share'+scope(g),{key})
+     if(!options.isConnected)return
+     destinations('ColorElves · '+label,grant.url)
+     if(grant.expires)element('small','Anyone with this link can view this file until '+new Date(grant.expires).toLocaleString()+'.',dest)
+    }catch{pick.value='';dest.textContent='Couldn’t create a link. Please choose the file again.'}
+    finally{pick.disabled=false}
+   }
+   const invite=element('button','Recommend ColorElves to a friend',tray)
+   invite.onclick=()=>{
+    options.remove();invite.remove()
+    destinations('Turn your elf adventures into a coloring book with ColorElves!',site)
+    element('small','Only the ColorElves homepage will be shared.',dest)
+   }
+  }else destinations('Try ColorElves!',site)
+ }
 }
 function dashboard(items,more){
  accountPage()
