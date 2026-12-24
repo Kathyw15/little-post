@@ -17,9 +17,9 @@
 .cheer .keepsakes,.cheer .script{animation:unwrap .78s cubic-bezier(.19,1.45,.45,1)}
 @keyframes unwrap{from{transform:translateY(26px) scale(.65);opacity:0}to{transform:none;opacity:1}}}
 #account:has(.orderLink){max-width:1000px;padding-top:0}
-#account .orderLink,#account button.changeLink{display:block;width:max-content;color:#b43124;border:0;box-shadow:none;background:none;text-decoration:none;font:700 15px/1.3 Nunito,sans-serif;padding:12px 0}
+#account .orderLink{display:block;width:max-content;color:#b43124;border:0;box-shadow:none;background:none;text-decoration:none;font:700 15px/1.3 Nunito,sans-serif;padding:12px 0}
 #account .orderLink{margin:0 auto 10px 0;text-align:left}
-#account .orderLink:hover,#account button.changeLink:hover{text-decoration:underline}
+#account .orderLink:hover{text-decoration:underline}
 #progress{position:static;font-size:12px;text-align:right;color:#626c73;background:transparent;padding:0;margin:0 auto 8px;max-width:1000px}
 #book:has(#photoEditor:not([hidden])) .gallery{display:block;margin:14px auto 0}
 #book .gallery .selected{display:none}
@@ -36,8 +36,6 @@
 #photoBook #photoText.long{font-size:2.8cqw}
 #photoBook canvas{width:92%;height:94%;object-fit:contain}
 .proofBook img{width:100%;height:100%;display:block}
-#account .proofControls{display:flex;align-items:center;justify-content:center;gap:22px}
-#account .proofControls button{margin:0;padding:8px 14px}
 #account video{display:block;max-width:100%;width:490px;max-height:50vh;border-radius:15px;background:#142d34;margin:16px auto}
 #account.occasion .cta{margin:24px auto 6px}
 
@@ -77,8 +75,6 @@
 #voices #voiceStatus:not(:empty){display:block;margin:12px auto}
 #account button[hidden],#builder section[hidden]{display:none!important}
 #account .ribbon{background-position:0 100%;width:150px;height:150px;animation:unwrap .85s ease-out}
-#account .twoPages img{width:50%}
-#account .proofBook img[hidden]{display:none}
 #account.opened .proofBook{animation:unwrap .7s ease-out}
 @media(prefers-reduced-motion:reduce){#account .festive,#account .ribbon,#account.opened .proofBook{animation:none}}
 #book .gallery #list{align-items:start}
@@ -135,3 +131,15 @@ body:has(#creating[open]){overflow:hidden}
 #voices .voiceName{display:flex;align-items:center;gap:.55em}
 .voiceName:before{content:'';border-left:.62em solid currentColor;border-block:.42em solid transparent}
 #shipping .choices b{letter-spacing:.08em;font-size:clamp(13px,3.45vw,18px)}
+
+#account .proofControls{position:relative;display:grid;grid-template-columns:clamp(30px,6vw,44px) minmax(0,1fr) clamp(30px,6vw,44px);align-items:center;margin:24px -10px 38px}
+#account .proofControls button{display:grid;place-items:center;width:100%;min-width:0;height:48px;margin:0;padding:0;background:none;border:none;box-shadow:none;color:#184d40;font:30px/1 Georgia}
+#account .proofControls button:hover{color:#ae3326}
+#account .proofBook{margin:0;width:100%;perspective:1100px;isolation:isolate}
+.bookSpread{position:absolute;inset:0;display:flex}
+#account .bookSpread img{position:relative;min-width:0;flex:1;width:50%;transform-origin:right center}
+#account .bookSpread img+img{transform-origin:left center}
+.proofBook:after{z-index:3}
+.proofControls [role=status]:not(.pageError){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pageError{grid-column:1/-1;margin-top:14px;font-size:13px}
+#account a.orderQuestion{display:block;width:fit-content;margin:6px auto;padding:10px 4px;background:none;border:0;box-shadow:none;color:#a63328;font:600 12px/1.4 Nunito,sans-serif;text-decoration:underline;text-underline-offset:3px}

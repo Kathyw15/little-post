@@ -181,38 +181,85 @@ function orderLink(){
  }
  panel.prepend(link)
 }
+function questionLink(parent,o){
+ const link=element('a','Got question?',parent)
+ link.className='orderQuestion'
+ link.href='/contact.html?order='+encodeURIComponent(o.id)
+}
+function proofReader(o,pages){
+ const row=element('div','')
+ row.className='proofControls'
+ const prev=action(row,'‹',()=>turn(-1))
+ const viewer=element('div','',row)
+ viewer.className='proofBook'
+ const next=action(row,'›',()=>turn(1))
+ prev.setAttribute('aria-label','Previous spread');next.setAttribute('aria-label','Next spread')
+ const status=element('span','',row)
+ status.setAttribute('role','status')
+ const cache=new Map()
+ let index=0,busy=false,start
+ const wrap=i=>(i+pages.length)%pages.length
+ function load(i){
+  if(!cache.has(i)){
+   const spread=document.createElement('div')
+   spread.className='bookSpread'
+   const images=[].concat(pages[i]).map((id,k)=>{
+    const img=element('img','',spread)
+    img.alt=(k?'Coloring page ':'Story spread ')+(i+1)
+    img.src='/api/'+file(o.id,id)
+    return img.decode()
+   })
+   cache.set(i,Promise.all(images).then(()=>spread).catch(()=>{cache.delete(i);return null}))
+  }
+  return cache.get(i)
+ }
+ async function turn(dir){
+  if(busy)return
+  busy=true
+  const old=viewer.firstElementChild,target=old?wrap(index+dir):index
+  const fresh=await load(target)
+  try{
+   if(!fresh){
+    status.textContent='Page unavailable. Tap an arrow to try again.'
+    status.className='pageError'
+    return
+   }
+   status.className=''
+   viewer.append(fresh)
+   if(old&&old!==fresh&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(old.children.length===2&&fresh.children.length===2){
+     const front=old.children[dir>0?1:0],back=fresh.children[dir>0?0:1]
+     old.children[dir>0?0:1].style.zIndex=1
+     front.style.zIndex=back.style.zIndex=2
+     const flat={transform:'perspective(1050px) rotateY(0deg)',filter:'brightness(1)'}
+     const edge=d=>({transform:'perspective(1050px) rotateY('+d*90+'deg)',filter:'brightness(.76)'})
+     const a=front.animate([flat,edge(-dir)],{duration:220,easing:'ease-in',fill:'forwards'})
+     const b=back.animate([edge(dir),flat],{duration:220,delay:220,easing:'ease-out',fill:'backwards'})
+     await Promise.allSettled([a.finished,b.finished])
+     a.cancel();b.cancel()
+     for(const img of [...old.children,...fresh.children])img.style.zIndex=''
+    }else await fresh.animate([{opacity:0},{opacity:1}],250).finished
+   }
+   if(old!==fresh)old?.remove()
+   index=target
+   status.textContent='Day '+(index+1)+' of '+pages.length
+   for(const i of cache.keys())if(![index,wrap(index-1),wrap(index+1)].includes(i))cache.delete(i)
+   load(wrap(index-1));load(wrap(index+1))
+  }finally{busy=false}
+ }
+ viewer.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null
+ viewer.ontouchend=e=>{
+  if(!start)return
+  const end=e.changedTouches[0],dx=start.clientX-end.clientX
+  if(Math.abs(dx)>Math.max(28,Math.abs(start.clientY-end.clientY)))turn(Math.sign(dx))
+  start=null
+ }
+ turn(0)
+}
 function reviewGift(o,g){
  const pages=g.files.spreads||[]
- const viewer=element('div','')
- viewer.className='proofBook'
- let index=0
- const img=element('img','',viewer)
- const line=element('img','',viewer)
- line.hidden=true
- const controls=element('div','')
- controls.className='proofControls'
- const prev=action(controls,'←',()=>draw(index-1))
- const label=element('span','',controls)
- const next=action(controls,'→',()=>draw(index+1))
- prev.setAttribute('aria-label','Previous spread');next.setAttribute('aria-label','Next spread')
- function draw(i){
-  index=(i+pages.length)%pages.length
-  img.alt='Story and coloring page '+(index+1)
-  const spread=pages[index],pair=Array.isArray(spread)
-  viewer.classList.toggle('twoPages',pair)
-  img.src='/api/'+file(o.id,pair?spread[0]:spread)
-  line.hidden=!pair
-  if(pair){
-   line.src='/api/'+file(o.id,spread[1])
-   line.alt='Coloring page '+(index+1)
-  }
-  label.textContent='Day '+(index+1)+' of '+pages.length
- }
- let start
- viewer.ontouchstart=e=>start=e.touches[0].clientX
- viewer.ontouchend=e=>{const dx=start-e.changedTouches[0].clientX;if(Math.abs(dx)>25)draw(index+Math.sign(dx))}
- if(pages.length)draw(0)
- else {viewer.remove();controls.remove();element('p','This older draft needs a fresh preview. Please request a change below.')}
+ if(pages.length)proofReader(o,pages)
+ else element('p','This older draft needs a fresh preview. Please contact us below.')
  element('h3','Your Elf goodbye video')
  const video=element('video','')
  video.playsInline=true;video.controls=true;video.preload='metadata';video.controlsList?.add('nodownload')
@@ -230,10 +277,7 @@ function reviewGift(o,g){
  if(pages.length)action(panel,"I’m happy with everything",async()=>{
   await call('confirm'+scope(g),{version:g.version});location.reload()
  }).className='cta'
- action(panel,'Request a change',async()=>{
-  const note=prompt('What would you like our team to change?')
-  if(note?.trim()){await call('change'+scope(g),{note});location.reload()}
- }).className='changeLink'
+ questionLink(panel,o)
 }
 
 async function statusPage(o,g){
@@ -343,10 +387,7 @@ function downloads(card,o,g){
     if(g.files.movie)download(card,o,g.files.movie,'Video','Elf.mp4')
     if(o.mode==='print')element('a','Self-print Tutorial PDF',card).href='Self-print-Tutorial.pdf'
     if(!admin&&['approved','shipped'].includes(g.state)){
-     action(card,'Request a change',async()=>{
-      const note=prompt('What would you like our team to remake?')
-      if(note?.trim()){await call('change'+scope(g),{note});location.reload()}
-     })
+     questionLink(card,o)
     }
 }
 function dashboard(items,more){
