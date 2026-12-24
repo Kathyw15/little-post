@@ -4,7 +4,6 @@
 #account h3{font:28px Georgia;margin-bottom:5px}
 #account button{max-width:340px;display:block;margin:10px auto}
 #progress{position:sticky;top:0;background:#e7efdf;color:#194836;padding:9px;border-radius:8px;font-size:14px;z-index:4}
-#sort{display:flex;gap:8px}
 #movie audio{width:100%}
 #studio #approve{background:#16493e}
 #account.occasion{padding:clamp(20px,6vw,58px) 16px;background:radial-gradient(ellipse at center,#fff4d9,transparent 70%);overflow:hidden}
@@ -24,9 +23,6 @@
 #progress{position:static;font-size:12px;text-align:right;color:#626c73;background:transparent;padding:0;margin:0 auto 8px;max-width:1000px}
 #book:has(#photoEditor:not([hidden])) .gallery{display:block;margin:14px auto 0}
 #book .gallery .selected{display:none}
-#book #sort{justify-content:center;gap:10px;margin:4px auto}
-#book #sort button{font-size:14px;padding:8px 11px;min-height:40px}
-#book #remove{position:static;transform:none;background:none;color:#ae3024;border:none;width:auto;height:auto}
 #photoEditor{max-width:620px;margin:18px auto}
 #photoEditor label{display:block;font-weight:700;margin:18px auto 5px}
 #photoEditor small,#account.occasion small{display:block;margin:12px auto;color:#596471;line-height:1.5}
@@ -45,7 +41,6 @@
 #account video{display:block;max-width:100%;width:490px;max-height:50vh;border-radius:15px;background:#142d34;margin:16px auto}
 #account.occasion .cta{margin:24px auto 6px}
 
-#hearGreeting{background:#fffaf2;color:#ac2923;border:1px solid currentColor;border-radius:24px;padding:10px 18px;margin:12px auto;font-weight:700}#greetingAudio{width:min(100%,340px);margin:10px auto}#greetingAudio:not([hidden]),#hearGreeting:not([hidden]){display:block}
 .hero .intro ul.keepsakes{display:inline-grid;grid-template-columns:1fr;gap:.48em;font:600 clamp(13px,3.5cqw,16px)/1.36 Nunito,sans-serif;margin:0 auto 1.3em;align-items:start}
 .hero .intro ul.keepsakes li{display:flex;align-items:baseline;text-align:left;gap:.4em}
 .hero .intro ul.keepsakes span{width:1.45em;flex:none;text-align:center}
@@ -59,8 +54,6 @@
 #book #list button.moving{pointer-events:none;z-index:10;opacity:.83;box-shadow:0 12px 24px #142f2855}
 #book #list button.drop{outline:4px dashed #c38018}
 #book #count{display:block;text-align:center;margin-block:10px}
-#book #sort{display:grid;grid-template-columns:1fr 1fr auto}
-#book #sort button{margin:0;min-width:0;padding:5px;font-size:clamp(12px,3vw,14px)}
 #book #dayTitle{text-align:center;border-top:1px dashed #cbbda8;padding:24px 0 14px}
 #voices{border-radius:20px;background:#edf3eb;padding:22px 14px;margin:24px auto;text-align:center}
 #voices .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -70,7 +63,7 @@
 #voices #newPair,#voices summary{display:inline-block;color:#9e271b;background:none;padding:6px;margin:0;border:0;cursor:pointer;font:700 13px Nunito,sans-serif;text-decoration:underline}
 #voices details:not([open]){display:inline}
 #voices small{font-size:13px;margin:7px auto}
-#notice.working:before,#account .festive,#account .ribbon{content:'';display:block;width:64px;height:64px;margin:16px auto;background:url(holiday.webp) 0 0/200% 200% no-repeat;animation:breathe 1.5s ease-in-out infinite,icons 6s steps(1) infinite}
+#account .festive,#account .ribbon{content:'';display:block;width:64px;height:64px;margin:16px auto;background:url(holiday.webp) 0 0/200% 200% no-repeat;animation:breathe 1.5s ease-in-out infinite,icons 6s steps(1) infinite}
 @keyframes breathe{0%,100%{opacity:.12;transform:scale(.8)}50%{opacity:1;transform:scale(1.05)}}
 @keyframes icons{0%{background-position:100% 0}25%{background-position:0 100%}50%{background-position:100% 100%}75%{background-position:0 0}}
 #account progress{display:block;appearance:none;width:min(88%,420px);height:14px;border:none;border-radius:20px;background:#e7e0cb;overflow:hidden;margin:24px auto 12px}
@@ -84,4 +77,24 @@
 #account .twoPages img{width:50%}
 #account .proofBook img[hidden]{display:none}
 #account.opened .proofBook{animation:unwrap .7s ease-out}
-@media(prefers-reduced-motion:reduce){#account .festive,#notice.working:before,#account .ribbon,#account.opened .proofBook{animation:none}}
+@media(prefers-reduced-motion:reduce){#account .festive,#account .ribbon,#account.opened .proofBook{animation:none}}
+#book .gallery #list{align-items:start}
+#book #list .dayTile{position:relative;min-width:0}
+#book #list .dayPhoto,#book #list .addDay{width:100%;margin:0;max-width:none}
+#book #list button.deleteDay{position:absolute;inset:2px 2px auto auto;width:clamp(24px,5vw,30px);height:auto;min-height:0;aspect-ratio:1;align-items:center;justify-content:center;border:1px solid #fff9;border-radius:50%;background:#142b31d9;color:white;font:20px/1 Arial;cursor:pointer;box-shadow:0 1px 5px #0002}
+#book #list button.addDay{border:2px dashed #72978c;background:#fffcf5;color:#195a46;align-items:center;justify-content:center;font:32px Georgia;cursor:pointer;box-shadow:none}
+#list .dayTile.drop .dayPhoto{outline:3px dashed #c38018}
+#list .dayTile:has(.moving) .deleteDay{visibility:hidden}
+#book #list button.dayPhoto.moving{z-index:12}
+#book #list button.dayPhoto span{font-size:clamp(10px,2.4vw,13px)}
+#photoBook .drawing .watermark{position:absolute;bottom:7%;left:7%;right:7%;background:#142d31bb;color:#fff;padding:1.4cqw .7cqw;text-align:center;text-wrap:balance;font:700 clamp(10px,2.55cqw,14px)/1.28 Nunito,sans-serif;pointer-events:none;border-radius:5px}
+#book #editStory{display:block;margin:20px auto 12px;padding:7px 16px;width:auto;min-height:0;border:1px solid #b63226;color:#a62e24;border-radius:30px;background:transparent;font:700 14px Nunito,sans-serif}
+#voices #voiceStatus:empty,#notice.working{display:none}
+#creating{border:none;background:none;color:#16493e;text-align:center;padding:24px;box-shadow:none;font:700 clamp(18px,4vw,23px) Nunito,sans-serif}
+#creating::backdrop{background:#fffaf0cf;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#creating .festive{width:clamp(130px,38vw,215px);aspect-ratio:1;margin:0 auto 20px;background:url(holiday.webp) 0 0/200% 200% no-repeat;animation:breathe 1.5s ease-in-out infinite,icons 6s steps(1) infinite}
+body:has(#creating[open]){overflow:hidden}
+@media(prefers-reduced-motion:reduce){#creating .festive{animation:none}}
+#book .gallery #list{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:620px){#book .gallery #list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#greetingAudio{max-width:100%}

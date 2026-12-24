@@ -6,7 +6,7 @@ let portrait=null
 let busy=false, ordered=false, requested='files'
 function orderFirst(kind){
  requested=kind
- $('guide').textContent='After payment, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 5–10 adventure photos'})[kind]+'.'
+ $('guide').textContent='After payment, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 3–10 adventure photos'})[kind]+'.'
  $('shipping').scrollIntoView({block:'start'})
 }
 function lock(on){
@@ -28,31 +28,42 @@ $('elf').onchange=async e=>{
 
 function selectPhoto(i){
  if(ordered)showPhoto(i)
- Array.from($('list').children).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
+ Array.from($('list').querySelectorAll('.dayPhoto')).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
 }
 function render(){
- $('sort').hidden=photos.length<1
  $('demo').hidden=ordered
- $('make').hidden=photos.length<5
+ $('make').hidden=photos.length<3
  document.querySelector('.gallery').hidden=!photos.length
  $('list').replaceChildren(...photos.map((p,i)=>{
   const el=document.createElement('button')
   el.style.backgroundImage='url('+p.toDataURL('image/jpeg',.65)+')'
   el.setAttribute('aria-label','Photo '+(i+1))
+  el.className='dayPhoto'
   dayHandle(el,i)
   el.onclick=()=>selectPhoto(i)
-  return el
+  const tile=document.createElement('div'),remove=document.createElement('button')
+  tile.className='dayTile';remove.className='deleteDay'
+  remove.textContent='×';remove.setAttribute('aria-label','Remove Day '+(i+1))
+  remove.onclick=()=>{
+   if(busy)return
+   const selected=currentPhoto
+   photos.splice(i,1);render()
+   if(photos.length)selectPhoto(photos.includes(selected)?photos.indexOf(selected):Math.min(i,photos.length-1))
+   else {currentPhoto=null;$('photoBook').replaceChildren()}
+   updateMake();queueSave()
+  }
+  tile.append(el,remove)
+  return tile
  }))
+ if(photos.length&&photos.length<10){
+  const add=document.createElement('button')
+  add.className='addDay';add.textContent='＋';add.setAttribute('aria-label','Add photos')
+  add.onclick=()=>$('files').click()
+  $('list').append(add)
+ }
  $('photoEditor').hidden=!photos.length
  if(photos.length)selectPhoto(0)
- $('count').textContent=photos.length?photos.length+' of 10 photos added':''
- $('pick').hidden=photos.length===10
- $('pick').textContent=photos.length?'＋ Add photos':'＋ Upload my photos'
-}
-$('remove').onclick=()=>{
- const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
- if(i>=0)photos.splice(i,1)
- render();updateMake();queueSave()
+ $('pick').hidden=photos.length>0
 }
 $('pick').onclick=()=>ordered?$('files').click():orderFirst('files')
 $('files').onchange=async e=>{
@@ -149,7 +160,6 @@ function moveDay(from,to){
  if(busy||from<0||to<0||to>=photos.length)return
  const [p]=photos.splice(from,1)
  photos.splice(to,0,p);render();selectPhoto(to);queueSave()
- $('count').textContent='Moved Day '+(from+1)+' to Day '+(to+1)
 }
 function dayHandle(el,i){
  const grip=document.createElement('span')
@@ -159,7 +169,7 @@ function dayHandle(el,i){
   if(e.altKey&&['ArrowRight','ArrowLeft'].includes(e.key)){
    e.preventDefault()
    const j=i+(e.key==='ArrowRight'?1:-1)
-   moveDay(i,j);$('list').children[j]?.focus()
+   moveDay(i,j);$('list').children[j]?.querySelector('.dayPhoto')?.focus()
   }
  }
  el.onpointerdown=e=>{
@@ -173,7 +183,7 @@ function dayHandle(el,i){
    if(!drag&&Math.hypot(x,y)<6)return
    drag=true;el.classList.add('moving')
    el.style.transform='translate('+x+'px,'+y+'px)'
-   const hit=document.elementFromPoint(p.clientX,p.clientY)?.closest('#list button')
+   const hit=document.elementFromPoint(p.clientX,p.clientY)?.closest('.dayTile')
    if(hit){
     list.children[target].classList.remove('drop')
     target=Array.from(list.children).indexOf(hit);hit.classList.add('drop')

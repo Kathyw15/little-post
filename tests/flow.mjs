@@ -74,7 +74,7 @@ async function upload(type,body){
  assert.equal(r.status,200);return (await r.json()).id
 }
 const photo=await upload('image/jpeg',new Uint8Array([255,216,255,217]))
-const ready={...draft,pronounce:"JOH",photos:Array.from({length:5},()=>({id:photo,text:'A little adventure'}))}
+const ready={...draft,selectedVoice:true,pronounce:"JOH",photos:Array.from({length:3},()=>({id:photo,text:'A little adventure'}))}
 const saved=await api('save'+q,{version:1,draft:ready})
 await api('greeting'+q,{version:0},409)
 const listen=async()=>await (await fetch(base+'/api/greeting'+q,{method:'POST',headers:{Origin:base,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({version:saved.version})})).text()
@@ -92,7 +92,7 @@ await api('save'+q,{version:saved.version+1,draft},409)
 const target=items[0].gifts[1].id
 const signed={version:saved.version+2}
 const proof=(await api("orders")).items.find(x=>x.id===order).gifts[0]
-assert.equal(proof.files.spreads.length,5)
+assert.equal(proof.files.spreads.length,3)
 assert.equal(new Set(proof.files.spreads.map(pair=>pair[1])).size,1)
 const clip=await fetch(base+"/api/file?order="+order+"&id="+proof.files.movie,{headers:{Cookie:cookie,Range:"bytes=0-1"}})
 assert.equal(clip.status,206)

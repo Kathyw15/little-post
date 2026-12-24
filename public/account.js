@@ -5,7 +5,7 @@ const suffix=offset?'&offset='+offset:''
 const hardcopy=admin&&query.get('mode')==='deliver'
 const hub=admin?'/?admin'+(hardcopy?'&mode=deliver':''):'/?orders'
 const records=new WeakMap(),captions=new WeakMap()
-let voice=0,voiceEnabled=false,active,order,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
+let selectedVoice=false,voice=0,voiceEnabled=false,active,order,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
 const panel=$('account')
 function element(tag,text,parent=panel){
  const el=document.createElement(tag)
@@ -33,7 +33,7 @@ async function call(path,b,raw=false){
 const scope=(g=active)=>'?order='+g.oid+'&gift='+g.id
 const file=(oid,id)=>'file?order='+oid+'&id='+id
 function initial(){
- return {name:$('kid').value.trim(),theme,face:Math.max(0,heads.indexOf(portrait)),award:$('honor').selectedIndex,custom:$('ownHonor').value,detail,pronounce,voice,photos:[],portrait:''}
+ return {name:$('kid').value.trim(),theme,face:Math.max(0,heads.indexOf(portrait)),award:$('honor').selectedIndex,custom:$('ownHonor').value,detail,pronounce,voice,selectedVoice,photos:[],portrait:''}
 }
 $('order').onsubmit=async e=>{
  e.preventDefault()
@@ -98,7 +98,7 @@ async function prefill(o,g){
  await artReady
  if(!heads.length)throw Error('Cover artwork unavailable. Reload to try again.')
  document.querySelector('[name=mode][value='+o.mode+']').checked=true
- $('kid').value=d.name;theme=d.theme;detail=d.detail;pronounce=d.pronounce;voice=d.voice||0
+ $('kid').value=d.name;theme=d.theme;detail=d.detail;pronounce=d.pronounce;voice=d.voice||0;selectedVoice=!!d.selectedVoice
  $('honor').selectedIndex=d.award;$('ownHonor').value=d.custom
  $('ownHonor').hidden=$('honor').value!=='custom'
  useFace(d.portrait?await restore(d.portrait):heads[d.face],!!d.portrait)
@@ -112,9 +112,16 @@ function syncStory(){
  $('caption').placeholder=waiting?'Writing your story…':'Add your own story'
  $('photoText').classList.toggle('long',text.length>90)
  $('photoText').textContent=text||(waiting?'Writing your story…':'Add your story below')
- $('aiStatus').textContent=waiting?'Your elf is writing…':text?'Edit any words you like.':'No text yet. Write a sentence for this photo.'
+
+}
+function editStory(open){
+ $('caption').hidden=!open
+ $('editStory').textContent=open?'Done':'Edit the story'
+ $('editStory').setAttribute('aria-expanded',String(open))
+ if(open)$('caption').focus()
 }
 function showPhoto(i){
+ editStory(false)
  $('dayTitle').textContent='Day '+(i+1)+' · Your story'
  currentPhoto=photos[i]
  const left=document.createElement('div'),right=document.createElement('div')
@@ -123,9 +130,9 @@ function showPhoto(i){
  setChapter(left,heading,i)
  element('span','',left).id='photoText'
  right.append(currentPhoto)
+ element('span','Page order only · Prints as a coloring page',right).className='watermark'
  $('photoBook').replaceChildren(left,right)
- $('earlier').disabled=i===0
- $('later').disabled=i===photos.length-1
+
  syncStory()
 }
 async function draftStories(added){
@@ -159,7 +166,7 @@ async function draftStories(added){
 }
 function updateMake(){
  const waiting=photos.filter(p=>pendingStories.has(p)&&!typed.has(p)).length
- $('make').disabled=busy||waiting>0
+ $('make').disabled=busy||waiting>0||!selectedVoice
  $('make').textContent=waiting?'Writing stories… '+(photos.length-waiting)+' / '+photos.length:'Create my previews →'
 }
 function orderLink(){
@@ -441,32 +448,29 @@ async function edit(o,g){
  orderLink()
 
  if(admin&&g.request)element('p','Requested changes · '+g.request)
- $('remove').textContent='Remove';$('sort').append($('remove'))
- $('explain').textContent='Choose 5–10 photos. Each one becomes a day in your book.'
+ $('editStory').onclick=()=>editStory($('caption').hidden)
+ $('explain').textContent='Choose 3–10 photos. Each one becomes a day in your book.'
  voicePicker()
  $('caption').oninput=()=>{
   typed.add(currentPhoto);captions.set(currentPhoto,$('caption').value)
   $('photoText').classList.toggle('long',$('caption').value.length>90)
   $('photoText').textContent=$('caption').value
-  $('aiStatus').textContent='';updateMake()
+  updateMake()
  }
  $('kid').addEventListener('input',()=>{if(currentPhoto&&photos.includes(currentPhoto))setChapter($('photoBook').firstChild,$('photoBook').querySelector('strong'),photos.indexOf(currentPhoto))})
  draftStories(photos)
- for(const [id,delta] of [['earlier',-1],['later',1]])$(id).onclick=()=>{
-  const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
-  const j=i+delta;if(!photos[j])return
-  moveDay(i,j)
- }
  $('builder').addEventListener('input',e=>{if(e.target.type!=='file')queueSave()})
  $('builder').addEventListener('click',e=>{if(e.target.closest('#avatars button:not(#choose),#styles button'))queueSave()})
  $('make').onclick=async()=>{
-  if(busy||photos.length<5)return
+  if(busy||photos.length<3||!selectedVoice)return
   if(!initial().name)return $('kid').focus()
   if($('honor').value==='custom'&&!$('ownHonor').value.trim())return $('ownHonor').focus()
   const empty=photos.findIndex(p=>!captions.get(p)?.trim())
-  if(empty>=0){selectPhoto(empty);$('caption').focus();return}
+  if(empty>=0){selectPhoto(empty);editStory(true);return}
   lock(true)
   $('greetingAudio').pause()
+  $('creating').oncancel=e=>e.preventDefault()
+  $('creating').showModal()
   $('notice').className='working'
   $('notice').textContent='Preparing your previews…'
   try{
@@ -486,7 +490,7 @@ async function edit(o,g){
    const {prepareGift}=await import('./render.mjs?v=41')
    await prepareGift()
    location.replace(admin?hub+suffix:'/?status='+active.id+suffix)
-  }catch(error){$('notice').className='';$('notice').textContent=error.message;lock(false);updateMake()}
+  }catch(error){$('creating').close();$('notice').className='';$('notice').textContent=error.message;lock(false);updateMake()}
  }
  const intent=sessionStorage.intent;delete sessionStorage.intent
  if(!d.name)$('kid').focus()
@@ -506,7 +510,7 @@ async function boot(){
  if(admin&&!sessionStorage.staff)return login()
  element('p',query.has('paid')?'Confirming your payment…':'Opening your gifts…')
  const {items,more,voiceEnabled:enabled}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver':''))
- voiceEnabled=enabled;$('voices').hidden=!enabled
+ voiceEnabled=enabled
  if(query.has('paid')){
   const paid=items.find(o=>o.id===query.get('paid'))
   if(!paid){
@@ -543,7 +547,7 @@ function voicePicker(){
  const refresh=$('newPair'),input=$('pronunciation')
  input.value=pronounce
  let clips=[],epoch=0,timer
- const mark=()=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===voice%2)))
+ const mark=()=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(selectedVoice&&i===voice%2)))
  function reset(){
   epoch++;audio.pause();audio.removeAttribute('src')
   clips.forEach(url=>URL.revokeObjectURL(url));clips=[]
@@ -551,7 +555,8 @@ function voicePicker(){
  }
  async function load(){
   clearTimeout(timer)
-  if(!photos.length||!initial().name||busy||!voiceEnabled)return
+  if(!photos.length||!initial().name)return
+  if(busy){timer=setTimeout(load,600);return}
   reset()
   const run=epoch,base=voice-voice%2
   refresh.disabled=true;mark()
@@ -565,29 +570,30 @@ function voicePicker(){
    }))
    if(run!==epoch)return
    const failed=results.find(x=>x.status==='rejected')
-   if(!clips[voice%2]&&clips[1-voice%2]){voice=base+1-voice%2;mark();queueSave()}
-   status.textContent=failed?failed.reason.message:'Tap to listen and select. Your choice is marked ✓.'
+   if(!clips[voice%2]){selectedVoice=false;mark();updateMake()}
+   status.textContent=failed?failed.reason.message:''
   }catch(err){if(run===epoch)status.textContent=err.message}
   finally{if(run===epoch){refresh.disabled=busy;refresh.textContent=clips.length?'↻ New pair':'↻ Try again'}}
  }
  buttons.forEach((b,i)=>b.onclick=()=>{
   if(!clips[i]||busy)return
-  voice=voice-voice%2+i;mark();queueSave()
+  voice=voice-voice%2+i;selectedVoice=true;mark();updateMake();queueSave()
   audio.src=clips[i];audio.play().catch(()=>{audio.hidden=false})
  })
  refresh.onclick=()=>{
   if(clips.length){
    if(voice>=10){status.textContent='You’ve reached the last pair for this name.';return}
-   voice=voice-voice%2+2;queueSave()
+   voice=voice-voice%2+2;selectedVoice=false;updateMake();queueSave()
   }
   load()
  }
  function defer(){
-  reset();clearTimeout(timer)
+  reset();mark();updateMake();clearTimeout(timer)
   timer=setTimeout(load,950)
  }
- $('kid').addEventListener('input',()=>{voice=0;defer()})
- input.oninput=()=>{pronounce=input.value;voice=0;defer()}
+ $('kid').addEventListener('input',()=>{voice=0;selectedVoice=false;defer()})
+ input.oninput=()=>{pronounce=input.value;voice=0;selectedVoice=false;defer()}
  window.onFirstPhoto=defer
+ mark();updateMake()
  if(photos.length)defer()
 }

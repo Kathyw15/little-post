@@ -14,7 +14,7 @@ function clean(s,n){check(typeof s==='string'&&s.length<=n);return s.trim()}
 function data(d){
  check(d && Array.isArray(d.photos)&&d.photos.length<=10&&[0,1,2].includes(d.theme)&&[0,1,2,3].includes(d.award)&&[0,1,2,3].includes(d.face))
  const photos=d.photos.map(p=>({id:clean(p.id,36),text:clean(p.text,140)}))
- return {voice:Number.isInteger(d.voice)&&d.voice>=0&&d.voice<12?d.voice:0,name:clean(d.name,22),pronounce:clean(d.pronounce,36),face:d.face,theme:d.theme,award:d.award,custom:clean(d.custom,42),portrait:clean(d.portrait,36),detail:Math.max(20,Math.min(75,Number(d.detail)||56)),photos}
+ return {selectedVoice:d.selectedVoice===true,voice:Number.isInteger(d.voice)&&d.voice>=0&&d.voice<12?d.voice:0,name:clean(d.name,22),pronounce:clean(d.pronounce,36),face:d.face,theme:d.theme,award:d.award,custom:clean(d.custom,42),portrait:clean(d.portrait,36),detail:Math.max(20,Math.min(75,Number(d.detail)||56)),photos}
 }
 async function json(req){
  const raw=await req.text()
@@ -375,7 +375,8 @@ async function route(req,e,ctx){
  }
  const d=JSON.parse(g.draft)
  if(path==='submit'){
-  check(b.version===g.version&&d.name&&d.photos.length>=5&&d.photos.every(p=>p.text)&&b.cover&&b.award)
+  check(d.selectedVoice,400,"Choose a greeting first.")
+  check(b.version===g.version&&d.name&&d.photos.length>=3&&d.photos.every(p=>p.text)&&b.cover&&b.award)
   await requireFiles(e,o.id,[b.award],'pdf')
   check(Array.isArray(b.stories)&&b.stories.length===d.photos.length)
   await requireFiles(e,o.id,[b.cover,...b.stories],'photo')
