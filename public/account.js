@@ -535,9 +535,9 @@ function dashboard(items,more,counts){
   if(admin){
    element('p',o.email,group)
    element('small','Order '+o.id,group)
-   if(o.address){
+   if(o.address?.address){
     const address=o.address.address
-    element('p',[o.address.name,address.line1,address.line2,address.city,address.state,address.postal_code,address.country,o.shipping.service].filter(Boolean).join(' · '),group)
+    element('p',[o.address.name,o.address.phone,address.line1,address.line2,address.city,address.state,address.postal_code,address.country,o.shipping.service].filter(Boolean).join(' · '),group)
    }
    if(o.mode==='deliver'&&o.status==='paid'&&o.gifts.length===o.qty&&o.gifts.every(g=>g.state==='approved')){
     const price=element('p','',group)
@@ -550,9 +550,15 @@ function dashboard(items,more,counts){
     })
    }
    if(o.payment)element('a','View payment or refund in Stripe',group).href='https://dashboard.stripe.com/'+(o.test?'test/':'')+'payments/'+encodeURIComponent(o.payment)
+   let phone
+   if(o.status==='address_review'&&!o.address?.phone){
+    phone=element('input','',element('label','Recipient phone with country code',group))
+    phone.type='tel'
+    phone.autocomplete='off'
+   }
    if(o.status==='address_review')action(group,'Confirm shipping address reviewed',async()=>{
     if(confirm('Address and shipping price confirmed with customer?')){
-     await call('address?order='+o.id,{});location.reload()
+     await call('address?order='+o.id,{phone:phone?.value.trim()});location.reload()
     }
    })
   }

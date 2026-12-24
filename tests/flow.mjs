@@ -45,12 +45,26 @@ await api('checkout',{mode:'deliver',qty:1,draft,shipping:{country:'US',postcode
 const delivery=await api('checkout',{mode:'deliver',qty:2,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:0}})
 const did=new URL(delivery.url).searchParams.get('paid')
 const original=ev.data.object
-ev.data.object={...original,metadata:{order:did},id:'cs_'+did,amount_total:5998,payment_intent:'pi_'+did,customer_details:{email:did+'@example.invalid'},collected_information:{shipping_details:{address:{country:'US',postal_code:'10001'}}}}
+ev.data.object={...original,metadata:{order:did},id:'cs_'+did,amount_total:5998,payment_intent:'pi_'+did,customer_details:{phone:'+12125550123',email:did+'@example.invalid'},collected_information:{shipping_details:{name:'Test Recipient',address:{line1:'1 Test St',line2:'Unit 2',city:'New York',state:'NY',country:'US',postal_code:'10001'}}}}
 await pay()
+const missing=await api('checkout',{mode:'deliver',qty:2,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:0}})
+const mid=new URL(missing.url).searchParams.get('paid')
+ev.data.object={...ev.data.object,id:'cs_'+mid,metadata:{order:mid},customer_details:{email:mid+'@example.invalid'}}
+await pay()
+const staffHeaders={Authorization:'Bearer local-only'}
+assert.ok((await api('orders?mode=deliver&queue=address',null,200,staffHeaders)).items.some(o=>o.id===mid))
+await api('address?order='+mid,{},409,staffHeaders)
+await api('address?order='+mid,{phone:'+12125550124'},200,staffHeaders)
 ev.data.object=original
 const queue=await api('orders?mode=deliver',null,200,{Authorization:'Bearer local-only'})
 assert.ok(queue.items.some(o=>o.id===did&&o.gifts.length===2))
 assert.ok(queue.items.every(o=>o.mode==='deliver'))
+const savedDelivery=queue.items.find(o=>o.id===did)
+assert.equal(savedDelivery.status,'paid')
+assert.equal(savedDelivery.address.phone,'+12125550123')
+assert.equal(savedDelivery.address.name,'Test Recipient')
+assert.equal(savedDelivery.address.address.line2,'Unit 2')
+assert.equal(queue.items.find(o=>o.id===mid).address.phone,'+12125550124')
 assert.ok(queue.counts.total>0)
 assert.ok(!(await api("orders?mode=deliver&queue=ready",null,200,{Authorization:"Bearer local-only"})).items.some(o=>o.id===did))
 await api("quote?order="+did,{},409,{Authorization:"Bearer local-only"})

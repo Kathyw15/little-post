@@ -7,6 +7,12 @@ import Stripe from 'stripe'
 import shipping from './api/shipping.js'
 import {reply,caption} from './inbox.mjs'
 
+function completeRecipient(ship,quote){
+ const a=ship?.address
+ const fields=[ship?.name,a?.line1,a?.city,a?.country,a?.postal_code]
+ if(quote?.state||['US','CA','AU'].includes(a?.country))fields.push(a?.state)
+ return fields.every(x=>typeof x==='string'&&x.trim())&&/^\d{7,15}$/.test((ship?.phone||'').replace(/[ ()+.\-]/g,''))
+}
 const day=86400000, uid=()=>crypto.randomUUID()
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('')
 const sql=(e,q,...args)=>e.DB.prepare(q).bind(...args)
@@ -70,7 +76,9 @@ async function checkout(e,b,origin){
   check(selected,409,'Refresh shipping options first.')
   cost=qty===2?0:Math.round(Number(selected.cost_excl_tax)*100)
   check(cost===Math.round(Number(b.shipping.cost)*100),409,'Shipping changed. Please refresh your quote.')
-  address={country,state,postcode,service:selected.carrier_service_name||selected.level,cost}
+  address={country,state,postcode,level:selected.level,service:selected.carrier_service_name||selected.level,cost}
+  params.phone_number_collection={enabled:true}
+  params.custom_text={shipping_address:{message:"Use the recipient’s full name, delivery address including apartment or unit, and phone number for the carrier. Use your own email for order updates."}}
   params.shipping_address_collection={allowed_countries:[country]}
   params.shipping_options=[{shipping_rate_data:{type:'fixed_amount',fixed_amount:{amount:cost,currency:'usd'},display_name:qty===2?'Free standard shipping':service}}]
  }
@@ -124,10 +132,12 @@ async function webhook(req,e){
  // Stripe signs both amounts. Pending orders include shipping and store the pre-discount total.
  check(Number.isSafeInteger(discount)&&discount>=0&&Number.isSafeInteger(s.amount_total)&&s.amount_total>=0)
  check(o&&(o.status==='pending'?s.amount_total+discount:s.amount_total)===o.amount&&s.currency==='usd'&&s.mode==='payment'&&s.customer_details.email)
- const email=s.customer_details.email.toLowerCase(),ship=s.collected_information?.shipping_details||s.shipping_details
+ const email=s.customer_details.email.toLowerCase(),details=s.collected_information?.shipping_details||s.shipping_details
+ const ship=o.mode==='deliver'?{name:details?.name,address:details?.address,phone:details?.phone||s.customer_details.phone||''}:null
  const quote=JSON.parse(o.shipping)
  const norm=z=>(z||'').replace(/[\s-]/g,'').toUpperCase()
- const mismatch=quote&&(ship?.address?.country!==quote.country||norm(ship.address.postal_code)!==norm(quote.postcode))
+ const mismatch=o.mode==='deliver'&&(!quote||!completeRecipient(ship,quote)||ship.address.country!==quote.country||
+  norm(ship.address.postal_code)!==norm(quote.postcode)||(quote.state&&norm(ship.address.state)!==norm(quote.state)))
  await sql(e,"UPDATE orders SET status=?,email=?,payment=?,amount=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent??null,s.amount_total,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
  const claim=await sql(e,"UPDATE orders SET notified=1 WHERE id=? AND notified=0 AND status IN ('paid','address_review') RETURNING id",o.id).first()
  if(claim){
@@ -337,10 +347,11 @@ async function route(req,e,ctx){
  const offset=Number(url.searchParams.get('offset')||0)
  check(Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000)
  const hardcopy=staff&&url.searchParams.get('mode')==='deliver'
- const ready="status='paid' AND (SELECT COUNT(*) FROM gifts WHERE oid=orders.id AND state='approved')=orders.qty"
+ const issue="(status='address_review' OR coalesce(json_extract(customer,'$.phone'),'')='')"
+ const ready="NOT "+issue+" AND status='paid' AND (SELECT COUNT(*) FROM gifts WHERE oid=orders.id AND state='approved')=orders.qty"
  const filter=url.searchParams.get('queue')
- const condition=filter==='ready'?ready:filter==='address'?"status='address_review'":"1"
- const counts=hardcopy?await sql(e,`SELECT COUNT(*) AS total, COUNT(CASE WHEN ${ready} THEN 1 END) AS ready, COUNT(CASE WHEN status='address_review' THEN 1 END) AS address FROM orders WHERE mode='deliver' AND expires>? AND status IN ('paid','address_review')`,now).first():undefined
+ const condition=filter==='ready'?ready:filter==='address'?issue:"1"
+ const counts=hardcopy?await sql(e,`SELECT COUNT(*) AS total, COUNT(CASE WHEN ${ready} THEN 1 END) AS ready, COUNT(CASE WHEN ${issue} THEN 1 END) AS address FROM orders WHERE mode='deliver' AND expires>? AND status IN ('paid','address_review')`,now).first():undefined
  const scope=staff?(hardcopy?"mode='deliver' AND "+condition:"1"):a.oid?'id=?':'email=?'
  const orders=await rows(e,`SELECT * FROM orders WHERE ${scope} AND expires>? AND status IN ('paid','address_review') ORDER BY created DESC,id LIMIT 41 OFFSET ?`,...(staff?[]:[a.oid||a.email]),now,offset)
   const more=orders.length>40
@@ -350,7 +361,7 @@ async function route(req,e,ctx){
   const all=orders.length?await rows(e,'SELECT * FROM gifts WHERE oid IN ('+orders.map(()=>'?').join(',')+') ORDER BY slot',...orders.map(o=>o.id)):[]
   for(const o of orders){
    const gifts=all.filter(g=>g.oid===o.id)
-   items.push({id:o.id,mode:o.mode,status:o.status,expires:o.expires,amount:o.amount,
+   items.push({id:o.id,mode:o.mode,status:o.mode==='deliver'&&!JSON.parse(o.customer)?.phone?'address_review':o.status,expires:o.expires,amount:o.amount,
     ...(staff?{qty:o.qty,payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
     gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),...productionStatus(g),legacy:!JSON.parse(g.files)?.stories&&['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
   }
@@ -358,9 +369,10 @@ async function route(req,e,ctx){
  }
  const o=await sql(e,"SELECT * FROM orders WHERE id=? AND expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?)",url.searchParams.get('order')||'',now,staff?1:0,a.oid||null,a.email||null).first()
  check(o,403)
+ const recipient=JSON.parse(o.customer),delivery=JSON.parse(o.shipping)
  if(post&&path==='quote'){
   check(staff,403)
-  check(o.mode==='deliver'&&o.status==='paid',409)
+  check(o.mode==='deliver'&&o.status==='paid'&&completeRecipient(recipient,delivery),409)
   const approved=await sql(e,"SELECT COUNT(*) AS n FROM gifts WHERE oid=? AND state='approved'",o.id).first()
   check(approved.n===o.qty,409,'All books must be approved first.')
   try{
@@ -369,7 +381,11 @@ async function route(req,e,ctx){
   }catch{return reply({error:'Cost lookup unavailable. Retry later.'},503)}
  }
  if(post&&staff&&path==='address'){
-  const result=await sql(e,"UPDATE orders SET status='paid' WHERE id=? AND status='address_review'",o.id).run()
+  check(o.mode==='deliver'&&recipient&&(o.status==='address_review'||!recipient.phone),409)
+  const {phone}=await json(req)
+  if(typeof phone==='string'&&/^\+?[0-9 ()-]{7,25}$/.test(phone))recipient.phone=phone
+  check(completeRecipient(recipient,delivery),409,'A complete recipient name, address and valid phone are required.')
+  const result=await sql(e,"UPDATE orders SET status='paid',customer=? WHERE id=? AND status=? AND customer=?",JSON.stringify(recipient),o.id,o.status,o.customer).run()
   check(result.meta.changes,409)
   return reply({ok:true})
  }
@@ -445,7 +461,7 @@ async function route(req,e,ctx){
  if(staff&&path==='manage'){
   const {action,tracking}=await json(req)
   const ship=action==='ship'
-  check(ship?o.mode==='deliver'&&o.status==='paid'&&clean(tracking,100):action==='remake')
+  check(ship?o.mode==='deliver'&&o.status==='paid'&&completeRecipient(recipient,delivery)&&clean(tracking,100):action==='remake')
   const update=await sql(e,'UPDATE gifts SET state=?,tracking=?,version=version+1 WHERE id=? AND state=?',ship?'shipped':'remaking',ship?tracking:null,g.id,ship?'approved':'review').run()
   check(update.meta.changes,409)
   if(ship)ctx.waitUntil(mail(e,o.email,o.id,'shipped',g))
