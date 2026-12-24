@@ -4,7 +4,7 @@ from pathlib import Path
 from service import voice, SPEAKER
 BED=Path(__file__).with_name("forest-bed.m4a")
 
-LINES = [[0.12,0.85,"[cheerful] Hey,"],[2.5,4.4,"It's me, your elf!"],[4.8,10.3,"[smiling, conspiratorial] You know my favorite part of Christmas? Hearing you giggle when you found me."],[10.8,16.9,"[delighted] So I tucked our adventures inside this little book. Now you get to color them in!"],[17.5,24.7,"[tender] Tonight, I'm flying home to the North Pole. Whenever you miss me, just turn a page."],[25,28.5,"[soft, affectionate] Merry Christmas, my little friend!"]]
+LINES = [[0.1,0.8,"Hey!"],[2.5,5.68,"I had so much fun exploring your house!"],[5.95,9.35,"And guess what I noticed? You’re on the nice list!"],[9.8,12,"So I’m sending you a special gift."],[12.23,15.43,"It’s a coloring book full of our adventures!"],[15.8,20,"Whenever you miss me, just open it up, and there I’ll be."],[20.45,25.28,"Now I’m off to the North Pole for my next adventure."],[25.9,28.5,"See you next Christmas!"]]
 
 def build(speak=voice):
     folder=Path(os.getenv('TEMPLATES','templates'))
