@@ -199,8 +199,9 @@ function reviewGift(o,g){
  element('h3','Your Elf goodbye video')
  const video=element('video','')
  video.playsInline=true;video.controls=true;video.preload='metadata';video.controlsList?.add('nodownload')
- video.src=g.files.sample?'/sample.mp4':'/api/'+file(o.id,g.files.movie)
- if(g.files.sample)element('small','Sandbox sample only · Personalized video is not connected yet.')
+ video.src=g.files.sample?(g.draft.theme===0?'/forest.mp4':'/sample.mp4'):'/api/'+file(o.id,g.files.movie)
+ if(!g.files.sample)element('small','Narrated with an AI-generated voice.')
+ if(g.files.sample)element('small',g.draft.theme===0?'AI voice preview · A pause is reserved for your child’s name.':'Sandbox sample only · Personalized video is not connected yet.')
  element('p',o.mode==='print'?'Confirm to unlock your digital files.':'Confirm to send your book to our print team.')
  if(pages.length)action(panel,"I’m happy with everything",async()=>{
   await call('confirm'+scope(g),{version:g.version});location.reload()

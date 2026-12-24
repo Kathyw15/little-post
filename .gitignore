@@ -7,3 +7,4 @@ local-test.json
 local-commerce.json
 production-commerce.json
 __pycache__/
+media/templates/
