@@ -16,9 +16,15 @@ export class Inbox extends ContactInbox {
   if(!job)return super.alarm()
   let delay
   try{delay=await produce(this.env,job)}
-  catch{
+  catch(err){
+   console.error('Gift stage failed',err.status||err.name||'unknown',job.attempt)
    job.attempt++
-   if(job.attempt<=5)delay=30000*2**job.attempt
+   if(job.attempt<=2){
+    delay=job.attempt===1?10000:30000
+    await this.env.DB.prepare("UPDATE gifts SET files=json_set(files,'$.retrying',1,'$.updated',?) WHERE id=? AND version=? AND state='processing'").bind(Date.now(),job.id,job.version).run()
+   }else if(job.attempt<=5&&(await this.env.DB.prepare("SELECT 1 FROM gifts WHERE id=? AND state='proof'").bind(job.id).first())){
+    delay=30000*2**job.attempt
+   }
    else{
     await this.env.DB.prepare("UPDATE gifts SET state='delayed' WHERE id=? AND version=? AND state='processing'").bind(job.id,job.version).run()
     console.error('Gift rendering or ready email needs attention')

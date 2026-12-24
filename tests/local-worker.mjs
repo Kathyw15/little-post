@@ -2,7 +2,7 @@
 import worker from '../worker.mjs'
 export {Inbox} from '../worker.mjs'
 const send=globalThis.fetch
-let sent=[]
+let sent=[], failFirst=true
 globalThis.fetch=async(input,init)=>{
  const req=new Request(input,init),url=new URL(req.url)
  if(url.hostname==='api.stripe.com'){
@@ -12,6 +12,7 @@ globalThis.fetch=async(input,init)=>{
  if(url.hostname==='api.resend.com'){sent.push(await req.json());return Response.json({id:'test'})}
  if(url.hostname==='api.lulu.com')return Response.json([{carrier_service_name:'Standard',cost_excl_tax:'5.50',currency:'USD',min_delivery_date:'2026-12-22',max_delivery_date:'2026-12-25'}])
  if(url.hostname==='mock.invalid'){
+  if(url.pathname==='/page'&&failFirst){failFirst=false;return new Response(null,{status:502})}
   if(url.pathname==='/page')return new Response(new Uint8Array([255,216,...new Array(1100).fill(0)]),{headers:{'Content-Type':'image/jpeg'}})
   if(url.pathname==='/capabilities')return Response.json({illustration:true})
   const data=await req.json()

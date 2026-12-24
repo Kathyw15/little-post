@@ -143,6 +143,7 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
 }
 async function renderMedia(e,path,payload,mime){
  const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':path==='page'?'image/jpeg':'application/json'},body:path==='page'?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
+ if(!r.ok)console.error('Media endpoint failed',path,r.status)
  check(path!=='voice'||r.status!==422,422,'Try a shorter pronunciation for your greeting.')
  check(r.ok&&r.headers.get('content-type')?.includes(mime),503,path==='capabilities'?'The illustration service is updating. Your draft is saved. Please try again later.':'Media service unavailable. Please retry.')
  return new Uint8Array(await r.arrayBuffer())
@@ -171,6 +172,13 @@ async function giftVideo(e,oid,d){
   return bytes
  })
 }
+function productionStatus(g){
+ const f=JSON.parse(g.files)||{}
+ const active=g.state==='processing'
+ const stale=active&&Date.now()-(f.updated||0)>180000
+ return {completed:f.spreads?.length||0,bookReady:!!f.book,retrying:active&&!!f.retrying,
+  canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.resumes||0)<2}
+}
 export async function produce(e,job){
  const g=await sql(e,'SELECT * FROM gifts WHERE id=?',job.id).first()
  if(!g)return
@@ -178,7 +186,7 @@ export async function produce(e,job){
  if(!o)return
  if(g.state==='processing'&&g.version===job.version){
   const sample=e.SITE==='https://feature-guest-studio-little-post.kathytw.workers.dev'&&e.STRIPE_SECRET?.startsWith('sk_test_')&&(!e.MEDIA_URL||!e.MEDIA_TOKEN)
-  if(!sample&&(!e.MEDIA_URL||!e.MEDIA_TOKEN))return 3600000
+  if(!sample&&(!e.MEDIA_URL||!e.MEDIA_TOKEN))throw new Error('Media configuration missing')
   const draft=JSON.parse(g.draft),files=JSON.parse(g.files)
   if(files.stories&&!files.book){
    const read=async id=>(await e.MEDIA.get(o.id+'/'+id)).arrayBuffer()
@@ -195,6 +203,7 @@ export async function produce(e,job){
     const pdf=await letterBook([files.cover,...files.spreads.flat()],read)
     files.book=await store(e,o.id,'pdf',pdf,'application/pdf')
    }
+   files.updated=Date.now();files.retrying=false
    await sql(e,"UPDATE gifts SET files=? WHERE id=? AND version=? AND state='processing'",JSON.stringify(files),g.id,g.version).run()
    job.attempt=0
    return 1000
@@ -255,7 +264,7 @@ async function route(req,e,ctx){
    const gifts=all.filter(g=>g.oid===o.id)
    items.push({id:o.id,mode:o.mode,status:o.status,expires:o.expires,amount:o.amount,
     ...(staff?{payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
-    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),completed:JSON.parse(g.files)?.spreads?.length||0,legacy:!JSON.parse(g.files)?.stories&&['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
+    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),...productionStatus(g),legacy:!JSON.parse(g.files)?.stories&&['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
   }
   return reply({items,more,voiceEnabled:!!(e.MEDIA_URL&&e.MEDIA_TOKEN)})
  }
@@ -321,6 +330,16 @@ async function route(req,e,ctx){
   check(changed.meta.changes,409)
   return reply({ok:true})
  }
+ if(!staff&&path==='resume'){
+  const {version}=await json(req)
+  check(version===g.version&&productionStatus(g).canResume,409,'This gift has changed. Refresh the page.')
+  const updated=await sql(e,`UPDATE gifts SET state='processing',version=version+1,
+   files=json_set(files,'$.updated',?,'$.retrying',0,'$.resumes',coalesce(json_extract(files,'$.resumes'),0)+1)
+   WHERE id=? AND version=? AND state=? AND files=? RETURNING *`,Date.now(),g.id,g.version,g.state,g.files).first()
+  check(updated,409,'Making progress. Refresh to see the latest page.')
+  await schedule(e,updated)
+  return reply({ok:true})
+ }
  if(staff&&path==='retry'&&['processing','delayed'].includes(g.state)){
   check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Connect the video service first.')
   const updated=await sql(e,"UPDATE gifts SET state='processing',version=version+1 WHERE id=? AND version=? RETURNING *",g.id,g.version).first()
@@ -384,7 +403,7 @@ async function route(req,e,ctx){
   const ready=await renderMedia(e,'capabilities',{},'application/json')
   check(JSON.parse(new TextDecoder().decode(ready)).illustration,503)
   const job=await sql(e,"UPDATE gifts SET state='processing',files=?,version=version+1 WHERE id=? AND state=? AND version=? RETURNING *",
-    JSON.stringify({cover:b.cover,award:b.award,stories:b.stories,spreads:[]}),g.id,g.state,b.version).first()
+    JSON.stringify({cover:b.cover,award:b.award,stories:b.stories,spreads:[],updated:Date.now()}),g.id,g.state,b.version).first()
   check(job,409)
   await schedule(e,job)
   return reply({ok:true})

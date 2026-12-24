@@ -66,13 +66,16 @@
 #account .festive,#account .ribbon{content:'';display:block;width:64px;height:64px;margin:16px auto;background:url(holiday.webp) 0 0/200% 200% no-repeat;animation:breathe 1.5s ease-in-out infinite,icons 6s steps(1) infinite}
 @keyframes breathe{0%,100%{opacity:.12;transform:scale(.8)}50%{opacity:1;transform:scale(1.05)}}
 @keyframes icons{0%{background-position:100% 0}25%{background-position:0 100%}50%{background-position:100% 100%}75%{background-position:0 0}}
-#account progress{display:block;appearance:none;width:min(88%,420px);height:14px;border:none;border-radius:20px;background:#e7e0cb;overflow:hidden;margin:24px auto 12px}
-#account progress::-webkit-progress-bar{background:#e7e0cb}
-#account progress::-webkit-progress-value{background:repeating-linear-gradient(115deg,#ae2e22 0 10px,#fff9e2 10px 15px,#18513e 15px 25px,#fff9e2 25px 30px);transition:width .65s}
-#account progress::-moz-progress-bar{background:#18513e}
-#account progress~small{max-width:365px}
-#account.occasion.unwrapped:not(.opened){background:radial-gradient(ellipse at center,#226250,#0e392e);color:#fff9e8;border-radius:26px;padding:32px 16px 50px;border:5px double #dfbc72}
-#account.unwrapped:not(.opened) :is(h2,.script,.orderLink,p){color:#fff1c4}
+#account .giftMeter{width:min(88%,420px);height:14px;background:#e7e0cb;border-radius:20px;overflow:hidden;margin:24px auto 12px}
+.giftMeter>div{height:100%;width:0;background:repeating-linear-gradient(115deg,#ae2e22 0 10px,#fff9e2 10px 15px,#18513e 15px 25px,#fff9e2 25px 30px)}
+#account .giftMeter~small{max-width:365px}
+#creating,#creating:focus,#creating:focus-visible{outline:none!important;border:0;box-shadow:none}
+#greetingStep .step:before{background-position:0 100%}
+#greetingStep #voices{max-width:560px}
+#voices input{box-sizing:border-box;width:100%;background:white;padding:12px;border:1px solid #d6d4cc;border-radius:12px;font-size:16px}
+#voices label{display:block;margin:10px auto}
+#voices #voiceStatus:not(:empty){display:block;margin:12px auto}
+#account button[hidden],#builder section[hidden]{display:none!important}
 #account .ribbon{background-position:0 100%;width:150px;height:150px;animation:unwrap .85s ease-out}
 #account .twoPages img{width:50%}
 #account .proofBook img[hidden]{display:none}
@@ -98,3 +101,5 @@ body:has(#creating[open]){overflow:hidden}
 #book .gallery #list{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:620px){#book .gallery #list{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #greetingAudio{max-width:100%}
+#account.occasion.unwrapped:not(.opened){background:radial-gradient(ellipse at center,#226250,#0e392e);color:#fff9e8;border-radius:26px;padding:32px 16px 50px;border:5px double #dfbc72}
+#account.unwrapped:not(.opened) :is(h2,.script,.orderLink,p){color:#fff1c4}

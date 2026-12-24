@@ -273,23 +273,49 @@ async function statusPage(o,g){
  const draft=g.state==='draft'
  const review=['review','remaking'].includes(g.state)
  const who=g.draft.name||'your child'
- moment(ready?(o.mode==='print'?'Your gift is ready!':g.state==='shipped'?'Your book has shipped!':'Thank you for confirming!'):draft?'Let’s make it yours':review?'Your change is with our team':'Your gift is in the works',
- ready&&o.mode==='deliver'?(g.state==='shipped'?'Tracking · '+g.tracking:'Your printed book order is with our print team. We’ll email you when it ships.'):ready?'A little Christmas magic for '+who+'. Your downloads are below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'This is taking a little longer. We’ll email you when everything is ready.':'Your elf is putting the finishing touches on your gift.')
+ moment(ready?(o.mode==='print'?'Your gift is ready!':g.state==='shipped'?'Your book has shipped!':'Thank you for confirming!'):draft?'Let’s make it yours':review?'Your change is with our team':g.state==='delayed'?'Your gift is paused':'Your gift is in the works',
+ ready&&o.mode==='deliver'?(g.state==='shipped'?'Tracking · '+g.tracking:'Your printed book order is with our print team. We’ll email you when it ships.'):ready?'A little Christmas magic for '+who+'. Your downloads are below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'Your work is saved. Resume below or contact us if this keeps happening.':'We’re making your coloring book and elf video.')
  orderLink()
 
- if(g.state==='processing'){
+ if(['processing','delayed'].includes(g.state)){
   const total=g.draft.photos.length
-  const progress=element('progress','')
-  progress.max=total+2;progress.setAttribute('aria-label','Gift progress')
+  const bar=element('div','')
+  bar.className='giftMeter'
+  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Gift progress')
+  const fill=element('div','',bar)
   const stage=element('strong','')
-  function track(done){
-   progress.value=done+1
-   stage.textContent=done<total?'Illustrating your book · '+done+' of '+total+' pages ready':'Finishing your book and video…'
+  stage.setAttribute('role','status')
+  const info=element('small','')
+  const resume=action(panel,'Resume making my gift',async()=>{
+   await call('resume'+scope(g),{version:g.version})
+   location.reload()
+  })
+  const paused=g.state==='delayed'
+  if(!paused)element('div','').className='festive'
+  let target=10,started=performance.now(),intro=!paused&&!g.completed&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  function display(percent){
+   fill.style.width=percent+'%'
+   bar.setAttribute('aria-valuenow',Math.round(percent))
   }
-  track(g.completed||0)
-  element('small','It usually takes 3–5 minutes. If it takes longer, check back later. We’ll email you when it’s ready.')
-  element('div','').className='festive'
+  function enter(t){
+   const part=Math.min(1,Math.max(0,(t-started)/6500))
+   display(part*10)
+   if(part<1)requestAnimationFrame(enter)
+   else{intro=false;fill.style.transition='width .8s ease';requestAnimationFrame(()=>display(target))}
+  }
+  function track(next){
+   const done=next.completed||0
+   target=10+80*done/total+(next.bookReady?5:0)
+   if(!intro)display(target)
+   stage.textContent=paused?done+' of '+total+' pages saved':done<total?'Illustrating your book · '+done+' of '+total+' pages ready':next.bookReady?'Finishing your elf video…':'Binding your coloring book…'
+   resume.hidden=!next.canResume
+   info.textContent=paused||next.canResume?'Your saved pages will be reused.':next.retrying?'We’re retrying this step. Your finished pages are saved.':'It usually takes 3–5 minutes. If it takes longer, check back later. We’ll email you when it’s ready.'
+  }
+  track(g)
+  if(intro)requestAnimationFrame(enter)
+  else fill.style.transition='width .8s ease'
   panel.track=track
+  panel.disconnected=()=>info.textContent='Checking your connection. We’ll try again shortly.'
  }
  await prefill(o,g)
  if(g.draft.name)artwork()
@@ -305,10 +331,10 @@ async function statusPage(o,g){
    const current=r.items.find(x=>x.id===o.id)
    const next=current?.gifts.find(x=>x.id===g.id)
    if(!next)return dashboard(r.items,r.more)
-   if(next.state!==g.state)return statusPage(current,next)
-   if(next.state==="processing")panel.track?.(next.completed||0)
-  }catch(err){if(err.code===401)return login()}
-  setTimeout(refresh,20000)
+   if(next.state!==g.state||next.version!==g.version)return statusPage(current,next)
+   if(next.state==="processing")panel.track?.(next)
+  }catch(err){if(err.code===401)return login();panel.disconnected?.()}
+  setTimeout(refresh,8000)
  },4000)
 }
 function downloads(card,o,g){
@@ -449,6 +475,8 @@ async function edit(o,g){
 
  if(admin&&g.request)element('p','Requested changes · '+g.request)
  $('editStory').onclick=()=>editStory($('caption').hidden)
+ $('greetingStep').hidden=false
+ $('book').querySelector('.step').textContent='03'
  $('explain').textContent='Choose 3–10 photos. Each one becomes a day in your book.'
  voicePicker()
  $('caption').oninput=()=>{
@@ -547,7 +575,10 @@ function voicePicker(){
  const refresh=$('newPair'),input=$('pronunciation')
  input.value=pronounce
  let clips=[],epoch=0,timer
- const mark=()=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(selectedVoice&&i===voice%2)))
+ const mark=()=>{
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(selectedVoice&&i===voice%2)))
+  $('book').hidden=!selectedVoice
+ }
  function reset(){
   epoch++;audio.pause();audio.removeAttribute('src')
   clips.forEach(url=>URL.revokeObjectURL(url));clips=[]
@@ -555,7 +586,7 @@ function voicePicker(){
  }
  async function load(){
   clearTimeout(timer)
-  if(!photos.length||!initial().name)return
+  if(!initial().name){status.textContent='Enter a name in Step 1.';return}
   if(busy){timer=setTimeout(load,600);return}
   reset()
   const run=epoch,base=voice-voice%2
@@ -570,7 +601,7 @@ function voicePicker(){
    }))
    if(run!==epoch)return
    const failed=results.find(x=>x.status==='rejected')
-   if(!clips[voice%2]){selectedVoice=false;mark();updateMake()}
+   if(!clips[voice%2]&&!selectedVoice){mark();updateMake()}
    status.textContent=failed?failed.reason.message:''
   }catch(err){if(run===epoch)status.textContent=err.message}
   finally{if(run===epoch){refresh.disabled=busy;refresh.textContent=clips.length?'↻ New pair':'↻ Try again'}}
@@ -593,7 +624,5 @@ function voicePicker(){
  }
  $('kid').addEventListener('input',()=>{voice=0;selectedVoice=false;defer()})
  input.oninput=()=>{pronounce=input.value;voice=0;selectedVoice=false;defer()}
- window.onFirstPhoto=defer
- mark();updateMake()
- if(photos.length)defer()
+ defer()
 }

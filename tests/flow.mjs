@@ -87,7 +87,9 @@ await api('submit'+q,files)
 const waiting=(await api('orders')).items.find(x=>x.id===order).gifts[0]
 assert.equal(waiting.state,'processing')
 assert.equal(waiting.files,null)
-for(let n=0;n<250;n++){if((await api('orders')).items.find(x=>x.id===order).gifts[0].state==='proof')break;await new Promise(r=>setTimeout(r,100))}
+assert.equal(waiting.canResume,false)
+await api("resume"+q,{version:waiting.version},409)
+for(let n=0;n<350;n++){if((await api('orders')).items.find(x=>x.id===order).gifts[0].state==='proof')break;await new Promise(r=>setTimeout(r,100))}
 await api('save'+q,{version:saved.version+1,draft},409)
 const target=items[0].gifts[1].id
 const signed={version:saved.version+2}

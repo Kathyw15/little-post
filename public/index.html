@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ColorElves • One last elf surprise</title><link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=28">
 <link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=24"><a class=offer href="#shipping" aria-label="Holiday Discount — Buy 2, Get Free Shipping. Two gifts, one address, standard shipping."><div aria-hidden=true><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span></div></a><header><a class=brand href="./"><img src="mark.webp" alt="ColorElves"></a><nav><a href="/?orders">My Orders</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
-<link rel=stylesheet href="account.css?v=42"><main><section id=account hidden></section><p id=progress role=status hidden></p>
+<link rel=stylesheet href="account.css?v=43"><main><section id=account hidden></section><p id=progress role=status hidden></p>
 <div class=hero><div class=intro><span class=script>A Personalized Gift</span><h1>You Made the Magic.<br><em>They Keep It.</em></h1><ul class=keepsakes role=list><li><span aria-hidden=true>📖</span> Custom Elf Coloring Book</li><li><span aria-hidden=true>🎬</span> Personal Elf Goodbye Video</li><li><span aria-hidden=true>🏅</span> Good Kid Award Certificate</li></ul></div>
 <div class=magic role=img aria-label="A personalized coloring book and video message">
 <div class=prizes><canvas id=awardSample width=880 height=680></canvas><canvas id=sample></canvas><div class=tablet><i>▶</i></div></div>
@@ -18,6 +18,14 @@
 <input hidden id=ownHonor aria-label="Custom award" maxlength=42 placeholder="Your award title">
 
 <canvas id=diploma width=1760 height=1360></canvas></div></div></section>
+<section id=greetingStep hidden><div class=step>02</div><div><h2>Choose your elf’s greeting</h2><div id=voices>
+<div class=pair><button id=warm disabled>▷ Gentle</button><button id=bright disabled>▷ Cheerful</button></div>
+<small id=voiceStatus role=status></small>
+<button id=newPair>↻ New pair</button>
+<details><summary>Name sounds off?</summary><label for=pronunciation>Spell it the way it sounds</label>
+<input id=pronunciation maxlength=36 placeholder="e.g. ROH-zee"></details>
+
+<audio controls hidden id=greetingAudio></audio></div></div></section>
 <section id=book><div class=step>02</div><div><h2>Turn real photos into a coloring book</h2>
 <p id=explain>Keep those little December memories forever. Tap a sample photo to see its coloring page.</p>
 <div id=demo><div id=shots></div>
@@ -28,14 +36,7 @@
 <h3 id=dayTitle></h3><div id=photoBook></div>
 <button type=button id=editStory aria-expanded=false aria-controls=caption>Edit the story</button>
 <textarea hidden id=caption aria-label="Your story" maxlength=140 rows=3></textarea>
-<div id=voices><h3>Choose your elf’s greeting</h3>
-<div class=pair><button id=warm disabled>▷ Gentle</button><button id=bright disabled>▷ Cheerful</button></div>
-<small id=voiceStatus role=status></small>
-<button id=newPair>↻ New pair</button>
-<details><summary>Name sounds off?</summary><label for=pronunciation>Spell it the way it sounds</label>
-<input id=pronunciation maxlength=36 placeholder="e.g. ROH-zee"></details>
 
-<audio controls hidden id=greetingAudio></audio></div>
 </div><dialog id=creating aria-label="Creating your previews"><div class=festive></div><strong>Creating your previews…</strong></dialog><div id=notice role=status></div><button hidden id=make class=cta>Create my gift →</button></div></section>
 <section id=shipping><div class=step>03</div><div><h2>Choose your gift</h2><small id=guide role=status>Customize your elf, award and 3–10 photos after your order.</small>
 <div class=choices><label><input name=mode type=radio value=print checked> Self-print <strong><del>$24.99</del> $19.99</strong><span class=includes><span><i aria-hidden=true>📖</i>Digital PDF</span><span><i aria-hidden=true>🎬</i>Elf video</span><span><i aria-hidden=true>🏅</i>Digital Award Certificate</span><span><i aria-hidden=true>📄</i>Self-print Tutorial PDF</span></span></label><label><input name=mode type=radio value=deliver> Hard Copy + Delivery <strong><del>$44.99</del> $29.99</strong><span class=includes><span><i aria-hidden=true>📖</i>Printed book</span><span><i aria-hidden=true>🎬</i>Elf video</span><span><i aria-hidden=true>🏅</i>Printed Award Certificate</span><span><i aria-hidden=true>📦</i><span id=shipLabel>Plus shipping</span></span></span></label></div>
@@ -62,4 +63,4 @@
 <details><summary>How do you protect my privacy?</summary>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you add adventure photos, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the coloring pages and the name or pronunciation for your greeting. If you have privacy concerns, please avoid photos that show children’s faces.</details>
 <details><summary>How can I reach you?</summary><a href="contact.html">Send us a note</a> with your question and the email address where we can reach you.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=42"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=30"></script><script src="account.js?v=42"></script></html>
+<script src="builder.js?v=43"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=30"></script><script src="account.js?v=43"></script></html>
