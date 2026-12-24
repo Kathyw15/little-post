@@ -3,12 +3,13 @@ services:
   - type: web
     name: colorelves-media-live
     runtime: docker
-    branch: main
+    branch: release/media-live
     dockerfilePath: ./media/Dockerfile
     dockerContext: .
     plan: standard
-    numInstances: 2
-    autoDeployTrigger: off
+    region: oregon
+    numInstances: 1
+    autoDeployTrigger: "off"
     healthCheckPath: /healthz
     envVars:
       - key: MEDIA_TOKEN
