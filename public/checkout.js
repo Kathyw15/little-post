@@ -31,7 +31,16 @@ function schedule(){
  if(z.length>=3&&(!['US','CA','GB','AU'].includes(country.value)||country.value==='GB'&&z.length>=5||state.value))
  timer=setTimeout(()=>$('lookup').requestSubmit(),800)
 }
+function quantity(pair){
+ $('two').checked=pair
+ $('quantity').textContent=pair?'2':'1'
+ $('less').disabled=!pair;$('moreGifts').disabled=pair
+}
+quantity($('two').checked)
+$('less').onclick=()=>{quantity(false);$('two').onchange()}
+$('moreGifts').onclick=()=>{quantity(true);$('two').onchange()}
 $('two').onchange=()=>{
+ if(mode()==='print'){updatePrice();return}
  $('shipLabel').textContent=$('two').checked?'Free shipping':'Plus shipping'
  schedule()
 }
@@ -93,10 +102,15 @@ $('lookup').onsubmit=async e=>{
  }catch{if(v===version)rates.textContent='Live rates unavailable. Please retry.'}
 }
 const mode=()=>document.querySelector('input[name=mode]:checked').value
+function updatePrice(){
+ $('shipLabel').textContent=$('two').checked?'Free shipping':'Plus shipping'
+ if(mode()==='print')$('total').textContent='Total  '+($('two').checked?'$39.98':'$19.99')+' USD'
+}
+updatePrice()
 for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=()=>{
  reset();$('receipt').textContent='';$('delivery').hidden=mode()==='print'
  if(mode()==='deliver')schedule()
- if(mode()==='print')$('total').textContent='Self-print · $19.99 USD · No shipping'
+ updatePrice()
 }
 const fallback=[{"id":"7709625749984005409","creator":"lena.tiktokhacker","views":223600000},{"id":"7172533930657189126","creator":"hairbyholliekate","views":85000000},{"id":"7039464462503660847","creator":"mommy_daughter_dancing_","views":59100000},{"id":"7450665948308131114","creator":"unforgettable.chrissy","views":49400000},{"id":"7177810450405526827","creator":"maddieeeee311","views":45600000},{"id":"7445383697118891294","creator":"sam.anthasworld","views":45200000},{"id":"7039530888010681647","creator":"itsalicianicole","views":35800000},{"id":"7173866141591293230","creator":"chanelvanreenen","views":33200000},{"id":"7178406994305387822","creator":"parkerallenstanley","views":30400000},{"id":"7714554072514219294","creator":"itscarissafit","views":24400000}]
 const feed=$('feed'), posterIds=new Set(fallback.map(post=>post.id))
@@ -158,56 +172,3 @@ fetch('/api/tiktok?tag=elfontheshelf-v3',{signal:AbortSignal.timeout(8500)}).the
  const ranked=[...posts.values()].sort((a,b)=>b.views-a.views).slice(0,10)
  if(!resumeAt&&!feed.querySelector('iframe')&&ranked.some((p,i)=>p.id!==fallback[i].id||p.views!==fallback[i].views))carousel(ranked)
 }).catch(()=>{/* Local covers remain available offline. */})
-$('order').onsubmit=async e=>{
- e.preventDefault()
- const button=e.target.querySelector('button'),msg=$('receipt')
- if(busy||ordered)return
- if(!heads.length||!portrait||!$('kid').value.trim()){msg.textContent='Enter a first name in Step 1.';$('kid').focus();$('kid').placeholder='First name required';return}
-
- if(mode()==='deliver'&&!choice){msg.textContent='Check shipping, then choose a delivery service.';return}
- lock(true)
- try{
- const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),mode:mode(),shipping:choice})})
- const result=await r.json()
- if(!r.ok||!result.saved||!result.id||!result.studio)throw Error()
- ordered=true
- $('shipping').hidden=true
- $('demo').hidden=true
- $('explain').textContent='Request received! Choose 5–10 photos, one per adventure.'
- $('elfNote').textContent='Request received! Choose your elf.'
- document.querySelector('.hero').hidden=true
- lock(false)
- $('make').onclick=()=>{
-  if(busy||photos.length<5)return
-  if(!$('kid').value.trim())return $('kid').focus()
-  if($('honor').value==='custom'&&!$('ownHonor').value.trim())return $('ownHonor').focus()
-  $('demo').remove()
-  $('studio').innerHTML=result.studio
-  $('builder').hidden=true
-  $('studio').hidden=false
-  $('studio').scrollIntoView()
-  load()
- }
- if(requested==='award'){
-  $('honor').value='custom'
-  $('honor').onchange()
- }
- const target=$(requested==='award'?'ownHonor':requested==='elf'?'choose':'pick')
- target.scrollIntoView({block:'center'})
- target.focus({preventScroll:true})
- }catch{msg.textContent='Request not saved. Please retry on colorelves.com.';lock(false);return}
- async function load(){
-  try{
-   if(!window.jspdf)await new Promise((resolve,reject)=>{
-    const lib=document.createElement('script');lib.src='pdf.js';lib.onload=resolve;lib.onerror=reject;document.head.append(lib)
-   })
-   const {openStudio}=await import('./render.mjs?v=28')
-   openStudio()
-  }catch{
-   const retry=document.createElement('button')
-   retry.textContent='Request saved. Retry loading previews'
-   retry.onclick=()=>{retry.remove();load()}
-   $('studio').prepend(retry)
-  }
- }
-}

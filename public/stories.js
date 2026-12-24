@@ -73,7 +73,7 @@ function useFace(face,uploaded=false){
  refreshJacket()
 }
 $('kid').addEventListener('input',refreshJacket)
-Promise.all([scene.decode(),sheet.decode()]).then(()=>{
+const artReady=Promise.all([scene.decode(),sheet.decode()]).then(()=>{
  for(let i=0;i<4;i++){
   const h=canvas(460,620),b=document.createElement('button')
   h.getContext('2d').drawImage(sheet,108+i%2*575,6+Math.floor(i/2)*626,460,620,0,0,460,620)

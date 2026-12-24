@@ -1,0 +1,172 @@
+#account,#progress{max-width:660px;margin:12px auto;text-align:center}
+#account article{background:white;padding:22px;border-radius:22px;margin-top:18px;box-shadow:0 6px 20px #45220f0d;overflow-wrap:anywhere}
+#account article>div{border-top:1px dashed #d9cbbb;margin-top:16px}
+#account h3{font:28px Georgia;margin-bottom:5px}
+#account button{max-width:340px;display:block;margin:10px auto}
+#progress{position:sticky;top:0;background:#e7efdf;color:#194836;padding:9px;border-radius:8px;font-size:14px;z-index:4}
+#movie audio{width:100%}
+#studio #approve{background:#16493e}
+#account.occasion{padding:clamp(20px,6vw,58px) 16px;background:radial-gradient(ellipse at center,#fff4d9,transparent 70%);overflow:hidden}
+.occasion h2{margin:14px auto;color:#16493e;line-height:1.08}
+.occasion p{max-width:430px;margin:auto;line-height:1.58;text-wrap:pretty}
+.keepsakes{display:flex;align-items:center;justify-content:center;margin:34px auto 42px;max-width:475px}
+.keepsakes canvas{width:43%;height:auto;transform:rotate(-6deg);box-shadow:0 10px 22px #41201233;border-radius:4px}
+.keepsakes canvas+canvas{width:53%;margin:10% 0 0 -5%;transform:rotate(6deg)}
+.cheer .script{display:inline-block;color:#b33728}
+@media(prefers-reduced-motion:no-preference){
+.cheer .keepsakes,.cheer .script{animation:unwrap .78s cubic-bezier(.19,1.45,.45,1)}
+@keyframes unwrap{from{transform:translateY(26px) scale(.65);opacity:0}to{transform:none;opacity:1}}}
+#account:has(.orderLink){max-width:1000px;padding-top:0}
+#account .orderLink{display:block;width:max-content;color:#b43124;border:0;box-shadow:none;background:none;text-decoration:none;font:700 15px/1.3 Nunito,sans-serif;padding:12px 0}
+#account .orderLink{margin:0 auto 10px 0;text-align:left}
+#account .orderLink:hover{text-decoration:underline}
+#progress{position:static;font-size:12px;text-align:right;color:#626c73;background:transparent;padding:0;margin:0 auto 8px;max-width:1000px}
+#book:has(#photoEditor:not([hidden])) .gallery{display:block;margin:14px auto 0}
+#book .gallery .selected{display:none}
+#photoEditor{max-width:620px;margin:18px auto}
+#photoEditor label{display:block;font-weight:700;margin:18px auto 5px}
+#photoEditor small,#account.occasion small{display:block;margin:12px auto;color:#596471;line-height:1.5}
+#photoEditor textarea,#photoEditor input{width:100%;font-size:16px;padding:12px;border:1px solid #e1d6ca;border-radius:12px;background:white}
+#photoBook,.proofBook{position:relative;display:flex;aspect-ratio:17/11;container-type:inline-size;box-shadow:0 3px #e7ded3,0 6px #89382a,0 15px 32px #40221424;overflow:hidden;border-radius:8px;background:#fffdf8;margin:20px auto;max-width:670px;touch-action:pan-y}
+#photoBook:after,.proofBook:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#1e141133 50%,transparent 55%);pointer-events:none}
+#photoBook>div{display:flex;align-items:center;justify-content:center;width:50%;position:relative;transform:none;background-image:none}
+#photoBook strong{position:absolute;top:6%;left:7%;text-align:left;font:800 4cqw/1.12 Nunito,sans-serif;color:#ffe1ab;white-space:pre-line;max-width:90%;overflow-wrap:anywhere}
+#photoBook em{color:inherit;font:700 5.8cqw/1 Festive,cursive}
+#photoBook #photoText{margin-top:9cqw;color:#fffaf1;font:3.5cqw/1.2 Reader,sans-serif;max-width:86%;overflow-wrap:anywhere}
+#photoBook #photoText.long{font-size:2.8cqw}
+#photoBook canvas{width:92%;height:94%;object-fit:contain}
+.proofBook img{width:100%;height:100%;display:block}
+#account video{display:block;max-width:100%;width:490px;max-height:50vh;border-radius:15px;background:#142d34;margin:16px auto}
+#account.occasion .cta{margin:24px auto 6px}
+
+.hero .intro ul.keepsakes{display:inline-grid;grid-template-columns:1fr;gap:.48em;font:600 clamp(13px,3.5cqw,16px)/1.36 Nunito,sans-serif;margin:0 auto 1.3em;align-items:start}
+.hero .intro ul.keepsakes li{display:flex;align-items:baseline;text-align:left;gap:.4em}
+.hero .intro ul.keepsakes span{width:1.45em;flex:none;text-align:center}
+#book h3{font:600 clamp(21px,4vw,27px)/1.2 Georgia;color:#184b3c;margin:0 auto 8px}
+#book:has(#photoEditor:not([hidden])) .gallery,#photoEditor,#book #sort,#book #count{max-width:620px;margin-inline:auto}
+#book:has(#photoEditor:not([hidden])) .gallery{padding:20px 12px 14px;background:#f2eee3;border-radius:18px;text-align:center}
+#book .gallery #list{margin:16px 0 0;grid-template-rows:auto;gap:clamp(5px,1.2vw,12px)}
+#book #list button{display:flex;align-items:end;aspect-ratio:3/5;overflow:hidden;cursor:grab;user-select:none;-webkit-touch-callout:none;border:2px solid white;box-shadow:0 3px 6px #43201215}
+#book #list button span{position:static;display:block;width:100%;height:auto;padding:9px 0;border-radius:0;background:#16493e;color:white;font:700 clamp(10px,2.65vw,14px)/1.25 Nunito,sans-serif;touch-action:none;white-space:nowrap}
+#book #list button[aria-pressed=true] span{background:#ad3023}
+#book #list button.moving{pointer-events:none;z-index:10;opacity:.83;box-shadow:0 12px 24px #142f2855}
+#book #list button.drop{outline:4px dashed #c38018}
+#book #count{display:block;text-align:center;margin-block:10px}
+#book #dayTitle{text-align:center;border-top:1px dashed #cbbda8;padding:24px 0 14px}
+#voices{border-radius:20px;background:#edf3eb;padding:22px 14px;margin:24px auto;text-align:center}
+#voices .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#voices .pair button{width:100%;font-size:clamp(13px,3vw,16px);padding:12px 3px;border:1px solid #bbcebf;background:white;color:#16493e;border-radius:14px}
+#voices button[aria-pressed=true]{background:#16493e;color:white}
+#voices button[aria-pressed=true]:after{content:' ✓'}
+#voices #newPair,#voices summary{display:inline-block;color:#9e271b;background:none;padding:6px;margin:0;border:0;cursor:pointer;font:700 13px Nunito,sans-serif;text-decoration:underline}
+#voices details:not([open]){display:inline}
+#voices small{font-size:13px;margin:7px auto}
+#account .festive,#account .ribbon{content:'';display:block;width:64px;height:64px;margin:16px auto;background:url(holiday.webp) 0 0/200% 200% no-repeat;animation:breathe 1.5s ease-in-out infinite,icons 6s steps(1) infinite}
+@keyframes breathe{0%,100%{opacity:.12;transform:scale(.8)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes icons{0%{background-position:100% 0}25%{background-position:0 100%}50%{background-position:100% 100%}75%{background-position:0 0}}
+#account .giftMeter{width:min(88%,420px);height:14px;background:#e7e0cb;border-radius:20px;overflow:hidden;margin:24px auto 12px}
+.giftMeter>div{height:100%;width:0;background:repeating-linear-gradient(115deg,#ae2e22 0 10px,#fff9e2 10px 15px,#18513e 15px 25px,#fff9e2 25px 30px)}
+#account .giftMeter~small{max-width:365px}
+#creating,#creating:focus,#creating:focus-visible{outline:none!important;border:0;box-shadow:none}
+#greetingStep .step:before{background-position:0 100%}
+#greetingStep #voices{max-width:560px}
+#voices input{box-sizing:border-box;width:100%;background:white;padding:12px;border:1px solid #d6d4cc;border-radius:12px;font-size:16px}
+#voices label{display:block;margin:10px auto}
+#voices #voiceStatus:not(:empty){display:block;margin:12px auto}
+#account button[hidden],#builder section[hidden]{display:none!important}
+#account .ribbon{background-position:0 100%;width:150px;height:150px;animation:unwrap .85s ease-out}
+#account.opened .proofBook{animation:unwrap .7s ease-out}
+@media(prefers-reduced-motion:reduce){#account .festive,#account .ribbon,#account.opened .proofBook{animation:none}}
+#book .gallery #list{align-items:start}
+#book #list .dayTile{position:relative;min-width:0}
+#book #list .dayPhoto,#book #list .addDay{width:100%;margin:0;max-width:none}
+#book #list button.deleteDay{position:absolute;inset:2px 2px auto auto;width:clamp(24px,5vw,30px);height:auto;min-height:0;aspect-ratio:1;align-items:center;justify-content:center;border:1px solid #fff9;border-radius:50%;background:#142b31d9;color:white;font:20px/1 Arial;cursor:pointer;box-shadow:0 1px 5px #0002}
+#book #list button.addDay{border:2px dashed #72978c;background:#fffcf5;color:#195a46;align-items:center;justify-content:center;font:32px Georgia;cursor:pointer;box-shadow:none}
+#list .dayTile.drop .dayPhoto{outline:3px dashed #c38018}
+#list .dayTile:has(.moving) .deleteDay{visibility:hidden}
+#book #list button.dayPhoto.moving{z-index:12}
+#book #list button.dayPhoto span{font-size:clamp(10px,2.4vw,13px)}
+#photoBook .drawing .watermark{position:absolute;bottom:7%;left:7%;right:7%;background:#142d31bb;color:#fff;padding:1.4cqw .7cqw;text-align:center;text-wrap:balance;font:700 clamp(10px,2.55cqw,14px)/1.28 Nunito,sans-serif;pointer-events:none;border-radius:5px}
+#book #editStory{display:block;margin:20px auto 12px;padding:7px 16px;width:auto;min-height:0;border:1px solid #b63226;color:#a62e24;border-radius:30px;background:transparent;font:700 14px Nunito,sans-serif}
+#voices #voiceStatus:empty,#notice.working{display:none}
+#creating{border:none;background:none;color:#16493e;text-align:center;padding:24px;box-shadow:none;font:700 clamp(18px,4vw,23px) Nunito,sans-serif}
+#creating::backdrop{background:#fffaf0cf;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#creating .festive{width:clamp(130px,38vw,215px);aspect-ratio:1;margin:0 auto 20px;background:url(holiday.webp) 0 0/200% 200% no-repeat;animation:breathe 1.5s ease-in-out infinite,icons 6s steps(1) infinite}
+body:has(#creating[open]){overflow:hidden}
+@media(prefers-reduced-motion:reduce){#creating .festive{animation:none}}
+#book .gallery #list{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:620px){#book .gallery #list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#greetingAudio{max-width:100%}
+#account.occasion.unwrapped:not(.opened){background:radial-gradient(ellipse at center,#226250,#0e392e);color:#fff9e8;border-radius:26px;padding:32px 16px 50px;border:5px double #dfbc72}
+#account.unwrapped:not(.opened) :is(h2,.script,.orderLink,p){color:#fff1c4}
+#guide:empty{display:none}
+#shipping .choices{gap:clamp(8px,2vw,16px);margin:18px auto}
+#shipping .choices label{position:relative;display:flex;align-items:center;text-align:center;text-indent:0;padding:16px 6px;gap:5px;border-radius:18px;font:500 clamp(11px,2.65vw,14px)/1.35 Nunito,sans-serif;color:#49596a;text-wrap:balance}
+#shipping .choices label:before{content:'';background:url(holiday.webp) 100% 0/200% 200%;width:50px;height:50px}
+#shipping .choices label+label:before{background-position:0 100%}
+#shipping .choices label:has(:checked){border-color:#ae3429;box-shadow:inset 0 0 0 1px #ae3429,0 4px 0 #f5dfc7}
+#shipping .choices input{top:12px;left:12px;width:16px;height:16px}
+#shipping .choices b{font-size:clamp(15px,3.4vw,19px);color:#153e35}
+#shipping .choices strong{margin:0 0 3px;padding:0 0 9px;width:88%;border-bottom:1px dashed #dfcfbd;color:#152f47;font:clamp(21px,4.8vw,29px) Georgia}
+#shipping .choices del{display:inline;color:#74746f;font:500 12px Nunito,sans-serif}
+.giftRow,.qty{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.giftRow{padding:6px 0 14px;border-bottom:1px solid #e3dbce}
+.qty{gap:14px}
+#shipping .qty button{margin:0;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:1px solid #dacfc0;color:#a42c20;background:white;font:22px Georgia}
+#shipping .qty button:disabled{opacity:.4}
+#shipping #total{margin:16px auto 4px}
+#order small{font-size:13px}
+#voices .pair button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;margin:0}
+#voices .wave{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.6vw,4px);height:28px}
+.wave i{display:block;background:currentColor;border-radius:4px;width:3px;opacity:.78}
+@media(prefers-reduced-motion:no-preference){.playing .wave i{animation:wavePulse .65s ease-in-out infinite alternate}}
+@keyframes wavePulse{to{transform:scaleY(.32)}}
+#voices .voiceLinks{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px;margin-top:10px}
+#voices .voiceLinks details{display:block;border:0;padding:0;margin:0;min-width:0}
+#voices .voiceLinks summary,#voices .voiceLinks #newPair{display:block;width:100%;text-align:center;margin:0;line-height:20px}
+#voices summary::-webkit-details-marker{display:none}
+#voices details[open]{grid-column:1/-1}
+#voices .voiceLinks:has(details[open]) #newPair{display:none}
+#greetingStep h2{text-wrap:balance}
+#voices .voiceName{display:flex;align-items:center;gap:.55em}
+.voiceName:before{content:'';border-left:.62em solid currentColor;border-block:.42em solid transparent}
+#shipping .choices b{letter-spacing:.08em;font-size:clamp(13px,3.45vw,18px)}
+
+#account .proofControls{position:relative;display:grid;grid-template-columns:clamp(30px,6vw,44px) minmax(0,1fr) clamp(30px,6vw,44px);align-items:center;margin:24px -10px 38px}
+#account .proofControls button{display:grid;place-items:center;width:100%;min-width:0;height:48px;margin:0;padding:0;background:none;border:none;box-shadow:none;color:#184d40;font:30px/1 Georgia}
+#account .proofControls button:hover{color:#ae3326}
+#account .proofBook{margin:0;width:100%;perspective:1100px;isolation:isolate}
+.bookSpread{position:absolute;inset:0;display:flex}
+#account .bookSpread img{position:relative;min-width:0;flex:1;width:50%;transform-origin:right center}
+#account .bookSpread img+img{transform-origin:left center}
+.proofBook:after{z-index:3}
+.proofControls [role=status]:not(.pageError){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pageError{grid-column:1/-1;margin-top:14px;font-size:13px}
+#account a.orderQuestion{display:block;width:fit-content;margin:6px auto;padding:10px 4px;background:none;border:0;box-shadow:none;color:#a63328;font:600 12px/1.4 Nunito,sans-serif;text-decoration:underline;text-underline-offset:3px}
+
+/* The reader keeps a fixed stage while the closed covers occupy one page. */
+#account .proofBook{overflow:visible;background:transparent;box-shadow:none}
+#account .proofBook:after{display:none}
+#account .bookSpread{border-radius:7px;box-shadow:0 3px #e7ded3,0 6px #89382a,0 15px 32px #40221424;background:white}
+#account .bookSpread:not(.closedBook):after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#1e141133 50%,transparent 55%);pointer-events:none;z-index:3}
+#account .closedBook{width:50%;margin:auto;overflow:hidden;container-type:inline-size}
+#account .closedBook canvas{width:100%;height:100%}
+#account .endPaper{flex-direction:column;align-items:center;justify-content:center;gap:5%;background:radial-gradient(ellipse at top,#264268,#0b1d36);color:#ffe3a1;outline:1px solid #dab775;outline-offset:-7px}
+#account .endPaper img{width:30%;height:auto;flex:none}
+.endPaper strong{font:italic 16cqw Georgia}
+.endPaper span{font:700 6cqw Nunito,sans-serif;letter-spacing:.08em}
+#account .proofControls button:disabled{visibility:hidden}
+#account .awardPreview{display:block;width:min(100%,460px);height:auto;margin:18px auto 32px;box-shadow:0 8px 24px #40221420}
+.giftBar{display:flex;justify-content:center;gap:10px}
+#account .giftBar button{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;max-width:196px;min-width:0;padding:14px 4px;background:#fffdf7;border:1px solid #17493e;color:#17493e;border-radius:30px;font-size:clamp(13px,3.6vw,16px)}
+#account .giftBar button:first-child{background:#17493e;color:white}
+.giftBar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#account .proofBook{cursor:pointer;user-select:none;-webkit-user-select:none}
+#account .proofBook img{-webkit-user-drag:none}
+#account .assetTools{display:flex;justify-content:center;gap:6px;margin:-12px auto 24px}
+#account video+.assetTools{margin:0 auto}
+#account .assetTools button{display:flex;align-items:center;justify-content:center;gap:5px;width:auto;margin:0;padding:9px 10px;min-height:40px;box-shadow:none;background:#fffdf8;border:1px solid #16493e33;border-radius:22px;color:#16493e;font-size:13px}
+.assetTools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#account .giftBar{flex-direction:column;align-items:center;gap:3px;margin:30px auto 0}
+#account .giftBar button{width:100%;max-width:350px}
+#account .giftBar button:last-child{background:none;color:#ad3529;border:none;font-size:14px}

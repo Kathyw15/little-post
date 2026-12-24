@@ -1,5 +1,13 @@
 {
   "dependencies": {
-    "jspdf": "^4.2.1"
+    "jspdf": "^4.2.1",
+    "stripe": "^23.4.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "scripts": {
+    "local": "node setup.mjs && wrangler d1 migrations apply DB --local -c local-commerce.json && wrangler dev --local -c local-commerce.json --port 8791 --ip 127.0.0.1",
+    "test": "node tests/flow.mjs"
   }
 }

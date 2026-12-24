@@ -40,5 +40,46 @@
         "period": 60
       }
     }
-  ]
+  ],
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "BOX",
+          "class_name": "Inbox"
+        }
+      ]
+    },
+    "ratelimits": [
+      {
+        "name": "LIMIT",
+        "namespace_id": "1002",
+        "simple": {
+          "limit": 15,
+          "period": 60
+        }
+      }
+    ],
+    "ai": {
+      "binding": "AI"
+    },
+    "vars": {
+      "MEDIA_URL": "",
+      "MAIL_FROM": "ColorElves <hello@colorelves.com>",
+      "SITE": "https://feature-guest-studio-little-post.kathytw.workers.dev"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "colorelves-orders-test",
+        "database_id": "f274eb66-7da6-4f5b-8a6a-a079817d469e"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "colorelves-private-test"
+      }
+    ]
+  }
 }

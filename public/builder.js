@@ -6,7 +6,7 @@ let portrait=null
 let busy=false, ordered=false, requested='files'
 function orderFirst(kind){
  requested=kind
- $('guide').textContent='After submitting, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 5–10 adventure photos'})[kind]+'.'
+ $('guide').textContent='After payment, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 3–10 adventure photos'})[kind]+'.'
  $('shipping').scrollIntoView({block:'start'})
 }
 function lock(on){
@@ -22,34 +22,48 @@ $('elf').onchange=async e=>{
  let im=new Image();im.src=src;await im.decode()
  let k=Math.min(1,1200/Math.max(im.width,im.height))
  portrait=canvas(im.width*k,im.height*k);portrait.getContext('2d').drawImage(im,0,0,portrait.width,portrait.height)
- useFace(portrait,true)
+ useFace(portrait,true);queueSave()
  }catch{$('elfNote').textContent='Try a JPG or PNG photo.'}finally{lock(false);URL.revokeObjectURL(src);e.target.value=''}
 }
 
 function selectPhoto(i){
- $('real').replaceChildren(photos[i])
- Array.from($('list').children).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
+ if(ordered)showPhoto(i)
+ Array.from($('list').querySelectorAll('.dayPhoto')).forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)))
 }
 function render(){
  $('demo').hidden=ordered
- $('make').hidden=photos.length<5
+ $('make').hidden=photos.length<3
  document.querySelector('.gallery').hidden=!photos.length
  $('list').replaceChildren(...photos.map((p,i)=>{
   const el=document.createElement('button')
   el.style.backgroundImage='url('+p.toDataURL('image/jpeg',.65)+')'
   el.setAttribute('aria-label','Photo '+(i+1))
+  el.className='dayPhoto'
+  dayHandle(el,i)
   el.onclick=()=>selectPhoto(i)
-  return el
+  const tile=document.createElement('div'),remove=document.createElement('button')
+  tile.className='dayTile';remove.className='deleteDay'
+  remove.textContent='×';remove.setAttribute('aria-label','Remove Day '+(i+1))
+  remove.onclick=()=>{
+   if(busy)return
+   const selected=currentPhoto
+   photos.splice(i,1);render()
+   if(photos.length)selectPhoto(photos.includes(selected)?photos.indexOf(selected):Math.min(i,photos.length-1))
+   else {currentPhoto=null;$('photoBook').replaceChildren()}
+   updateMake();queueSave()
+  }
+  tile.append(el,remove)
+  return tile
  }))
- if(photos.length)selectPhoto(photos.length-1)
- $('count').textContent=photos.length?photos.length+' of 10 photos added':''
- $('pick').hidden=photos.length===10
- $('pick').textContent=photos.length?'＋ Add photos':'＋ Upload my photos'
-}
-$('remove').onclick=()=>{
- const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
- if(i>=0)photos.splice(i,1)
- render()
+ if(photos.length&&photos.length<10){
+  const add=document.createElement('button')
+  add.className='addDay';add.textContent='＋';add.setAttribute('aria-label','Add photos')
+  add.onclick=()=>$('files').click()
+  $('list').append(add)
+ }
+ $('photoEditor').hidden=!photos.length
+ if(photos.length)selectPhoto(0)
+ $('pick').hidden=photos.length>0
 }
 $('pick').onclick=()=>ordered?$('files').click():orderFirst('files')
 $('files').onchange=async e=>{
@@ -67,7 +81,7 @@ $('files').onchange=async e=>{
  }
  if(added.length){if(replace)photos.length=0;photos.push(...added)}
  $('notice').textContent=bad?'Some photos did not open. Try JPG or PNG.':e.target.files.length>added.length?'Only the first 10 photos fit.':''
- e.target.value='';render();lock(false)
+ e.target.value='';render();lock(false);queueSave();draftStories(added)
 }
 
 const sampleLines=[
@@ -141,4 +155,44 @@ $('spread').onpointerup=e=>{
  const next=Math.abs(dx)>18?dx<0:e.clientX>rect.left+rect.width/2
  startX=null
  turn((page+(next?1:4))%5)
+}
+function moveDay(from,to){
+ if(busy||from<0||to<0||to>=photos.length)return
+ const [p]=photos.splice(from,1)
+ photos.splice(to,0,p);render();selectPhoto(to);queueSave()
+}
+function dayHandle(el,i){
+ const grip=document.createElement('span')
+ grip.textContent='⠿  Day '+(i+1)
+ el.append(grip)
+ el.onkeydown=e=>{
+  if(e.altKey&&['ArrowRight','ArrowLeft'].includes(e.key)){
+   e.preventDefault()
+   const j=i+(e.key==='ArrowRight'?1:-1)
+   moveDay(i,j);$('list').children[j]?.querySelector('.dayPhoto')?.focus()
+  }
+ }
+ el.onpointerdown=e=>{
+  if(busy||!e.isPrimary||e.button!==0||(e.pointerType==='touch'&&e.target!==grip))return
+  const list=$('list')
+  el.setPointerCapture(e.pointerId)
+  let target=i,drag=false
+  const clear=()=>{el.style.transform='';el.classList.remove('moving');list.children[target]?.classList.remove('drop')}
+  el.onpointermove=p=>{
+   const x=p.clientX-e.clientX,y=p.clientY-e.clientY
+   if(!drag&&Math.hypot(x,y)<6)return
+   drag=true;el.classList.add('moving')
+   el.style.transform='translate('+x+'px,'+y+'px)'
+   const hit=document.elementFromPoint(p.clientX,p.clientY)?.closest('.dayTile')
+   if(hit){
+    list.children[target].classList.remove('drop')
+    target=Array.from(list.children).indexOf(hit);hit.classList.add('drop')
+   }
+  }
+  el.onpointerup=el.onpointercancel=p=>{
+   el.onpointermove=el.onpointerup=el.onpointercancel=null
+   clear()
+   if(drag&&p.type==='pointerup')moveDay(i,target)
+  }
+ }
 }
