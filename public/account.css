@@ -87,7 +87,6 @@
 #book #list button.dayPhoto.moving{z-index:12}
 #book #list button.dayPhoto span{font-size:clamp(10px,2.4vw,13px)}
 #photoBook .drawing .watermark{position:absolute;bottom:7%;left:7%;right:7%;background:#142d31bb;color:#fff;padding:1.4cqw .7cqw;text-align:center;text-wrap:balance;font:700 clamp(10px,2.55cqw,14px)/1.28 Nunito,sans-serif;pointer-events:none;border-radius:5px}
-#book #editStory{display:block;margin:20px auto 12px;padding:7px 16px;width:auto;min-height:0;border:1px solid #b63226;color:#a62e24;border-radius:30px;background:transparent;font:700 14px Nunito,sans-serif}
 #voices #voiceStatus:empty,#notice.working{display:none}
 #creating{border:none;background:none;color:#16493e;text-align:center;padding:24px;box-shadow:none;font:700 clamp(18px,4vw,23px) Nunito,sans-serif}
 #creating::backdrop{background:#fffaf0cf;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}

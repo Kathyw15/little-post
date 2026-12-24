@@ -12,6 +12,7 @@ function orderFirst(kind){
 function lock(on){
  busy=on
  for(const x of document.querySelectorAll('#builder input,#builder button,#builder select'))x.disabled=on
+ if(ordered)updateMake()
 }
 $('choose').onclick=()=>ordered?$('elf').click():orderFirst('elf')
 $('elf').onchange=async e=>{
@@ -81,7 +82,7 @@ $('files').onchange=async e=>{
  }
  if(added.length){if(replace)photos.length=0;photos.push(...added)}
  $('notice').textContent=bad?'Some photos did not open. Try JPG or PNG.':e.target.files.length>added.length?'Only the first 10 photos fit.':''
- e.target.value='';render();lock(false);queueSave();draftStories(added)
+ e.target.value='';render();lock(false);queueSave()
 }
 
 const sampleLines=[

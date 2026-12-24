@@ -103,47 +103,26 @@ async function prefill(o,g){
  $('ownHonor').hidden=$('honor').value!=='custom'
  useFace(d.portrait?await restore(d.portrait):heads[d.face],!!d.portrait)
 }
-const pendingStories=new Set(),typed=new WeakSet()
 let currentPhoto
-function syncStory(){
- const text=captions.get(currentPhoto)||''
- const waiting=pendingStories.has(currentPhoto)&&!typed.has(currentPhoto)
- $('caption').value=text
- $('caption').placeholder=waiting?'Writing your story…':'Add your own story'
- $('photoText').classList.toggle('long',text.length>90)
- $('photoText').textContent=text||(waiting?'Writing your story…':'Add your story below')
-
-}
-function editStory(open){
- $('caption').hidden=!open
- $('editStory').textContent=open?'Done':'Edit the story'
- $('editStory').setAttribute('aria-expanded',String(open))
- if(open)$('caption').focus()
-}
 function showPhoto(i){
- editStory(false)
  $('dayTitle').textContent='Day '+(i+1)+' · Your story'
  currentPhoto=photos[i]
  const left=document.createElement('div'),right=document.createElement('div')
  left.className='story';right.className='drawing'
  const heading=element('strong','',left)
  setChapter(left,heading,i)
- element('span','',left).id='photoText'
+ element('span','A story about the photo on the right will appear here.',left).id='photoText'
  right.append(currentPhoto)
  element('span','Page order only · Prints as a coloring page',right).className='watermark'
  $('photoBook').replaceChildren(left,right)
 
- syncStory()
 }
-async function draftStories(added){
- const todo=added.filter(p=>!captions.get(p)&&!typed.has(p)&&!pendingStories.has(p))
- todo.forEach(p=>pendingStories.add(p))
- if(todo.includes(currentPhoto))syncStory()
+async function draftStories(){
+ const todo=photos.filter(p=>!captions.get(p)?.trim())
  async function next(){
   while(todo.length){
    const p=todo.shift()
    try{
-    if(!photos.includes(p)||typed.has(p))continue
     const k=Math.min(1,512/Math.max(p.width,p.height))
     const mini=canvas(Math.max(1,p.width*k),Math.max(1,p.height*k))
     mini.getContext('2d').drawImage(p,0,0,mini.width,mini.height)
@@ -151,23 +130,14 @@ async function draftStories(added){
     const r=await fetch('/api/caption'+scope(),{method:'POST',body,signal:AbortSignal.timeout(35000)})
     if(!r.ok)continue
     const result=await r.json()
-    if(result.caption&&photos.includes(p)&&!typed.has(p)){
-     captions.set(p,result.caption);queueSave()
-    }
-   }catch{}finally{
-    pendingStories.delete(p)
-    if(currentPhoto===p&&!typed.has(p))syncStory()
-    updateMake()
-   }
+    if(result.caption?.trim())captions.set(p,result.caption)
+   }catch{ /* Keep completed pages for a retry. */ }
   }
  }
- updateMake()
  await Promise.all([next(),next()])
 }
 function updateMake(){
- const waiting=photos.filter(p=>pendingStories.has(p)&&!typed.has(p)).length
- $('make').disabled=busy||waiting>0||!selectedVoice
- $('make').textContent=waiting?'Writing stories… '+(photos.length-waiting)+' / '+photos.length:'Create my previews →'
+ $('make').disabled=busy||!selectedVoice||photos.length<3
 }
 function orderLink(){
  const link=element('a','← See all orders')
@@ -658,27 +628,18 @@ async function edit(o,g){
  orderLink()
 
  if(admin&&g.request)element('p','Requested changes · '+g.request)
- $('editStory').onclick=()=>editStory($('caption').hidden)
  $('greetingStep').hidden=false
  $('book').querySelector('.step').textContent='03'
  $('explain').textContent='Choose 3–10 photos. Each one becomes a day in your book.'
  voicePicker()
- $('caption').oninput=()=>{
-  typed.add(currentPhoto);captions.set(currentPhoto,$('caption').value)
-  $('photoText').classList.toggle('long',$('caption').value.length>90)
-  $('photoText').textContent=$('caption').value
-  updateMake()
- }
  $('kid').addEventListener('input',()=>{if(currentPhoto&&photos.includes(currentPhoto))setChapter($('photoBook').firstChild,$('photoBook').querySelector('strong'),photos.indexOf(currentPhoto))})
- draftStories(photos)
+ updateMake()
  $('builder').addEventListener('input',e=>{if(e.target.type!=='file')queueSave()})
  $('builder').addEventListener('click',e=>{if(e.target.closest('#avatars button:not(#choose),#styles button'))queueSave()})
  $('make').onclick=async()=>{
   if(busy||photos.length<3||!selectedVoice)return
   if(!initial().name)return $('kid').focus()
   if($('honor').value==='custom'&&!$('ownHonor').value.trim())return $('ownHonor').focus()
-  const empty=photos.findIndex(p=>!captions.get(p)?.trim())
-  if(empty>=0){selectPhoto(empty);editStory(true);return}
   lock(true)
   $('greetingAudio').pause()
   $('creating').oncancel=e=>e.preventDefault()
@@ -687,6 +648,11 @@ async function edit(o,g){
   $('notice').textContent='Preparing your previews…'
   try{
    await flush()
+   if(photos.some(p=>!captions.get(p)?.trim())){
+    await draftStories()
+    await flush()
+    if(photos.some(p=>!captions.get(p)?.trim()))throw Error('Your photos are saved. Tap Create my previews again to finish the stories.')
+   }
    if(voiceEnabled){
     $('notice').textContent='Preparing your elf’s greeting…'
     try{await call('greeting'+scope(),{version:active.version},true)}
