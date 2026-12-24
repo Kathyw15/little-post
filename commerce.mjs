@@ -72,13 +72,36 @@ async function checkout(e,b,origin){
   params.shipping_address_collection={allowed_countries:[country]}
   params.shipping_options=[{shipping_rate_data:{type:'fixed_amount',fixed_amount:{amount:cost,currency:'usd'},display_name:qty===2?'Free standard shipping':service}}]
  }
- const cs=await api.checkout.sessions.create(params,{idempotencyKey:id})
- await e.DB.batch([
+ let cs
+ try{
+  cs=await api.checkout.sessions.create(params,{idempotencyKey:id,maxNetworkRetries:2})
+  if(!cs.url||!cs.id)throw Error('Missing checkout session')
+ }catch(err){
+  console.error('Checkout Stripe',err.type,err.statusCode,err.requestId)
+  const ref=err.statusCode===403?'PAY-403':err.statusCode===401?'PAY-401':'PAY'
+  return reply({error:'We couldn’t open Stripe. Please try again. ('+ref+')'},503)
+ }
+ const token=uid()+uid(),hash=await digest(token)
+ const batch=()=>e.DB.batch([
+  sql(e,"INSERT INTO access VALUES(?,'session',?,?,?)",hash,id,null,now+day),
   sql(e,'INSERT INTO orders(id,mode,qty,amount,created,expires,checkout,shipping) VALUES(?,?,?,?,?,?,?,?)',id,mode,qty,unit*qty+cost,now,now+2*day,cs.id,JSON.stringify(address)),
   ...Array.from({length:qty},(_,i)=>sql(e,'INSERT INTO gifts(id,oid,slot,draft) VALUES(?,?,?,?)',uid(),id,i+1,JSON.stringify(i?{...d,name:''}:d)))
  ])
- const r=await session(e,id,null,86400)
- return Response.json({url:cs.url},{headers:r.headers})
+ // Retry only the atomic database write, never create another Stripe session.
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   await batch()
+   break
+  }catch(err){
+   console.error('Checkout storage',err.name,attempt)
+   // A lost acknowledgement can follow a successful commit.
+   const saved=await sql(e,'SELECT oid FROM access WHERE hash=?',hash).first().catch(()=>null)
+   if(saved?.oid===id)break
+   if(attempt)return reply({error:'We couldn’t save your order. Please try again. (SAVE)'},503)
+   await new Promise(resolve=>setTimeout(resolve,300))
+  }
+ }
+ return Response.json({url:cs.url},{headers:{'Set-Cookie':cookie(token,86400),'Cache-Control':'no-store'}})
 }
 async function webhook(req,e){
  let event
