@@ -31,6 +31,14 @@ function schedule(){
  if(z.length>=3&&(!['US','CA','GB','AU'].includes(country.value)||country.value==='GB'&&z.length>=5||state.value))
  timer=setTimeout(()=>$('lookup').requestSubmit(),800)
 }
+function quantity(pair){
+ $('two').checked=pair
+ $('quantity').textContent=pair?'2':'1'
+ $('less').disabled=!pair;$('moreGifts').disabled=pair
+}
+quantity($('two').checked)
+$('less').onclick=()=>{quantity(false);$('two').onchange()}
+$('moreGifts').onclick=()=>{quantity(true);$('two').onchange()}
 $('two').onchange=()=>{
  if(mode()==='print'){updatePrice();return}
  $('shipLabel').textContent=$('two').checked?'Free shipping':'Plus shipping'
@@ -95,9 +103,8 @@ $('lookup').onsubmit=async e=>{
 }
 const mode=()=>document.querySelector('input[name=mode]:checked').value
 function updatePrice(){
- $('pairPrice').textContent=mode()==='print'?'Two digital gifts · $39.98':'Two gifts to one address · Free standard shipping · $59.98'
  $('shipLabel').textContent=$('two').checked?'Free shipping':'Plus shipping'
- if(mode()==='print')$('total').textContent='Self-print · '+($('two').checked?'$39.98':'$19.99')+' USD'
+ if(mode()==='print')$('total').textContent='Total  '+($('two').checked?'$39.98':'$19.99')+' USD'
 }
 updatePrice()
 for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=()=>{

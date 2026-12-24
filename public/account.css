@@ -103,3 +103,35 @@ body:has(#creating[open]){overflow:hidden}
 #greetingAudio{max-width:100%}
 #account.occasion.unwrapped:not(.opened){background:radial-gradient(ellipse at center,#226250,#0e392e);color:#fff9e8;border-radius:26px;padding:32px 16px 50px;border:5px double #dfbc72}
 #account.unwrapped:not(.opened) :is(h2,.script,.orderLink,p){color:#fff1c4}
+#guide:empty{display:none}
+#shipping .choices{gap:clamp(8px,2vw,16px);margin:18px auto}
+#shipping .choices label{position:relative;display:flex;align-items:center;text-align:center;text-indent:0;padding:16px 6px;gap:5px;border-radius:18px;font:500 clamp(11px,2.65vw,14px)/1.35 Nunito,sans-serif;color:#49596a;text-wrap:balance}
+#shipping .choices label:before{content:'';background:url(holiday.webp) 100% 0/200% 200%;width:50px;height:50px}
+#shipping .choices label+label:before{background-position:0 100%}
+#shipping .choices label:has(:checked){border-color:#ae3429;box-shadow:inset 0 0 0 1px #ae3429,0 4px 0 #f5dfc7}
+#shipping .choices input{top:12px;left:12px;width:16px;height:16px}
+#shipping .choices b{font-size:clamp(15px,3.4vw,19px);color:#153e35}
+#shipping .choices strong{margin:0 0 3px;padding:0 0 9px;width:88%;border-bottom:1px dashed #dfcfbd;color:#152f47;font:clamp(21px,4.8vw,29px) Georgia}
+#shipping .choices del{display:inline;color:#74746f;font:500 12px Nunito,sans-serif}
+.giftRow,.qty{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.giftRow{padding:6px 0 14px;border-bottom:1px solid #e3dbce}
+.qty{gap:14px}
+#shipping .qty button{margin:0;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:1px solid #dacfc0;color:#a42c20;background:white;font:22px Georgia}
+#shipping .qty button:disabled{opacity:.4}
+#shipping #total{margin:16px auto 4px}
+#order small{font-size:13px}
+#voices .pair button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;margin:0}
+#voices .wave{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.6vw,4px);height:28px}
+.wave i{display:block;background:currentColor;border-radius:4px;width:3px;opacity:.78}
+@media(prefers-reduced-motion:no-preference){.playing .wave i{animation:wavePulse .65s ease-in-out infinite alternate}}
+@keyframes wavePulse{to{transform:scaleY(.32)}}
+#voices .voiceLinks{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px;margin-top:10px}
+#voices .voiceLinks details{display:block;border:0;padding:0;margin:0;min-width:0}
+#voices .voiceLinks summary,#voices .voiceLinks #newPair{display:block;width:100%;text-align:center;margin:0;line-height:20px}
+#voices summary::-webkit-details-marker{display:none}
+#voices details[open]{grid-column:1/-1}
+#voices .voiceLinks:has(details[open]) #newPair{display:none}
+#greetingStep h2{text-wrap:balance}
+#voices .voiceName{display:flex;align-items:center;gap:.55em}
+.voiceName:before{content:'';border-left:.62em solid currentColor;border-block:.42em solid transparent}
+#shipping .choices b{letter-spacing:.08em;font-size:clamp(13px,3.45vw,18px)}

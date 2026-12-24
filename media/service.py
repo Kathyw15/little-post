@@ -82,9 +82,10 @@ class Service(BaseHTTPRequestHandler):
             if not 0<length<=(2500000 if self.path=='/page' else 310000):return self.send_error(413)
             raw=self.rfile.read(length)
             if self.path=='/page':
-                from pages import drawing
+                from pages import drawing,PageRejected
                 if not raw.startswith(b'\xff\xd8'):return self.send_error(400)
-                data,mime=drawing(raw),'image/jpeg'
+                try:data,mime=drawing(raw),'image/jpeg'
+                except PageRejected:return self.send_error(424,'Illustration provider rejected request')
             elif self.path=='/capabilities':
                 data,mime=b'{"illustration":true}','application/json'
             else:

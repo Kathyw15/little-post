@@ -144,6 +144,7 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
 async function renderMedia(e,path,payload,mime){
  const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':path==='page'?'image/jpeg':'application/json'},body:path==='page'?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
  if(!r.ok)console.error('Media endpoint failed',path,r.status)
+ if(path==='page'&&r.status===424)throw new Response(null,{status:424})
  check(path!=='voice'||r.status!==422,422,'Try a shorter pronunciation for your greeting.')
  check(r.ok&&r.headers.get('content-type')?.includes(mime),503,path==='capabilities'?'The illustration service is updating. Your draft is saved. Please try again later.':'Media service unavailable. Please retry.')
  return new Uint8Array(await r.arrayBuffer())
@@ -177,7 +178,7 @@ function productionStatus(g){
  const active=g.state==='processing'
  const stale=active&&Date.now()-(f.updated||0)>180000
  return {completed:f.spreads?.length||0,bookReady:!!f.book,retrying:active&&!!f.retrying,
-  canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.resumes||0)<2}
+  canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.resumes||0)<4}
 }
 export async function produce(e,job){
  const g=await sql(e,'SELECT * FROM gifts WHERE id=?',job.id).first()

@@ -274,7 +274,7 @@ async function statusPage(o,g){
  const review=['review','remaking'].includes(g.state)
  const who=g.draft.name||'your child'
  moment(ready?(o.mode==='print'?'Your gift is ready!':g.state==='shipped'?'Your book has shipped!':'Thank you for confirming!'):draft?'Let’s make it yours':review?'Your change is with our team':g.state==='delayed'?'Your gift is paused':'Your gift is in the works',
- ready&&o.mode==='deliver'?(g.state==='shipped'?'Tracking · '+g.tracking:'Your printed book order is with our print team. We’ll email you when it ships.'):ready?'A little Christmas magic for '+who+'. Your downloads are below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'Your work is saved. Resume below or contact us if this keeps happening.':'We’re making your coloring book and elf video.')
+ ready&&o.mode==='deliver'?(g.state==='shipped'?'Tracking · '+g.tracking:'Your printed book order is with our print team. We’ll email you when it ships.'):ready?'A little Christmas magic for '+who+'. Your downloads are below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'Your photos and stories are saved.':'We’re making your coloring book and elf video.')
  orderLink()
 
  if(['processing','delayed'].includes(g.state)){
@@ -307,9 +307,9 @@ async function statusPage(o,g){
    const done=next.completed||0
    target=10+80*done/total+(next.bookReady?5:0)
    if(!intro)display(target)
-   stage.textContent=paused?done+' of '+total+' pages saved':done<total?'Illustrating your book · '+done+' of '+total+' pages ready':next.bookReady?'Finishing your elf video…':'Binding your coloring book…'
+   stage.textContent=paused?(done<total?'Paused at page '+(done+1)+'/'+total:'Book illustrated · Video pending'):done<total?'Illustrating page '+(done+1)+'/'+total:next.bookReady?'Finishing your elf video…':'Binding your coloring book…'
    resume.hidden=!next.canResume
-   info.textContent=paused||next.canResume?'Your saved pages will be reused.':next.retrying?'We’re retrying this step. Your finished pages are saved.':'It usually takes 3–5 minutes. If it takes longer, check back later. We’ll email you when it’s ready.'
+   info.textContent=paused?(next.canResume?'Resume when you’re ready.':'Please contact us for help.') :next.canResume?'Taking longer than expected. Your progress is saved.':'It usually takes 3–5 minutes. If it takes longer, check back later. We’ll email you when it’s ready.'
   }
   track(g)
   if(intro)requestAnimationFrame(enter)
@@ -606,6 +606,9 @@ function voicePicker(){
   }catch(err){if(run===epoch)status.textContent=err.message}
   finally{if(run===epoch){refresh.disabled=busy;refresh.textContent=clips.length?'↻ New pair':'↻ Try again'}}
  }
+ for(const event of ['playing','pause','ended','error','emptied'])audio.addEventListener(event,()=>{
+  buttons.forEach((b,i)=>b.classList.toggle('playing',!audio.paused&&audio.src===clips[i]))
+ })
  buttons.forEach((b,i)=>b.onclick=()=>{
   if(!clips[i]||busy)return
   voice=voice-voice%2+i;selectedVoice=true;mark();updateMake();queueSave()
