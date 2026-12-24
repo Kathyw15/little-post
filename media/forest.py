@@ -25,6 +25,14 @@ def build(speak=voice):
         filters.append(''.join(f'[a{i}]' for i in range(1,len(LINES)+1))+f'amix=inputs={len(LINES)}:normalize=0,apad=whole_dur=29,asetpts=N/SR/TB[words]')
         filters.append(f'[words][{len(LINES)+1}:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96:level=false[a]')
         subprocess.run(args+['-filter_complex',';'.join(filters),'-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-ar','48000','-b:a','192k','-metadata','artist='+SPEAKER,'-movflags','+faststart',str(out)],check=True)
-        out.replace(folder/'0.mp4')
+        # All four cuts share the same timing. Record each line only once.
+        for face in range(1,4):
+            src=Path(__file__).parent/f'forest-{face}.mp4'
+            target=Path(tmp)/f'0-{face}.mp4'
+            subprocess.run(['ffmpeg','-v','error','-i',str(src),'-i',str(out),
+                            '-map','0:v','-map','1:a','-c','copy','-metadata','artist='+SPEAKER,
+                            '-movflags','+faststart',str(target)],check=True)
+        for video in Path(tmp).glob('*.mp4'):
+            video.replace(folder/video.name)
 
 if __name__=='__main__':build()
