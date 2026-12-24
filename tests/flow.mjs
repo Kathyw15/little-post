@@ -74,8 +74,13 @@ async function upload(type,body){
  assert.equal(r.status,200);return (await r.json()).id
 }
 const photo=await upload('image/jpeg',new Uint8Array([255,216,255,217]))
-const ready={...draft,photos:Array.from({length:5},()=>({id:photo,text:'A little adventure'}))}
+const ready={...draft,pronounce:"JOH",photos:Array.from({length:5},()=>({id:photo,text:'A little adventure'}))}
 const saved=await api('save'+q,{version:1,draft:ready})
+await api('greeting'+q,{version:0},409)
+const listen=async()=>await (await fetch(base+'/api/greeting'+q,{method:'POST',headers:{Origin:base,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({version:saved.version})})).text()
+const heard=await listen()
+assert.match(heard,/^RIFF/)
+assert.equal(await listen(),heard)
 const pdf=await upload('application/pdf','%PDF-test')
 const files={spreads:ready.photos.map(p=>p.id),book:pdf,award:pdf,version:saved.version}
 await api('submit'+q,files)

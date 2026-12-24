@@ -48,3 +48,4 @@
 .working:before{content:'✦'}
 @keyframes turnstar{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#account .making,.working:before{animation:none}}
+#hearGreeting{background:#fffaf2;color:#ac2923;border:1px solid currentColor;border-radius:24px;padding:10px 18px;margin:12px auto;font-weight:700}#greetingAudio{width:min(100%,340px);margin:10px auto}#greetingAudio:not([hidden]),#hearGreeting:not([hidden]){display:block}

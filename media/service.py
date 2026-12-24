@@ -1,67 +1,104 @@
-"""Private renderer. Body audio has a silent slot for the name at NAME_START."""
+"""Stateless private service. The Worker owns authorization and order storage."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import hmac,json,os,subprocess,tempfile,threading,urllib.request,urllib.parse
+import base64, hmac, io, json, os, subprocess, tempfile, threading, urllib.request, wave
+from array import array
 from pathlib import Path
+from forest import encode, TEMPLATES
 
 slots=threading.BoundedSemaphore(2)
-SPEAKER=os.getenv('OPENAI_VOICE','coral')
-def voice(text,speaker=SPEAKER):
-    payload={'model':'gpt-4o-mini-tts','voice':speaker,
-             'input':text, 'response_format':'mp3',
-             'instructions':'Speak only the supplied words in American English as a cheerful Christmas elf. Bright, gentle, intimate, smiling and natural. If given a single name, call it out warmly and briefly.'}
+RATE=48000
+
+def pcm(wav):
+    with wave.open(io.BytesIO(wav)) as f:
+        if (f.getnchannels(),f.getsampwidth(),f.getframerate())!=(1,2,RATE) or not RATE*.28<=f.getnframes()<=RATE*2.23:
+            raise ValueError('Invalid greeting duration or audio format')
+        data=f.readframes(f.getnframes())
+        if len(data)!=2*f.getnframes(): raise ValueError('Truncated audio')
+        return data
+
+def greet(spoken):
+    payload={'model':'gpt-4o-mini-tts','voice':os.getenv('OPENAI_VOICE','echo'),
+        'input':f'Hello, {spoken}!', 'response_format':'pcm',
+        'instructions':'Say only the short greeting in American English. One bright, smiling, playful Christmas elf. Pronounce the name clearly. One fluid phrase under two seconds.'}
     req=urllib.request.Request('https://api.openai.com/v1/audio/speech',
         data=json.dumps(payload).encode(),
         headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY'],'Content-Type':'application/json'})
     with urllib.request.urlopen(req,timeout=25) as response:
-        return response.read(2000000)
+        raw=response.read(240001)
+    if len(raw)>240000 or len(raw)%2:raise ValueError('Invalid speech')
+    samples=array('h',raw)
+    # Trim only outer silence. Keep the pause between Hello and the name.
+    peaks=[i for i,x in enumerate(samples) if abs(x)>220]
+    if not peaks:raise ValueError('Silent audio')
+    raw=samples[max(0,peaks[0]-1200):peaks[-1]+2401].tobytes()
+    speed=max(1,len(raw)/(48000*2.17))
+    if speed>1.28:raise ValueError('Try a shorter pronunciation')
+    pitch=float(os.getenv('ELF_PITCH','1.40'))
+    filters=(f'rubberband=pitch={pitch}:tempo={speed}:formant=shifted:pitchq=quality,'
+             'highpass=f=145,loudnorm=I=-17:TP=-2:LRA=8,aresample=48000')
+    data=subprocess.run(['ffmpeg','-v','error','-f','s16le','-ar','24000','-ac','1','-i','pipe:0',
+        '-af',filters,'-f','s16le','pipe:1'],input=raw,capture_output=True,check=True,timeout=12).stdout
+    output=io.BytesIO()
+    with wave.open(output,'wb') as f:
+        f.setparams((1,2,RATE,0,'NONE','NONE'))
+        f.writeframes(data)
+    greeting=output.getvalue()
+    pcm(greeting)
+    return greeting
 
-def render(src,audio):
-    offset=int(os.getenv('NAME_START_MS','900'))
-    window=float(os.getenv('NAME_WINDOW','1.4'))
+def render(face,name,greeting):
+    data=pcm(greeting)
     with tempfile.TemporaryDirectory() as tmp:
-        speech=Path(tmp)/'name.mp3'
-        speech.write_bytes(audio)
+        head=Path(tmp)/'intro.h264'
+        encode(TEMPLATES/f'{face}.mp4',head,0,60,[(.12,2.40,f'Hello, {name}!')])
         out=Path(tmp)/'gift.mp4'
-        duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(speech)],timeout=6))
-        if not 0<duration<=window*1.5:
-            raise ValueError('Name too long')
-        mix=f'[1:a]atempo={max(1,duration/window)},adelay={offset}:all=1[name];[0:a][name]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=false[sound]'
-        subprocess.run(['ffmpeg','-loglevel','error','-i',str(src),'-i',str(speech),'-filter_complex',mix,
-            '-map','0:v:0','-map','[sound]','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart',str(out)],timeout=50,check=True)
+        src=f"concat:{head}|{TEMPLATES / (str(face)+'.h264')}"
+        audio=('[2:a]adelay=140:all=1,pan=stereo|c0=c0|c1=c0[hello];'
+               '[1:a][hello]amix=inputs=2:duration=first:normalize=0,'
+               'alimiter=limit=0.97:level=false:latency=1[sound]')
+        subprocess.run(['ffmpeg','-v','error','-r','24','-f','h264','-i',src,
+            '-i',str(TEMPLATES/'bed.m4a'),'-f','s16le','-ac','1','-ar',str(RATE),'-i','pipe:0',
+            '-filter_complex',audio,'-map','0:v:0','-map','[sound]','-c:v','copy','-c:a','aac',
+            '-b:a','192k','-ar','48000','-t','37.5','-movflags','+faststart',str(out)],
+            input=data,check=True,timeout=40)
+        frames=subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries',
+             'stream=nb_frames','-of','csv=p=0',str(out)],timeout=5)
+        if int(frames)!=900:raise RuntimeError('Incomplete video')
         return out.read_bytes()
+
+def valid(text,limit):
+    return isinstance(text,str) and text.isprintable() and 0<len(text.strip())<=limit
 
 class Service(BaseHTTPRequestHandler):
     def do_POST(self):
-        if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+os.environ['MEDIA_TOKEN']):
+        if not hmac.compare_digest(self.headers.get('Authorization','').encode(),('Bearer '+os.environ['MEDIA_TOKEN']).encode()):
             return self.send_error(403)
-        if self.path not in ('/voice','/movie') or not 0<int(self.headers.get('Content-Length','0'))<=1024:
-            return self.send_error(400)
+        if self.path not in ('/voice','/movie'):return self.send_error(404)
         if not slots.acquire(False):return self.send_error(429)
         try:
-            body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-            name=body['name'].strip()
-            scene,face=int(body['scene']),int(body['face'])
-            if not 1<=len(name)<=36 or face not in range(4) or scene not in range(3):
-                return self.send_error(400)
-            src=Path(os.environ.get('TEMPLATES','templates'))/f'{scene}-{face}.mp4'
-            if not src.is_file():src=src.parent/f'{scene}.mp4'
-            if self.path=='/movie' and not src.is_file():return self.send_error(503)
-            speaker=SPEAKER
-            if scene==0 and src.is_file():
-                speaker=subprocess.check_output(['ffprobe','-v','error','-show_entries','format_tags=artist','-of','default=nw=1:nk=1',str(src)],timeout=6,text=True).strip()
-                if not speaker:return self.send_error(503)
-            data=voice(name+'!',speaker)
-            if self.path=='/movie':data=render(src,data)
+            self.connection.settimeout(12)
+            length=int(self.headers.get('Content-Length','0'))
+            if not 0<length<=310000:return self.send_error(413)
+            body=json.loads(self.rfile.read(length))
+            if self.path=='/voice':
+                if not valid(body['spoken'],36):return self.send_error(400)
+                data,mime=greet(body['spoken']),'audio/wav'
+            else:
+                if type(body['face']) is not int or body['face'] not in range(4) or not valid(body['name'],22):
+                    return self.send_error(400)
+                data=render(body['face'],body['name'],base64.b64decode(body['greeting'],validate=True))
+                mime='video/mp4'
             self.send_response(200)
-            self.send_header('Content-Type','audio/mpeg' if self.path=='/voice' else 'video/mp4')
+            self.send_header('Content-Type',mime)
             self.send_header('Content-Length',str(len(data)))
             self.send_header('Cache-Control','no-store')
             self.end_headers()
             self.wfile.write(data)
-        except Exception:
-            self.send_error(502)
-        finally:
-            slots.release()
+        except (ValueError,wave.Error,EOFError,TypeError):self.send_error(422)
+        except Exception as exc:self.send_error(502,type(exc).__name__)
+        finally:slots.release()
+
 if __name__=='__main__':
-    if len(os.environ.get('MEDIA_TOKEN',''))<32:raise RuntimeError('Missing renderer token')
+    if len(os.environ.get('MEDIA_TOKEN',''))<32 or not os.getenv('OPENAI_API_KEY'):
+        raise RuntimeError('Set MEDIA_TOKEN and OPENAI_API_KEY')
     ThreadingHTTPServer(('0.0.0.0',int(os.getenv('PORT','8080'))),Service).serve_forever()

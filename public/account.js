@@ -199,11 +199,15 @@ function reviewGift(o,g){
  element('h3','Your Elf goodbye video')
  const video=element('video','')
  video.playsInline=true;video.controls=true;video.preload='metadata';video.controlsList?.add('nodownload')
- const face=[1,2,3].includes(g.draft.face)?'-'+g.draft.face:''
- const preview=g.draft.theme===0?'/forest'+face+'.mp4?v=6':'/sample.mp4'
+ const preview='/forest-gift-'+(g.draft.face+1)+'.mp4'
+ if(g.files.sample){
+  const track=document.createElement('track')
+  Object.assign(track,{kind:'captions',label:'English',srclang:'en',src:'/forest.vtt',default:true})
+  video.append(track)
+ }
  video.src=g.files.sample?preview:'/api/'+file(o.id,g.files.movie)
  if(!g.files.sample)element('small','Narrated with an AI-generated voice.')
- if(g.files.sample)element('small',g.draft.theme===0?'AI voice preview · A pause is reserved for your child’s name.':'Sandbox sample only · Personalized video is not connected yet.')
+ if(g.files.sample)element('small','Sandbox sample · AI voice with no personalized greeting. Video downloads are unavailable in this demo.')
  element('p',o.mode==='print'?'Confirm to unlock your digital files.':'Confirm to send your book to our print team.')
  if(pages.length)action(panel,"I’m happy with everything",async()=>{
   await call('confirm'+scope(g),{version:g.version});location.reload()
@@ -396,6 +400,31 @@ async function edit(o,g){
  if(admin&&g.request)element('p','Requested changes · '+g.request)
  $('remove').textContent='Remove';$('sort').append($('remove'))
  $('explain').textContent='Add 5–10 photos. Cloudflare AI writes an editable story for each photo using a small copy. Only upload photos you have permission to share.'
+ const listen=$('hearGreeting'),audio=$('greetingAudio'),status=$('voiceStatus')
+ let attempt=0
+ function resetGreeting(){
+  attempt++
+  audio.pause()
+  if(audio.src)URL.revokeObjectURL(audio.src)
+  audio.removeAttribute('src');audio.hidden=true;status.textContent=''
+ }
+ for(const id of ['kid','pronunciation'])$(id).addEventListener('input',resetGreeting)
+ listen.onclick=async()=>{
+  if(!initial().name)return $('kid').focus()
+  resetGreeting()
+  const id=attempt
+  listen.disabled=true;status.textContent='Preparing your greeting…'
+  try{
+   await flush()
+   if(id!==attempt)return
+   const clip=await call('greeting'+scope(),{version:active.version},true)
+   if(id!==attempt)return
+   audio.src=URL.createObjectURL(clip);audio.hidden=false
+   status.textContent='This greeting will play at the start of your video.'
+   await audio.play().catch(()=>{})
+  }catch(err){if(id===attempt)status.textContent=err.message}
+  finally{listen.disabled=false}
+ }
  $('pronunciation').value=pronounce
  $('pronunciation').oninput=()=>{pronounce=$('pronunciation').value}
  $('caption').oninput=()=>{
@@ -424,6 +453,15 @@ async function edit(o,g){
   $('notice').textContent='Preparing your previews…'
   try{
    await flush()
+   if(!listen.hidden){
+    $('notice').textContent='Preparing your elf’s greeting…'
+    try{await call('greeting'+scope(),{version:active.version},true)}
+    catch(err){
+     // A busy or sleeping renderer can be retried by the background job.
+     if([400,409,422].includes(err.code))throw err
+    }
+    $('notice').textContent='Preparing your previews…'
+   }
    if(!window.jspdf)await new Promise((res,rej)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=res;lib.onerror=()=>rej(Error('PDF tools failed to load'));document.head.append(lib)
    })
@@ -449,7 +487,10 @@ async function boot(){
  accountPage()
  if(admin&&!sessionStorage.staff)return login()
  element('p',query.has('paid')?'Confirming your payment…':'Opening your gifts…')
- const {items,more}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver':''))
+ const {items,more,voiceEnabled}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver':''))
+ $('hearGreeting').hidden=!voiceEnabled
+ if(!voiceEnabled)$('voiceHelp').textContent='Sandbox sample only. Personalized greetings are not connected yet.'
+
  if(query.has('paid')){
   const paid=items.find(o=>o.id===query.get('paid'))
   if(!paid){

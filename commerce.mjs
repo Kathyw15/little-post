@@ -119,6 +119,57 @@ async function requireFiles(e,oid,ids,kind){
 async function schedule(e,g){
  await e.BOX.getByName('gift:'+g.id).scheduleGift(g.id,g.version)
 }
+// Cache only within the paid order. Negative timestamps lease in-flight renders.
+async function cachedMedia(e,oid,kind,parts,preview,create){
+ const id=await digest(JSON.stringify([e.VIDEO_VERSION||'forest1',oid,kind,...parts]))
+ const old=await sql(e,'SELECT ready FROM assets WHERE id=?',id).first()
+ if(old?.ready===1)return id
+ const lease=-Date.now()
+ const claim=await sql(e,`INSERT INTO assets SELECT ?,?,?,?
+ WHERE (SELECT COUNT(*) FROM assets WHERE oid=? AND kind=?)<?
+ ON CONFLICT(id) DO UPDATE SET ready=excluded.ready WHERE assets.ready<0 AND assets.ready>?`,
+ id,oid,kind,lease,oid,kind,preview?12:60,lease+120000).run()
+ check(claim.meta.changes,429,'Preview busy or limit reached. You can still submit your gift.')
+ try{
+  const bytes=await create()
+  await e.MEDIA.put(oid+'/'+id,bytes,{httpMetadata:{contentType:kind==='movie'?'video/mp4':'audio/wav'}})
+  check((await sql(e,'UPDATE assets SET ready=1 WHERE id=? AND ready=?',id,lease).run()).meta.changes,409)
+  return id
+ }catch(err){
+  await sql(e,'DELETE FROM assets WHERE id=? AND ready=?',id,lease).run()
+  throw err
+ }
+}
+async function renderMedia(e,path,payload,mime){
+ const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(90000),redirect:'manual'})
+ check(r.status!==422,422,'Try a shorter pronunciation for your greeting.')
+ check(r.ok&&r.headers.get('content-type')?.includes(mime),503,'Video service unavailable. Please retry.')
+ return new Uint8Array(await r.arrayBuffer())
+}
+async function greeting(e,oid,d,preview=false){
+ const spoken=d.pronounce||d.name
+ check(d.name&&spoken&&!/[\p{Cc}\p{Cf}]/u.test(spoken+d.name))
+ check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Voice preview is not connected yet.')
+ const id=await cachedMedia(e,oid,'greeting',[spoken],preview,async()=>{
+  const bytes=await renderMedia(e,'voice',{spoken},'audio/wav')
+  check(bytes.length<=220000&&bytes.length>12&&new TextDecoder().decode(bytes.slice(0,4))==='RIFF',502)
+  return bytes
+ })
+ const audio=await e.MEDIA.get(oid+'/'+id)
+ check(audio,503)
+ return audio
+}
+async function giftVideo(e,oid,d){
+ const audio=await greeting(e,oid,d)
+ return cachedMedia(e,oid,'movie',[d.face,d.name,audio.key],false,async()=>{
+  const wav=new Uint8Array(await audio.arrayBuffer())
+  let s=''
+  for(let i=0;i<wav.length;i+=8192)s+=String.fromCharCode(...wav.subarray(i,i+8192))
+  const bytes=await renderMedia(e,'movie',{name:d.name,face:d.face,greeting:btoa(s)},'video/mp4')
+  check(bytes.length>12&&new TextDecoder().decode(bytes.slice(4,8))==='ftyp',502)
+  return bytes
+ })
+}
 export async function produce(e,job){
  const g=await sql(e,'SELECT * FROM gifts WHERE id=?',job.id).first()
  if(!g)return
@@ -127,15 +178,7 @@ export async function produce(e,job){
  if(g.state==='processing'&&g.version===job.version){
   const sample=e.SITE==='https://feature-guest-studio-little-post.kathytw.workers.dev'&&e.STRIPE_SECRET?.startsWith('sk_test_')&&(!e.MEDIA_URL||!e.MEDIA_TOKEN)
   if(!sample&&(!e.MEDIA_URL||!e.MEDIA_TOKEN))return 3600000
-  let movie=null
-  if(!sample){
-  const d=JSON.parse(g.draft)
-  const r=await fetch(e.MEDIA_URL+'/movie',{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({name:d.pronounce||d.name,scene:d.theme,face:d.face}),signal:AbortSignal.timeout(90000)})
-  check(r.ok&&r.headers.get('content-type')?.includes('video/mp4'))
-  const bytes=await r.arrayBuffer()
-  check(bytes.byteLength>12&&new TextDecoder().decode(bytes.slice(4,8))==='ftyp')
-  movie=await store(e,o.id,'movie',bytes,'video/mp4')
-  }
+  const movie=sample?null:await giftVideo(e,o.id,JSON.parse(g.draft))
   const result=await sql(e,"UPDATE gifts SET state='proof',files=?,version=version+1 WHERE id=? AND state='processing' AND version=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status IN ('paid','address_review') AND expires>?)",
    JSON.stringify({...JSON.parse(g.files),movie,sample:!!sample}),g.id,g.version,o.id,Date.now()).run()
   if(!result.meta.changes)return
@@ -193,7 +236,7 @@ async function route(req,e,ctx){
     ...(staff?{payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
     gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),legacy:['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
   }
-  return reply({items,more})
+  return reply({items,more,voiceEnabled:!!(e.MEDIA_URL&&e.MEDIA_TOKEN)})
  }
  const o=await sql(e,"SELECT * FROM orders WHERE id=? AND expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?)",url.searchParams.get('order')||'',now,staff?1:0,a.oid||null,a.email||null).first()
  check(o,403)
@@ -291,6 +334,11 @@ async function route(req,e,ctx){
   return reply({id:await store(e,o.id,pdf?'pdf':'photo',bytes,type)})
  }
  const b=await json(req)
+ if(path==='greeting'){
+  check(b.version===g.version,409,'Reload your latest draft.')
+  const audio=await greeting(e,o.id,JSON.parse(g.draft),true)
+  return new Response(audio.body,{headers:{'Content-Type':'audio/wav','Cache-Control':'private, no-store'}})
+ }
  if(path==='save'){
   const d=data(b.draft)
   await requireFiles(e,o.id,[d.portrait,...d.photos.map(x=>x.id)].filter(Boolean),'photo')

@@ -1,38 +1,53 @@
-"""Build once per voice, offline. Only the name is synthesized at order time."""
-import os, tempfile, subprocess
+"""One-time build. Bake all fixed captions into H.264, starting at frame 60."""
+import os, subprocess, tempfile
 from pathlib import Path
-from service import voice, SPEAKER
-BED=Path(__file__).with_name("forest-bed.m4a")
 
-LINES = [[0.1,0.8,"Hey!"],[2.5,5.68,"I had so much fun exploring your house!"],[5.95,9.35,"And guess what I noticed? You’re on the nice list!"],[9.8,12,"So I’m sending you a special gift."],[12.23,15.43,"It’s a coloring book full of our adventures!"],[15.8,20,"Whenever you miss me, just open it up, and there I’ll be."],[20.45,25.28,"Now I’m off to the North Pole for my next adventure."],[25.9,28.5,"See you next Christmas!"]]
+ROOT = Path(__file__).resolve().parent
+PUBLIC = ROOT.parent / 'public'
+FONT = PUBLIC / 'nunito/Nunito.ttf'
+TEMPLATES = Path(os.getenv('TEMPLATES', ROOT / 'templates'))
+CUES = [
+    (2.60, 5.90, 'I had so much fun exploring your house!'),
+    (6.10, 7.75, 'And guess what I noticed?'),
+    (7.75, 9.60, 'You’re on the nice list!'),
+    (10.00, 12.25, 'So I’m sending you a special gift.'),
+    (12.50, 14.35, 'It’s a coloring book'),
+    (14.35, 16.80, 'full of my adventures at your home!'),
+    (17.00, 19.15, 'I’ll mail it to you as soon as'),
+    (19.15, 21.35, 'I get back to the North Pole.'),
+    (21.60, 24.20, 'So be patient and keep an eye on the mailbox!'),
+    (24.50, 26.20, 'Whenever you miss me,'),
+    (26.20, 28.90, 'just open it up, and there I’ll be.'),
+    (29.20, 31.80, 'Now I’m off to the North Pole'),
+    (31.80, 33.80, 'for my next adventure.'),
+    (34.30, 36.90, 'See you next holiday!'),
+]
 
-def build(speak=voice):
-    folder=Path(os.getenv('TEMPLATES','templates'))
-    folder.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory(dir=folder) as tmp:
-        out=Path(tmp)/'0.mp4'
-        args=['ffmpeg','-v','error','-i',str(Path(__file__).parent/'forest.mp4')]
+def encode(source, dest, start, count, cues):
+    # Identical closed GOP streams with no B frames allow a timestamp-safe splice.
+    with tempfile.TemporaryDirectory() as work:
         filters=[]
-        for i,(start,end,text) in enumerate(LINES,1):
-            clip=Path(tmp)/f'{i}.mp3'
-            clip.write_bytes(speak(text.split('] ')[-1]))
-            args.extend(['-i',str(clip)])
-            duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(clip)]))
-            speed=max(1,duration/(end-start))
-            if speed>1.55: raise ValueError(f'Record a shorter take for line {i}')
-            filters.append(f'[{i}:a]atempo={speed},atrim=duration={end-start},adelay={round(start*1000)}:all=1[a{i}]')
-        args.extend(['-i',str(BED)])
-        filters.append(''.join(f'[a{i}]' for i in range(1,len(LINES)+1))+f'amix=inputs={len(LINES)}:normalize=0,apad=whole_dur=29,asetpts=N/SR/TB[words]')
-        filters.append(f'[words][{len(LINES)+1}:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96:level=false[a]')
-        subprocess.run(args+['-filter_complex',';'.join(filters),'-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-ar','48000','-b:a','192k','-metadata','artist='+SPEAKER,'-movflags','+faststart',str(out)],check=True)
-        # All four cuts share the same timing. Record each line only once.
-        for face in range(1,4):
-            src=Path(__file__).parent/f'forest-{face}.mp4'
-            target=Path(tmp)/f'0-{face}.mp4'
-            subprocess.run(['ffmpeg','-v','error','-i',str(src),'-i',str(out),
-                            '-map','0:v','-map','1:a','-c','copy','-metadata','artist='+SPEAKER,
-                            '-movflags','+faststart',str(target)],check=True)
-        for video in Path(tmp).glob('*.mp4'):
-            video.replace(folder/video.name)
+        for i,(begin,end,text) in enumerate(cues):
+            caption=Path(work)/f'{i}.txt'
+            caption.write_text(text, encoding='utf-8')
+            filters.append(f"drawtext=fontfile={FONT}:textfile={caption}:expansion=none:"
+                f"enable='gte(t,{begin-start})*lt(t,{end-start})':fontsize=49:fontcolor=white:"
+                "box=1:boxcolor=0x0a1833@0.88:boxborderw=15:x=(w-text_w)/2:y=h-99")
+        subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-i',str(source),
+            '-frames:v',str(count),'-an','-vf',','.join(filters),'-c:v','libx264','-pix_fmt','yuv420p',
+            '-threads','3','-preset','veryfast','-crf','17','-bf','0','-g','48','-f','h264',str(dest)],
+            check=True,timeout=240)
+
+def build():
+    TEMPLATES.mkdir(exist_ok=True,parents=True)
+    for face in range(4):
+        src=PUBLIC/f'forest-gift-{face+1}.mp4'
+        encode(src,TEMPLATES/f'{face}.h264',2.5,840,CUES)
+        # Ship only a short source intro and the original music/voice track at runtime.
+        subprocess.run(['ffmpeg','-nostdin','-y','-v','error','-i',str(src),'-t','2.5',
+            '-c:v','copy','-an',str(TEMPLATES/f'{face}.mp4')],check=True)
+        if face==0:
+            subprocess.run(['ffmpeg','-nostdin','-y','-v','error','-i',str(src),'-vn',
+                '-c:a','copy',str(TEMPLATES/'bed.m4a')],check=True)
 
 if __name__=='__main__':build()
