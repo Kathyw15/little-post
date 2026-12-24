@@ -2,13 +2,22 @@ services:
   - type: web
     name: colorelves-forest
     runtime: docker
-    branch: feature/guest-studio
+    branch: release/media-live
     dockerfilePath: ./media/Dockerfile
     dockerContext: .
-    plan: free
-    autoDeployTrigger: off
+    plan: standard
+    region: oregon
+    numInstances: 1
+    autoDeployTrigger: "off"
+    healthCheckPath: /healthz
     envVars:
       - key: MEDIA_TOKEN
         generateValue: true
       - key: OPENAI_API_KEY
         sync: false
+      - key: PAGE_SLOTS
+        value: "6"
+      - key: MOVIE_SLOTS
+        value: "1"
+      - key: VOICE_SLOTS
+        value: "2"

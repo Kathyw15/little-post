@@ -18,6 +18,7 @@ Object.assign(cfg,{
  triggers:{crons:['*/15 * * * *']},
  vars:{SITE:production?'https://colorelves.com':'http://localhost:8791'}
 })
+if(production)cfg.vars.MEDIA_URL='https://colorelves-forest.onrender.com'
 if(!production){
  delete cfg.ai;delete cfg.routes
  cfg.name='colorelves-local'

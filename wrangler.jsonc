@@ -64,7 +64,7 @@
       "binding": "AI"
     },
     "vars": {
-      "MEDIA_URL": "https://colorelves-forest.onrender.com",
+      "MEDIA_URL": "",
       "MAIL_FROM": "ColorElves <hello@colorelves.com>",
       "SITE": "https://feature-guest-studio-little-post.kathytw.workers.dev"
     },

@@ -1,4 +1,4 @@
-import {validPaymentMode} from './payment-mode.mjs'
+import {validPaymentMode,liveMedia} from './payment-mode.mjs'
 import {letter} from './letters.mjs'
 import {letterBook} from './book.mjs'
 import Stripe from 'stripe'
@@ -44,8 +44,7 @@ function stripe(e){
  return new Stripe(e.STRIPE_SECRET,{httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:1})
 }
 async function checkout(e,b,origin){
- const sandbox=origin==='https://feature-guest-studio-little-post.kathytw.workers.dev'&&e.SITE===origin&&e.STRIPE_SECRET?.startsWith('sk_test_')
- check(e.RESEND_KEY&&e.MAIL_FROM&&e.SITE&&(sandbox||(e.MEDIA_URL&&e.MEDIA_TOKEN)),503,'Checkout is not open yet.')
+ check(e.RESEND_KEY&&e.MAIL_FROM&&e.SITE&&e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Checkout is not open yet.')
  const api=stripe(e)
  check(origin===e.SITE&&validPaymentMode(e),503,'Checkout is unavailable. Please try again later.')
  const {mode,qty}=b
@@ -146,6 +145,7 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
  }
 }
 async function renderMedia(e,path,payload,mime){
+ check(new URL(e.MEDIA_URL).origin!==liveMedia||e.SITE==='https://colorelves.com',503,'Media is unavailable in this preview.')
  const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':path==='page'?'image/jpeg':'application/json'},body:path==='page'?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
  if(r.status===429)throw reply({error:'All elves are busy. Please try again shortly.'},429)
  if(!r.ok)console.error('Media endpoint failed',path,r.status)
