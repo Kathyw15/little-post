@@ -54,7 +54,7 @@ async function checkout(e,b,origin){
  const id=uid(),now=Date.now(),unit=mode==='print'?1999:2999
  let address=null,cost=0
  const params={
-  mode:'payment',client_reference_id:id,metadata:{order:id},
+  mode:'payment',allow_promotion_codes:true,client_reference_id:id,metadata:{order:id},
   success_url:e.SITE+'/?paid='+id,cancel_url:e.SITE+'/#shipping',
   line_items:[{quantity:qty,price_data:{currency:'usd',unit_amount:unit,product_data:{name:'ColorElves · '+(mode==='print'?'Self-print':'Hard Copy + Delivery')}}}]
  }
@@ -114,14 +114,19 @@ async function webhook(req,e){
  if(event.type==='charge.refunded'&&s.refunded){
   await sql(e,"UPDATE orders SET status='refunded' WHERE payment=?",s.payment_intent).run()
  }
- if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)||s.payment_status!=='paid')return reply({ok:true})
+ if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type))return reply({ok:true})
+ const discount=s.total_details?.amount_discount??0
+ const free=s.payment_status==='no_payment_required'&&s.amount_total===0&&discount>0&&s.status==='complete'
+ if(s.payment_status!=='paid'&&!free)return reply({ok:true})
  const o=await sql(e,'SELECT * FROM orders WHERE checkout=? AND id=?',s.id,s.metadata.order).first()
- check(o&&s.amount_total===o.amount&&s.currency==='usd'&&s.mode==='payment'&&s.customer_details.email)
+ // Stripe signs both amounts. Pending orders include shipping and store the pre-discount total.
+ check(Number.isSafeInteger(discount)&&discount>=0&&Number.isSafeInteger(s.amount_total)&&s.amount_total>=0)
+ check(o&&(o.status==='pending'?s.amount_total+discount:s.amount_total)===o.amount&&s.currency==='usd'&&s.mode==='payment'&&s.customer_details.email)
  const email=s.customer_details.email.toLowerCase(),ship=s.collected_information?.shipping_details||s.shipping_details
  const quote=JSON.parse(o.shipping)
  const norm=z=>(z||'').replace(/[\s-]/g,'').toUpperCase()
  const mismatch=quote&&(ship?.address?.country!==quote.country||norm(ship.address.postal_code)!==norm(quote.postcode))
- await sql(e,"UPDATE orders SET status=?,email=?,payment=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
+ await sql(e,"UPDATE orders SET status=?,email=?,payment=?,amount=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent??null,s.amount_total,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
  const claim=await sql(e,"UPDATE orders SET notified=1 WHERE id=? AND notified=0 AND status IN ('paid','address_review') RETURNING id",o.id).first()
  if(claim){
   try{await mail(e,email,o.id,'paid')}

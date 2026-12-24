@@ -21,10 +21,15 @@ const ev={type:'checkout.session.completed',livemode:false,data:{object:{metadat
 await api('stripe',ev,400)
 const pay=async (status=200)=>api('stripe',ev,status,{'stripe-signature':stripe.webhooks.generateTestHeaderString({payload:JSON.stringify(ev),secret:'whsec_local'})})
 ev.data.object.amount_total=0;await pay(400)
-ev.data.object.amount_total=3998;await pay();await pay()
+ev.data.object.amount_total=2998
+ev.data.object.total_details={amount_discount:999};await pay(400)
+ev.data.object.total_details.amount_discount=1000;await pay();await pay()
+delete ev.data.object.total_details
 const {items}=await api('orders')
+assert.equal(items[0].amount,2998)
 assert.equal(items[0].gifts[0].draft.name,draft.name)
-assert.equal(items.length,1);assert.equal(items[0].gifts.length,2)
+assert.equal(items.length,1)
+assert.equal(items[0].gifts.length,2)
 const gift=items[0].gifts[0].id,q='?order='+order+'&gift='+gift
 await api('save'+q,{draft,version:0})
 await api('save'+q,{draft,version:0},409)
@@ -152,3 +157,8 @@ await fetch(base+'/test-outbox',{method:'POST'})
 for(let n=0;n<20&&await countMail()===before;n++)await new Promise(r=>setTimeout(r,200))
 assert.equal(await countMail(),before+1)
 console.log('Durable email delivery passed')
+const freeOrder=new URL((await api('checkout',{mode:'print',qty:1,draft})).url).searchParams.get('paid')
+ev.data.object={...original,id:'cs_'+freeOrder,metadata:{order:freeOrder},status:'complete',payment_status:'no_payment_required',payment_intent:null,amount_total:0,total_details:{amount_discount:1999}}
+await pay();await pay()
+assert.ok((await api('orders')).items.some(o=>o.id===freeOrder&&o.amount===0))
+console.log('Full promotion passed')

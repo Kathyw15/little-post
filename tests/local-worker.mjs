@@ -9,6 +9,7 @@ globalThis.fetch=async(input,init)=>{
  const req=new Request(input,init),url=new URL(req.url)
  if(url.hostname==='api.stripe.com'){
   const p=new URLSearchParams(await req.text()),id=p.get('client_reference_id')
+  if(p.get('allow_promotion_codes')!=='true')throw Error('Missing promotion code field')
   return Response.json({id:'cs_'+id,url:'http://localhost:8791/?paid='+id})
  }
  if(url.hostname==='api.resend.com'){sent.push(await req.json());return Response.json({id:'test'})}
