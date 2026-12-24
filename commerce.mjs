@@ -144,7 +144,7 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
 async function renderMedia(e,path,payload,mime){
  const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':path==='page'?'image/jpeg':'application/json'},body:path==='page'?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
  if(!r.ok)console.error('Media endpoint failed',path,r.status)
- if(path==='page'&&r.status===424)throw new Response(null,{status:424})
+ if(path==='page'&&[422,424].includes(r.status))throw new Response(null,{status:424})
  check(path!=='voice'||r.status!==422,422,'Try a shorter pronunciation for your greeting.')
  check(r.ok&&r.headers.get('content-type')?.includes(mime),503,path==='capabilities'?'The illustration service is updating. Your draft is saved. Please try again later.':'Media service unavailable. Please retry.')
  return new Uint8Array(await r.arrayBuffer())
@@ -178,7 +178,7 @@ function productionStatus(g){
  const active=g.state==='processing'
  const stale=active&&Date.now()-(f.updated||0)>180000
  return {completed:f.spreads?.length||0,bookReady:!!f.book,retrying:active&&!!f.retrying,
-  canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.flareResumes||0)<4}
+  canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.printResumes||0)<4}
 }
 export async function produce(e,job){
  const g=await sql(e,'SELECT * FROM gifts WHERE id=?',job.id).first()
@@ -335,7 +335,7 @@ async function route(req,e,ctx){
   const {version}=await json(req)
   check(version===g.version&&productionStatus(g).canResume,409,'This gift has changed. Refresh the page.')
   const updated=await sql(e,`UPDATE gifts SET state='processing',version=version+1,
-   files=json_set(files,'$.updated',?,'$.retrying',0,'$.flareResumes',coalesce(json_extract(files,'$.flareResumes'),0)+1)
+   files=json_set(files,'$.updated',?,'$.retrying',0,'$.printResumes',coalesce(json_extract(files,'$.printResumes'),0)+1)
    WHERE id=? AND version=? AND state=? AND files=? RETURNING *`,Date.now(),g.id,g.version,g.state,g.files).first()
   check(updated,409,'Making progress. Refresh to see the latest page.')
   await schedule(e,updated)

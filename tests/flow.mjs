@@ -75,6 +75,7 @@ async function upload(type,body){
 }
 const photo=await upload('image/jpeg',new Uint8Array([255,216,255,217]))
 const ready={...draft,selectedVoice:true,pronounce:"JOH",photos:Array.from({length:3},()=>({id:photo,text:'A little adventure'}))}
+ready.photos[1].id=await upload('image/jpeg',new Uint8Array([255,216,42,...crypto.getRandomValues(new Uint8Array(8)),255,217]))
 const saved=await api('save'+q,{version:1,draft:ready})
 await api('greeting'+q,{version:0},409)
 const listen=async()=>await (await fetch(base+'/api/greeting'+q,{method:'POST',headers:{Origin:base,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({version:saved.version})})).text()
@@ -89,13 +90,26 @@ assert.equal(waiting.state,'processing')
 assert.equal(waiting.files,null)
 assert.equal(waiting.canResume,false)
 await api("resume"+q,{version:waiting.version},409)
-for(let n=0;n<350;n++){if((await api('orders')).items.find(x=>x.id===order).gifts[0].state==='proof')break;await new Promise(r=>setTimeout(r,100))}
+async function waitForGift(state){
+ for(let n=0;n<175;n++){
+  const gift=(await api('orders')).items.find(x=>x.id===order).gifts[0]
+  if(gift.state===state)return gift
+  await new Promise(r=>setTimeout(r,200))
+ }
+ assert.fail('Timeout waiting for '+state)
+}
+const paused=await waitForGift('delayed')
+assert.equal(paused.completed,1)
+assert.equal(paused.canResume,true)
+await api('resume'+q,{version:paused.version})
+await waitForGift('proof')
+console.log('Page 2 rejection, saved first page and resume passed')
 await api('save'+q,{version:saved.version+1,draft},409)
 const target=items[0].gifts[1].id
-const signed={version:saved.version+2}
+const signed={version:paused.version+2}
 const proof=(await api("orders")).items.find(x=>x.id===order).gifts[0]
 assert.equal(proof.files.spreads.length,3)
-assert.equal(new Set(proof.files.spreads.map(pair=>pair[1])).size,1)
+assert.equal(new Set(proof.files.spreads.map(pair=>pair[1])).size,2)
 const clip=await fetch(base+"/api/file?order="+order+"&id="+proof.files.movie,{headers:{Cookie:cookie,Range:"bytes=0-1"}})
 assert.equal(clip.status,206)
 assert.equal((await clip.arrayBuffer()).byteLength,2)
@@ -104,7 +118,7 @@ await api('confirm'+q,{version:0},409)
 await api('confirm'+q,signed)
 await api('confirm'+q,signed,409)
 assert.equal((await fetch(base+'/api/file?order='+order+'&id='+pdf,{headers:{Cookie:cookie}})).status,200)
-const copy={version:0,source:gift,sourceVersion:saved.version+3}
+const copy={version:0,source:gift,sourceVersion:signed.version+1}
 await api('duplicate?order='+order+'&gift='+target,copy)
 await api('change'+q,{note:'Change the name'})
 await api('manage'+q,{action:'remake'},409)

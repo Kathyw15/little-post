@@ -65,16 +65,60 @@ def request_page(photo,reference,model):
             raise PageRejected() from None
         raise
 
-def drawing(photo):
-    data=request_page(png(io.BytesIO(photo)),True,page_model())
-    image=Image.open(io.BytesIO(data)).convert('L')
-    ink=image.filter(ImageFilter.MedianFilter(3)).point(lambda x:255 if x<157 else 0)
+class PageInvalid(Exception):
+    """The stage name is safe to log. Never log image data or provider text."""
+
+def finish_page(data):
+    try:
+        with Image.open(io.BytesIO(data)) as src:
+            rgba=src.convert('RGBA')
+            white=Image.new('L',src.size,255)
+            white.paste(rgba.convert('L'),mask=rgba.getchannel('A'))
+    except (ValueError,OSError,Image.DecompressionBombError) as exc:
+        raise PageInvalid('output_decode') from exc
+
+    # Estimate the paper and darkest strokes, ignoring isolated pixel noise.
+    hist=white.histogram()
+    pixels=white.width*white.height
+    cut=max(1,pixels//2000)
+    def quantile(count):
+        for level,n in enumerate(hist):
+            count-=n
+            if count<=0:return level
+        return 255
+    dark,paper=quantile(cut),quantile(pixels-cut+1)
+    if paper-dark<12:
+        raise PageInvalid('empty_or_uniform')
+    threshold=round(dark+.61*(paper-dark))
+    ink=white.point(lambda x:255 if x<threshold else 0)
+    coverage=ink.histogram()[255]/pixels
+    # Recover overfilled strokes locally before rejecting a genuinely solid page.
+    if coverage>.34:
+        narrower=white.point(lambda x:255 if x<dark+.28*(paper-dark) else 0)
+        if narrower.histogram()[255]/pixels>.34:
+            # Remove large dark fills while keeping their edges and fine strokes.
+            interior=narrower.filter(ImageFilter.MinFilter(9))
+            narrower.paste(0,mask=interior)
+        ink=narrower
     bounds=ink.getbbox()
-    if not bounds or not 1<ink.resize((1,1),Image.Resampling.BOX).getpixel((0,0))<75:
-        raise ValueError('Check page contrast')
+    if not bounds or ink.histogram()[255]/pixels>.45:
+        raise PageInvalid('no_printable_lines')
+    if bounds[2]-bounds[0]<white.width*.05 or bounds[3]-bounds[1]<white.height*.05:
+        raise PageInvalid('insufficient_extent')
     art=ImageOps.contain(ImageOps.invert(ink.crop(bounds)),(1100,1450),Image.Resampling.LANCZOS)
     page=Image.new('RGB',(1275,1650),'white')
     page.paste(art,((1275-art.width)//2,(1650-art.height)//2))
     out=io.BytesIO()
     page.save(out,'JPEG',quality=96)
     return out.getvalue()
+
+def drawing(photo):
+    try:
+        source=png(io.BytesIO(photo))
+    except (OSError,ValueError) as exc:
+        raise PageInvalid('input_decode') from exc
+    try:
+        data=request_page(source,True,page_model())
+    except (ValueError,TypeError,KeyError,IndexError) as exc:
+        raise PageInvalid('provider_payload') from exc
+    return finish_page(data)

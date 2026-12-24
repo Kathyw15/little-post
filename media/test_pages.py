@@ -53,3 +53,23 @@ def test_page():
         assert provider.call_count==4
 
 if __name__=='__main__':test_page();test_model()
+
+def test_print_finishing():
+    from PIL import ImageOps
+    def encode(img):
+        buf=io.BytesIO()
+        img.save(buf,'PNG')
+        return buf.getvalue()
+    for path in sorted(pages.REFERENCE.parent.glob('*.png')):
+        gray=Image.open(path).convert('L')
+        reference=pages.finish_page(encode(gray))
+        transparent=Image.new('RGBA',gray.size,'black')
+        transparent.putalpha(ImageOps.invert(gray))
+        assert pages.finish_page(encode(transparent))==reference
+        assert pages.finish_page(encode(gray.point(lambda x:180+75*x/255)))==reference
+    for bad in (b'bad',encode(Image.new('L',(300,500),255)),encode(Image.new('L',(300,500),0))):
+        try:pages.finish_page(bad)
+        except pages.PageInvalid:pass
+        else:raise AssertionError('Invalid page accepted')
+
+if __name__=='__main__':test_print_finishing()
