@@ -18,6 +18,19 @@ def fields(req):
     msg=BytesParser(policy=default).parsebytes(b'Content-Type: '+req.get_header('Content-type').encode()+b'\r\n\r\n'+req.data)
     return [(part.get_param('name',header='content-disposition'),part.get_payload(decode=True)) for part in msg.iter_parts() if part.get_filename()]
 
+def test_model():
+    src=io.BytesIO()
+    Image.new('RGB',(300,500),'blue').save(src,'JPEG')
+    with patch.dict(os.environ,OPENAI_API_KEY='offline',PAGE_MODEL='gpt-image-1.5'),patch('urllib.request.urlopen',side_effect=[error('invalid_value','model'),sample()]) as provider:
+        assert pages.drawing(src.getvalue()).startswith(b'\xff\xd8')
+        assert provider.call_count==2
+        for call,expected in zip(provider.call_args_list,['gpt-image-2.6-flare','gpt-image-2.5-flare']):
+            req=call.args[0]
+            assert b'name="model"\r\n\r\n'+expected.encode()+b'\r\n' in req.data
+            assert len(fields(req))==2
+    with patch.dict(os.environ,PAGE_MODEL=''):
+        assert pages.page_model()=='gpt-image-2.6-flare'
+
 def test_page():
     src=io.BytesIO()
     Image.new('RGB',(360,640),'orange').save(src,'JPEG')
@@ -39,4 +52,4 @@ def test_page():
         else:raise AssertionError('Expected rejection')
         assert provider.call_count==4
 
-if __name__=='__main__':test_page()
+if __name__=='__main__':test_page();test_model()

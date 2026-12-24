@@ -178,7 +178,7 @@ function productionStatus(g){
  const active=g.state==='processing'
  const stale=active&&Date.now()-(f.updated||0)>180000
  return {completed:f.spreads?.length||0,bookReady:!!f.book,retrying:active&&!!f.retrying,
-  canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.resumes||0)<4}
+  canResume:!!f.stories&&(stale||g.state==='delayed')&&(f.flareResumes||0)<4}
 }
 export async function produce(e,job){
  const g=await sql(e,'SELECT * FROM gifts WHERE id=?',job.id).first()
@@ -335,7 +335,7 @@ async function route(req,e,ctx){
   const {version}=await json(req)
   check(version===g.version&&productionStatus(g).canResume,409,'This gift has changed. Refresh the page.')
   const updated=await sql(e,`UPDATE gifts SET state='processing',version=version+1,
-   files=json_set(files,'$.updated',?,'$.retrying',0,'$.resumes',coalesce(json_extract(files,'$.resumes'),0)+1)
+   files=json_set(files,'$.updated',?,'$.retrying',0,'$.flareResumes',coalesce(json_extract(files,'$.flareResumes'),0)+1)
    WHERE id=? AND version=? AND state=? AND files=? RETURNING *`,Date.now(),g.id,g.version,g.state,g.files).first()
   check(updated,409,'Making progress. Refresh to see the latest page.')
   await schedule(e,updated)

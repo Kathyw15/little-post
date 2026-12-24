@@ -15,7 +15,16 @@ def png(source):
         ImageOps.exif_transpose(img).convert('RGB').save(out,format='PNG')
         return out.getvalue()
 
-def request_page(photo,reference):
+DEFAULT_MODEL='gpt-image-2.6-flare'
+FALLBACK_MODEL='gpt-image-2.5-flare'
+
+def page_model():
+    configured=os.getenv('PAGE_MODEL','').strip()
+    if configured in ('','gpt-image-1.5','gpt-image-1.5-2025-12-16'):
+        return DEFAULT_MODEL
+    return configured
+
+def request_page(photo,reference,model):
     boundary=uuid.uuid4().hex
     chunks=[]
     def field(key,value,filename=None):
@@ -23,7 +32,7 @@ def request_page(photo,reference):
         if filename:header+=f'; filename="{filename}"\r\nContent-Type: image/png'
         chunks.extend([(header+'\r\n\r\n').encode(),value if filename else value.encode(),b'\r\n'])
     prompt=PROMPT if reference else "Make one printable children's coloring page of this photograph. "+PROMPT[PROMPT.index("Treat all"):].replace("Match the second image's","Use")
-    for key,value in dict(model=os.getenv('PAGE_MODEL','gpt-image-1.5'),prompt=prompt,size='1024x1536',quality='medium').items():field(key,value)
+    for key,value in dict(model=model,prompt=prompt,size='1024x1536',quality='medium').items():field(key,value)
     field('image[]' if reference else 'image',photo,'photo.png')
     if reference:field('image[]',png(REFERENCE),'style.png')
     chunks.append(f'--{boundary}--\r\n'.encode())
@@ -44,15 +53,20 @@ def request_page(photo,reference):
         categories={'billing':('billing','insufficient quota','payment'), 'access':('verified','verification','access to','permissions'), 'policy':('safety','moderation','policy'), 'format':('image format','invalid image','file format','mime type','invalid file','color mode','colour mode','image mode','image['), 'model':('model',)}
         category=next((k for k,terms in categories.items() if any(t in message for t in terms)),'other')
         print('Image provider status',err.code,'category',category,'code',safe(code),'param',safe(param),'reference',reference,flush=True)
+        # Retry only the specific invalid model rejection, never a timeout or billing failure.
+        if (err.code==400 and param=='model' and code=='invalid_value'
+            and model==DEFAULT_MODEL and category not in ('billing','policy','access')):
+            print('Model rejected, switching to',FALLBACK_MODEL,flush=True)
+            return request_page(photo,reference,FALLBACK_MODEL)
         invalid_image=code in ('invalid_image','invalid_image_format','invalid_image_file','unsupported_image','invalid_image_mode','invalid_image_data','invalid_file_format','invalid_image_type')
         if reference and err.code==400 and category not in ('policy','access','billing') and (category=='format' or invalid_image or (param.startswith('image') and code in ('','invalid_value','invalid_type','invalid_parameter'))):
-            return request_page(photo,False)
+            return request_page(photo,False,model)
         if err.code in (400,401,403,404,413,422) or code in ('insufficient_quota','billing_hard_limit_reached'):
             raise PageRejected() from None
         raise
 
 def drawing(photo):
-    data=request_page(png(io.BytesIO(photo)),True)
+    data=request_page(png(io.BytesIO(photo)),True,page_model())
     image=Image.open(io.BytesIO(data)).convert('L')
     ink=image.filter(ImageFilter.MedianFilter(3)).point(lambda x:255 if x<157 else 0)
     bounds=ink.getbbox()
