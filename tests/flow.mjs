@@ -51,6 +51,9 @@ ev.data.object=original
 const queue=await api('orders?mode=deliver',null,200,{Authorization:'Bearer local-only'})
 assert.ok(queue.items.some(o=>o.id===did&&o.gifts.length===2))
 assert.ok(queue.items.every(o=>o.mode==='deliver'))
+assert.ok(queue.counts.total>0)
+assert.ok(!(await api("orders?mode=deliver&queue=ready",null,200,{Authorization:"Bearer local-only"})).items.some(o=>o.id===did))
+await api("quote?order="+did,{},409,{Authorization:"Bearer local-only"})
 await api('save'+q,{draft,version:1},403)
 console.log('Guest checkout, totals, signature, replay, draft isolation, shipping and magic links passed')
 // Exercise an approved identical duplicate and keep a later remake private.

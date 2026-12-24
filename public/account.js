@@ -3,7 +3,8 @@ const admin=query.has('admin')
 const offset=Number(query.get('offset')||0)
 const suffix=offset?'&offset='+offset:''
 const hardcopy=admin&&query.get('mode')==='deliver'
-const hub=admin?'/?admin'+(hardcopy?'&mode=deliver':''):'/?orders'
+const queueFilter=hardcopy&&['ready','address'].includes(query.get('queue'))?'&queue='+query.get('queue'):''
+const hub=admin?'/?admin'+(hardcopy?'&mode=deliver'+queueFilter:''):'/?orders'
 const records=new WeakMap(),captions=new WeakMap()
 let selectedVoice=false,voice=0,voiceEnabled=false,active,order,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
 const panel=$('account')
@@ -509,11 +510,21 @@ function giftActions(o,g){
   }catch{location.href='mailto:?subject=ColorElves&body='+encodeURIComponent(url)}
  },'share')
 }
-function dashboard(items,more){
+function dashboard(items,more,counts){
  accountPage()
  element('span',admin?'ColorElves team':'Welcome back').className='script'
  element('h2',admin?'Order queue':'My Elf Gifts')
  if(admin)element('a',hardcopy?'Show all orders':'Hard copy orders').href=hardcopy?'/?admin':'/?admin&mode=deliver'
+ if(hardcopy&&counts){
+  const nav=element('p','')
+  for(const [key,label] of [['total','All hard copies'],['ready','Ready for review'],['address','Address issues']]){
+   const tail=key==='total'?'':'&queue='+key
+   const link=element(tail===queueFilter?'strong':'a',label+' ('+counts[key]+')',nav)
+   if(tail!==queueFilter)link.href='/?admin&mode=deliver'+tail
+   if(key!=='address')nav.append(' · ')
+  }
+  element('small','Manual review only. Checking costs does not send books to print.')
+ }
  if(!items.length)element('p','No active gifts found.')
  if(!admin)action(panel,'Find more orders by email',login)
  for(const o of items){
@@ -527,6 +538,16 @@ function dashboard(items,more){
    if(o.address){
     const address=o.address.address
     element('p',[o.address.name,address.line1,address.line2,address.city,address.state,address.postal_code,address.country,o.shipping.service].filter(Boolean).join(' · '),group)
+   }
+   if(o.mode==='deliver'&&o.status==='paid'&&o.gifts.length===o.qty&&o.gifts.every(g=>g.state==='approved')){
+    const price=element('p','',group)
+    action(group,'Check Lulu cost',async()=>{
+     price.textContent='Checking…'
+     try{
+      const r=await call('quote?order='+encodeURIComponent(o.id),{})
+      price.textContent=['Lulu estimate incl. tax '+usd(r.total),r.shipping!=null&&'Shipping before tax '+usd(r.shipping),r.tax!=null&&'Tax '+usd(r.tax)].filter(Boolean).join(' · ')
+     }catch(err){price.textContent=err.message}
+    })
    }
    if(o.payment)element('a','View payment or refund in Stripe',group).href='https://dashboard.stripe.com/'+(o.test?'test/':'')+'payments/'+encodeURIComponent(o.payment)
    if(o.status==='address_review')action(group,'Confirm shipping address reviewed',async()=>{
@@ -693,7 +714,7 @@ async function boot(){
  accountPage()
  if(admin&&!sessionStorage.staff)return login()
  element('p',query.has('paid')?'Confirming your payment…':'Opening your gifts…')
- const {items,more,voiceEnabled:enabled}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver':''))
+ const {items,more,counts,voiceEnabled:enabled}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver'+queueFilter:''))
  voiceEnabled=enabled
  if(query.has('paid')){
   const paid=items.find(o=>o.id===query.get('paid'))
@@ -720,7 +741,7 @@ async function boot(){
   if(g&&g.state===(admin?'remaking':'draft'))return edit(o,g)
  }
  if(!admin&&!query.has('list')&&items.length===1&&items[0].gifts.length===1)return statusPage(items[0],items[0].gifts[0])
- dashboard(items,more)
+ dashboard(items,more,counts)
 }
 boot().catch(err=>{
  if(err.code===401){if(admin)delete sessionStorage.staff;login();return}

@@ -1,3 +1,4 @@
+import {quoteCost} from './lulu-cost.mjs'
 import {isLiveKey,validPaymentMode,liveMedia} from './payment-mode.mjs'
 import {letter} from './letters.mjs'
 import {interior} from './public/keepsake.mjs'
@@ -336,7 +337,11 @@ async function route(req,e,ctx){
  const offset=Number(url.searchParams.get('offset')||0)
  check(Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000)
  const hardcopy=staff&&url.searchParams.get('mode')==='deliver'
- const scope=staff?(hardcopy?"mode='deliver'":"1"):a.oid?'id=?':'email=?'
+ const ready="status='paid' AND (SELECT COUNT(*) FROM gifts WHERE oid=orders.id AND state='approved')=orders.qty"
+ const filter=url.searchParams.get('queue')
+ const condition=filter==='ready'?ready:filter==='address'?"status='address_review'":"1"
+ const counts=hardcopy?await sql(e,`SELECT COUNT(*) AS total, COUNT(CASE WHEN ${ready} THEN 1 END) AS ready, COUNT(CASE WHEN status='address_review' THEN 1 END) AS address FROM orders WHERE mode='deliver' AND expires>? AND status IN ('paid','address_review')`,now).first():undefined
+ const scope=staff?(hardcopy?"mode='deliver' AND "+condition:"1"):a.oid?'id=?':'email=?'
  const orders=await rows(e,`SELECT * FROM orders WHERE ${scope} AND expires>? AND status IN ('paid','address_review') ORDER BY created DESC,id LIMIT 41 OFFSET ?`,...(staff?[]:[a.oid||a.email]),now,offset)
   const more=orders.length>40
   orders.splice(40)
@@ -346,13 +351,23 @@ async function route(req,e,ctx){
   for(const o of orders){
    const gifts=all.filter(g=>g.oid===o.id)
    items.push({id:o.id,mode:o.mode,status:o.status,expires:o.expires,amount:o.amount,
-    ...(staff?{payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
+    ...(staff?{qty:o.qty,payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
     gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),...productionStatus(g),legacy:!JSON.parse(g.files)?.stories&&['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
   }
-  return reply({items,more,voiceEnabled:!!(e.MEDIA_URL&&e.MEDIA_TOKEN)})
+  return reply({items,more,counts,voiceEnabled:!!(e.MEDIA_URL&&e.MEDIA_TOKEN)})
  }
  const o=await sql(e,"SELECT * FROM orders WHERE id=? AND expires>? AND status IN ('paid','address_review') AND (?=1 OR id=? OR email=?)",url.searchParams.get('order')||'',now,staff?1:0,a.oid||null,a.email||null).first()
  check(o,403)
+ if(post&&path==='quote'){
+  check(staff,403)
+  check(o.mode==='deliver'&&o.status==='paid',409)
+  const approved=await sql(e,"SELECT COUNT(*) AS n FROM gifts WHERE oid=? AND state='approved'",o.id).first()
+  check(approved.n===o.qty,409,'All books must be approved first.')
+  try{
+   const quote=await quoteCost(e,o)
+   return reply(quote,quote.error?503:200)
+  }catch{return reply({error:'Cost lookup unavailable. Retry later.'},503)}
+ }
  if(post&&staff&&path==='address'){
   const result=await sql(e,"UPDATE orders SET status='paid' WHERE id=? AND status='address_review'",o.id).run()
   check(result.meta.changes,409)
