@@ -5,7 +5,7 @@ const suffix=offset?'&offset='+offset:''
 const hardcopy=admin&&query.get('mode')==='deliver'
 const hub=admin?'/?admin'+(hardcopy?'&mode=deliver':''):'/?orders'
 const records=new WeakMap(),captions=new WeakMap()
-let active,order,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
+let voice=0,voiceEnabled=false,active,order,writing=Promise.resolve(),saveTimer,detail=56,pronounce='',changed=false,revision=0
 const panel=$('account')
 function element(tag,text,parent=panel){
  const el=document.createElement(tag)
@@ -33,7 +33,7 @@ async function call(path,b,raw=false){
 const scope=(g=active)=>'?order='+g.oid+'&gift='+g.id
 const file=(oid,id)=>'file?order='+oid+'&id='+id
 function initial(){
- return {name:$('kid').value.trim(),theme,face:Math.max(0,heads.indexOf(portrait)),award:$('honor').selectedIndex,custom:$('ownHonor').value,detail,pronounce,photos:[],portrait:''}
+ return {name:$('kid').value.trim(),theme,face:Math.max(0,heads.indexOf(portrait)),award:$('honor').selectedIndex,custom:$('ownHonor').value,detail,pronounce,voice,photos:[],portrait:''}
 }
 $('order').onsubmit=async e=>{
  e.preventDefault()
@@ -98,7 +98,7 @@ async function prefill(o,g){
  await artReady
  if(!heads.length)throw Error('Cover artwork unavailable. Reload to try again.')
  document.querySelector('[name=mode][value='+o.mode+']').checked=true
- $('kid').value=d.name;theme=d.theme;detail=d.detail;pronounce=d.pronounce
+ $('kid').value=d.name;theme=d.theme;detail=d.detail;pronounce=d.pronounce;voice=d.voice||0
  $('honor').selectedIndex=d.award;$('ownHonor').value=d.custom
  $('ownHonor').hidden=$('honor').value!=='custom'
  useFace(d.portrait?await restore(d.portrait):heads[d.face],!!d.portrait)
@@ -115,6 +115,7 @@ function syncStory(){
  $('aiStatus').textContent=waiting?'Your elf is writing…':text?'Edit any words you like.':'No text yet. Write a sentence for this photo.'
 }
 function showPhoto(i){
+ $('dayTitle').textContent='Day '+(i+1)+' · Your story'
  currentPhoto=photos[i]
  const left=document.createElement('div'),right=document.createElement('div')
  left.className='story';right.className='drawing'
@@ -179,6 +180,8 @@ function reviewGift(o,g){
  viewer.className='proofBook'
  let index=0
  const img=element('img','',viewer)
+ const line=element('img','',viewer)
+ line.hidden=true
  const controls=element('div','')
  controls.className='proofControls'
  const prev=action(controls,'←',()=>draw(index-1))
@@ -188,7 +191,14 @@ function reviewGift(o,g){
  function draw(i){
   index=(i+pages.length)%pages.length
   img.alt='Story and coloring page '+(index+1)
-  img.src='/api/'+file(o.id,pages[index])
+  const spread=pages[index],pair=Array.isArray(spread)
+  viewer.classList.toggle('twoPages',pair)
+  img.src='/api/'+file(o.id,pair?spread[0]:spread)
+  line.hidden=!pair
+  if(pair){
+   line.src='/api/'+file(o.id,spread[1])
+   line.alt='Coloring page '+(index+1)
+  }
   label.textContent='Day '+(index+1)+' of '+pages.length
  }
  let start
@@ -208,6 +218,7 @@ function reviewGift(o,g){
  video.src=g.files.sample?preview:'/api/'+file(o.id,g.files.movie)
  if(!g.files.sample)element('small','Narrated with an AI-generated voice.')
  if(g.files.sample)element('small','Sandbox sample · AI voice with no personalized greeting. Video downloads are unavailable in this demo.')
+ element('h3','Your cover & certificate');artwork()
  element('p',o.mode==='print'?'Confirm to unlock your digital files.':'Confirm to send your book to our print team.')
  if(pages.length)action(panel,"I’m happy with everything",async()=>{
   await call('confirm'+scope(g),{version:g.version});location.reload()
@@ -230,18 +241,49 @@ async function statusPage(o,g){
  }
  const ready=['approved','shipped'].includes(g.state)&&(g.files?.movie||g.files?.sample)&&g.files.book&&g.files.award
  if(g.state==='proof'){
-  moment('One last look','Flip through each page and watch your video before you confirm.')
-  orderLink();await prefill(o,g);artwork();reviewGift(o,g)
+  moment('Your gift is ready!', 'A little holiday magic for '+g.draft.name+'.')
+  panel.classList.add('unwrapped')
+  orderLink()
+  if(!g.files.stories){
+   action(panel,'Reopen with new illustrations',async()=>{
+    if(!confirm('Replace the old preview with a draft? Your photos and stories will be kept.'))return
+    await call('refresh'+scope(g),{version:g.version})
+    location.replace('/?gift='+g.id+suffix)
+   })
+  }
+  const ribbon=element('div','')
+  ribbon.className='ribbon'
+  const open=action(panel,'Unwrap my gift →',async()=>{
+   await prefill(o,g)
+   ribbon.remove();open.remove()
+   panel.classList.add('opened')
+   panel.querySelector('p').textContent='Check every page and watch your video before confirming.'
+   reviewGift(o,g)
+  })
+  open.className='cta'
   return
  }
  const draft=g.state==='draft'
  const review=['review','remaking'].includes(g.state)
  const who=g.draft.name||'your child'
  moment(ready?(o.mode==='print'?'Your gift is ready!':g.state==='shipped'?'Your book has shipped!':'Thank you for confirming!'):draft?'Let’s make it yours':review?'Your change is with our team':'Your gift is in the works',
- ready&&o.mode==='deliver'?(g.state==='shipped'?'Tracking · '+g.tracking:'Your printed book order is with our print team. We’ll email you when it ships.'):ready?'A little Christmas magic for '+who+'. Your downloads are below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'This is taking a little longer. We’ll email you when everything is ready.':'We’ve started making your coloring book and Elf goodbye video. You can close this page. We’ll email you when both are ready.')
+ ready&&o.mode==='deliver'?(g.state==='shipped'?'Tracking · '+g.tracking:'Your printed book order is with our print team. We’ll email you when it ships.'):ready?'A little Christmas magic for '+who+'. Your downloads are below.':draft?'Your choices are saved. Pick up where you left off.':review?'We’ll email you when your updated gift is ready.':g.state==='delayed'?'This is taking a little longer. We’ll email you when everything is ready.':'Your elf is putting the finishing touches on your gift.')
  orderLink()
 
- if(g.state==='processing')element('div','✦').className='making'
+ if(g.state==='processing'){
+  const total=g.draft.photos.length
+  const progress=element('progress','')
+  progress.max=total+2;progress.setAttribute('aria-label','Gift progress')
+  const stage=element('strong','')
+  function track(done){
+   progress.value=done+1
+   stage.textContent=done<total?'Illustrating your book · '+done+' of '+total+' pages ready':'Finishing your book and video…'
+  }
+  track(g.completed||0)
+  element('small','It usually takes 3–5 minutes. If it takes longer, check back later. We’ll email you when it’s ready.')
+  element('div','').className='festive'
+  panel.track=track
+ }
  await prefill(o,g)
  if(g.draft.name)artwork()
  if(draft)action(panel,'Customize my gift →',()=>location.assign('/?gift='+g.id+suffix)).className='cta'
@@ -257,6 +299,7 @@ async function statusPage(o,g){
    const next=current?.gifts.find(x=>x.id===g.id)
    if(!next)return dashboard(r.items,r.more)
    if(next.state!==g.state)return statusPage(current,next)
+   if(next.state==="processing")panel.track?.(next.completed||0)
   }catch(err){if(err.code===401)return login()}
   setTimeout(refresh,20000)
  },4000)
@@ -399,34 +442,8 @@ async function edit(o,g){
 
  if(admin&&g.request)element('p','Requested changes · '+g.request)
  $('remove').textContent='Remove';$('sort').append($('remove'))
- $('explain').textContent='Add 5–10 photos. Cloudflare AI writes an editable story for each photo using a small copy. Only upload photos you have permission to share.'
- const listen=$('hearGreeting'),audio=$('greetingAudio'),status=$('voiceStatus')
- let attempt=0
- function resetGreeting(){
-  attempt++
-  audio.pause()
-  if(audio.src)URL.revokeObjectURL(audio.src)
-  audio.removeAttribute('src');audio.hidden=true;status.textContent=''
- }
- for(const id of ['kid','pronunciation'])$(id).addEventListener('input',resetGreeting)
- listen.onclick=async()=>{
-  if(!initial().name)return $('kid').focus()
-  resetGreeting()
-  const id=attempt
-  listen.disabled=true;status.textContent='Preparing your greeting…'
-  try{
-   await flush()
-   if(id!==attempt)return
-   const clip=await call('greeting'+scope(),{version:active.version},true)
-   if(id!==attempt)return
-   audio.src=URL.createObjectURL(clip);audio.hidden=false
-   status.textContent='This greeting will play at the start of your video.'
-   await audio.play().catch(()=>{})
-  }catch(err){if(id===attempt)status.textContent=err.message}
-  finally{listen.disabled=false}
- }
- $('pronunciation').value=pronounce
- $('pronunciation').oninput=()=>{pronounce=$('pronunciation').value}
+ $('explain').textContent='Choose 5–10 photos. Each one becomes a day in your book.'
+ voicePicker()
  $('caption').oninput=()=>{
   typed.add(currentPhoto);captions.set(currentPhoto,$('caption').value)
   $('photoText').classList.toggle('long',$('caption').value.length>90)
@@ -438,7 +455,7 @@ async function edit(o,g){
  for(const [id,delta] of [['earlier',-1],['later',1]])$(id).onclick=()=>{
   const i=Array.from($('list').children).findIndex(b=>b.getAttribute('aria-pressed')==='true')
   const j=i+delta;if(!photos[j])return
-  ;[photos[i],photos[j]]=[photos[j],photos[i]];render();selectPhoto(j);queueSave()
+  moveDay(i,j)
  }
  $('builder').addEventListener('input',e=>{if(e.target.type!=='file')queueSave()})
  $('builder').addEventListener('click',e=>{if(e.target.closest('#avatars button:not(#choose),#styles button'))queueSave()})
@@ -449,11 +466,12 @@ async function edit(o,g){
   const empty=photos.findIndex(p=>!captions.get(p)?.trim())
   if(empty>=0){selectPhoto(empty);$('caption').focus();return}
   lock(true)
+  $('greetingAudio').pause()
   $('notice').className='working'
   $('notice').textContent='Preparing your previews…'
   try{
    await flush()
-   if(!listen.hidden){
+   if(voiceEnabled){
     $('notice').textContent='Preparing your elf’s greeting…'
     try{await call('greeting'+scope(),{version:active.version},true)}
     catch(err){
@@ -465,7 +483,7 @@ async function edit(o,g){
    if(!window.jspdf)await new Promise((res,rej)=>{
     const lib=document.createElement('script');lib.src='pdf.js';lib.onload=res;lib.onerror=()=>rej(Error('PDF tools failed to load'));document.head.append(lib)
    })
-   const {prepareGift}=await import('./render.mjs?v=32')
+   const {prepareGift}=await import('./render.mjs?v=41')
    await prepareGift()
    location.replace(admin?hub+suffix:'/?status='+active.id+suffix)
   }catch(error){$('notice').className='';$('notice').textContent=error.message;lock(false);updateMake()}
@@ -487,10 +505,8 @@ async function boot(){
  accountPage()
  if(admin&&!sessionStorage.staff)return login()
  element('p',query.has('paid')?'Confirming your payment…':'Opening your gifts…')
- const {items,more,voiceEnabled}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver':''))
- $('hearGreeting').hidden=!voiceEnabled
- if(!voiceEnabled)$('voiceHelp').textContent='Sandbox sample only. Personalized greetings are not connected yet.'
-
+ const {items,more,voiceEnabled:enabled}=await call('orders?offset='+offset+(hardcopy?'&mode=deliver':''))
+ voiceEnabled=enabled;$('voices').hidden=!enabled
  if(query.has('paid')){
   const paid=items.find(o=>o.id===query.get('paid'))
   if(!paid){
@@ -522,3 +538,56 @@ boot().catch(err=>{
  if(err.code===401){if(admin)delete sessionStorage.staff;login();return}
  accountPage();element('p',err.message);action(panel,'Try again',()=>location.reload())
 })
+function voicePicker(){
+ const audio=$('greetingAudio'),status=$('voiceStatus'),buttons=[$('warm'),$('bright')]
+ const refresh=$('newPair'),input=$('pronunciation')
+ input.value=pronounce
+ let clips=[],epoch=0,timer
+ const mark=()=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===voice%2)))
+ function reset(){
+  epoch++;audio.pause();audio.removeAttribute('src')
+  clips.forEach(url=>URL.revokeObjectURL(url));clips=[]
+  buttons.forEach(b=>b.disabled=true)
+ }
+ async function load(){
+  clearTimeout(timer)
+  if(!photos.length||!initial().name||busy||!voiceEnabled)return
+  reset()
+  const run=epoch,base=voice-voice%2
+  refresh.disabled=true;mark()
+  status.textContent='Preparing two greetings…'
+  try{
+   await flush()
+   if(run!==epoch)return
+   const results=await Promise.allSettled(buttons.map(async(b,i)=>{
+    const clip=await call('greeting'+scope(),{voice:base+i,version:active.version},true)
+    if(run===epoch){clips[i]=URL.createObjectURL(clip);b.disabled=false}
+   }))
+   if(run!==epoch)return
+   const failed=results.find(x=>x.status==='rejected')
+   if(!clips[voice%2]&&clips[1-voice%2]){voice=base+1-voice%2;mark();queueSave()}
+   status.textContent=failed?failed.reason.message:'Tap to listen and select. Your choice is marked ✓.'
+  }catch(err){if(run===epoch)status.textContent=err.message}
+  finally{if(run===epoch){refresh.disabled=busy;refresh.textContent=clips.length?'↻ New pair':'↻ Try again'}}
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  if(!clips[i]||busy)return
+  voice=voice-voice%2+i;mark();queueSave()
+  audio.src=clips[i];audio.play().catch(()=>{audio.hidden=false})
+ })
+ refresh.onclick=()=>{
+  if(clips.length){
+   if(voice>=10){status.textContent='You’ve reached the last pair for this name.';return}
+   voice=voice-voice%2+2;queueSave()
+  }
+  load()
+ }
+ function defer(){
+  reset();clearTimeout(timer)
+  timer=setTimeout(load,950)
+ }
+ $('kid').addEventListener('input',()=>{voice=0;defer()})
+ input.oninput=()=>{pronounce=input.value;voice=0;defer()}
+ window.onFirstPhoto=defer
+ if(photos.length)defer()
+}

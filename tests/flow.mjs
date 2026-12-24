@@ -82,16 +82,18 @@ const heard=await listen()
 assert.match(heard,/^RIFF/)
 assert.equal(await listen(),heard)
 const pdf=await upload('application/pdf','%PDF-test')
-const files={spreads:ready.photos.map(p=>p.id),book:pdf,award:pdf,version:saved.version}
+const files={stories:ready.photos.map(p=>p.id),cover:photo,award:pdf,version:saved.version}
 await api('submit'+q,files)
 const waiting=(await api('orders')).items.find(x=>x.id===order).gifts[0]
 assert.equal(waiting.state,'processing')
 assert.equal(waiting.files,null)
-for(let n=0;n<75;n++){if((await api('orders')).items.find(x=>x.id===order).gifts[0].state==='proof')break;await new Promise(r=>setTimeout(r,100))}
+for(let n=0;n<250;n++){if((await api('orders')).items.find(x=>x.id===order).gifts[0].state==='proof')break;await new Promise(r=>setTimeout(r,100))}
 await api('save'+q,{version:saved.version+1,draft},409)
 const target=items[0].gifts[1].id
 const signed={version:saved.version+2}
 const proof=(await api("orders")).items.find(x=>x.id===order).gifts[0]
+assert.equal(proof.files.spreads.length,5)
+assert.equal(new Set(proof.files.spreads.map(pair=>pair[1])).size,1)
 const clip=await fetch(base+"/api/file?order="+order+"&id="+proof.files.movie,{headers:{Cookie:cookie,Range:"bytes=0-1"}})
 assert.equal(clip.status,206)
 assert.equal((await clip.arrayBuffer()).byteLength,2)

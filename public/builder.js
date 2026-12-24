@@ -39,11 +39,12 @@ function render(){
   const el=document.createElement('button')
   el.style.backgroundImage='url('+p.toDataURL('image/jpeg',.65)+')'
   el.setAttribute('aria-label','Photo '+(i+1))
+  dayHandle(el,i)
   el.onclick=()=>selectPhoto(i)
   return el
  }))
  $('photoEditor').hidden=!photos.length
- if(photos.length)selectPhoto(photos.length-1)
+ if(photos.length)selectPhoto(0)
  $('count').textContent=photos.length?photos.length+' of 10 photos added':''
  $('pick').hidden=photos.length===10
  $('pick').textContent=photos.length?'＋ Add photos':'＋ Upload my photos'
@@ -69,7 +70,7 @@ $('files').onchange=async e=>{
  }
  if(added.length){if(replace)photos.length=0;photos.push(...added)}
  $('notice').textContent=bad?'Some photos did not open. Try JPG or PNG.':e.target.files.length>added.length?'Only the first 10 photos fit.':''
- e.target.value='';render();lock(false);queueSave();draftStories(added)
+ e.target.value='';render();lock(false);queueSave();draftStories(added);if(added.length===photos.length)window.onFirstPhoto?.()
 }
 
 const sampleLines=[
@@ -143,4 +144,45 @@ $('spread').onpointerup=e=>{
  const next=Math.abs(dx)>18?dx<0:e.clientX>rect.left+rect.width/2
  startX=null
  turn((page+(next?1:4))%5)
+}
+function moveDay(from,to){
+ if(busy||from<0||to<0||to>=photos.length)return
+ const [p]=photos.splice(from,1)
+ photos.splice(to,0,p);render();selectPhoto(to);queueSave()
+ $('count').textContent='Moved Day '+(from+1)+' to Day '+(to+1)
+}
+function dayHandle(el,i){
+ const grip=document.createElement('span')
+ grip.textContent='⠿  Day '+(i+1)
+ el.append(grip)
+ el.onkeydown=e=>{
+  if(e.altKey&&['ArrowRight','ArrowLeft'].includes(e.key)){
+   e.preventDefault()
+   const j=i+(e.key==='ArrowRight'?1:-1)
+   moveDay(i,j);$('list').children[j]?.focus()
+  }
+ }
+ el.onpointerdown=e=>{
+  if(busy||!e.isPrimary||e.button!==0||(e.pointerType==='touch'&&e.target!==grip))return
+  const list=$('list')
+  el.setPointerCapture(e.pointerId)
+  let target=i,drag=false
+  const clear=()=>{el.style.transform='';el.classList.remove('moving');list.children[target]?.classList.remove('drop')}
+  el.onpointermove=p=>{
+   const x=p.clientX-e.clientX,y=p.clientY-e.clientY
+   if(!drag&&Math.hypot(x,y)<6)return
+   drag=true;el.classList.add('moving')
+   el.style.transform='translate('+x+'px,'+y+'px)'
+   const hit=document.elementFromPoint(p.clientX,p.clientY)?.closest('#list button')
+   if(hit){
+    list.children[target].classList.remove('drop')
+    target=Array.from(list.children).indexOf(hit);hit.classList.add('drop')
+   }
+  }
+  el.onpointerup=el.onpointercancel=p=>{
+   el.onpointermove=el.onpointerup=el.onpointercancel=null
+   clear()
+   if(drag&&p.type==='pointerup')moveDay(i,target)
+  }
+ }
 }

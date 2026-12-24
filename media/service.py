@@ -16,10 +16,11 @@ def pcm(wav):
         if len(data)!=2*f.getnframes(): raise ValueError('Truncated audio')
         return data
 
-def greet(spoken):
+def greet(spoken,tone=0):
+    direction=('Warm and gentle with a soft downward cadence.' if not tone else 'Delighted and bouncy, with a lilting rise on the name.')
     payload={'model':'gpt-4o-mini-tts','voice':os.getenv('OPENAI_VOICE','echo'),
         'input':f'Hello, {spoken}!', 'response_format':'pcm',
-        'instructions':'Say only the short greeting in American English. One bright, smiling, playful Christmas elf. Pronounce the name clearly. One fluid phrase under two seconds.'}
+        'instructions':'Say only the short greeting in American English. One bright, smiling, playful Christmas elf. Pronounce the name clearly. One fluid phrase under two seconds. '+direction}
     req=urllib.request.Request('https://api.openai.com/v1/audio/speech',
         data=json.dumps(payload).encode(),
         headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY'],'Content-Type':'application/json'})
@@ -73,17 +74,25 @@ class Service(BaseHTTPRequestHandler):
     def do_POST(self):
         if not hmac.compare_digest(self.headers.get('Authorization','').encode(),('Bearer '+os.environ['MEDIA_TOKEN']).encode()):
             return self.send_error(403)
-        if self.path not in ('/voice','/movie'):return self.send_error(404)
+        if self.path not in ('/voice','/movie','/page','/capabilities'):return self.send_error(404)
         if not slots.acquire(False):return self.send_error(429)
         try:
             self.connection.settimeout(12)
             length=int(self.headers.get('Content-Length','0'))
-            if not 0<length<=310000:return self.send_error(413)
-            body=json.loads(self.rfile.read(length))
+            if not 0<length<=(2500000 if self.path=='/page' else 310000):return self.send_error(413)
+            raw=self.rfile.read(length)
+            if self.path=='/page':
+                from pages import drawing
+                if not raw.startswith(b'\xff\xd8'):return self.send_error(400)
+                data,mime=drawing(raw),'image/jpeg'
+            elif self.path=='/capabilities':
+                data,mime=b'{"illustration":true}','application/json'
+            else:
+                body=json.loads(raw)
             if self.path=='/voice':
                 if not valid(body['spoken'],36):return self.send_error(400)
-                data,mime=greet(body['spoken']),'audio/wav'
-            else:
+                data,mime=greet(body['spoken'],body.get('tone',0)),'audio/wav'
+            elif self.path=='/movie':
                 if type(body['face']) is not int or body['face'] not in range(4) or not valid(body['name'],22):
                     return self.send_error(400)
                 data=render(body['face'],body['name'],base64.b64decode(body['greeting'],validate=True))

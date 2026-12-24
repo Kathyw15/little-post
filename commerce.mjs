@@ -1,3 +1,4 @@
+import {letterBook} from './book.mjs'
 import Stripe from 'stripe'
 import shipping from './api/shipping.js'
 import {reply,caption} from './inbox.mjs'
@@ -13,7 +14,7 @@ function clean(s,n){check(typeof s==='string'&&s.length<=n);return s.trim()}
 function data(d){
  check(d && Array.isArray(d.photos)&&d.photos.length<=10&&[0,1,2].includes(d.theme)&&[0,1,2,3].includes(d.award)&&[0,1,2,3].includes(d.face))
  const photos=d.photos.map(p=>({id:clean(p.id,36),text:clean(p.text,140)}))
- return {name:clean(d.name,22),pronounce:clean(d.pronounce,36),face:d.face,theme:d.theme,award:d.award,custom:clean(d.custom,42),portrait:clean(d.portrait,36),detail:Math.max(20,Math.min(75,Number(d.detail)||56)),photos}
+ return {voice:Number.isInteger(d.voice)&&d.voice>=0&&d.voice<12?d.voice:0,name:clean(d.name,22),pronounce:clean(d.pronounce,36),face:d.face,theme:d.theme,award:d.award,custom:clean(d.custom,42),portrait:clean(d.portrait,36),detail:Math.max(20,Math.min(75,Number(d.detail)||56)),photos}
 }
 async function json(req){
  const raw=await req.text()
@@ -132,7 +133,7 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
  check(claim.meta.changes,429,'Preview busy or limit reached. You can still submit your gift.')
  try{
   const bytes=await create()
-  await e.MEDIA.put(oid+'/'+id,bytes,{httpMetadata:{contentType:kind==='movie'?'video/mp4':'audio/wav'}})
+  await e.MEDIA.put(oid+'/'+id,bytes,{httpMetadata:{contentType:kind==='drawing'?'image/jpeg':kind==='movie'?'video/mp4':'audio/wav'}})
   check((await sql(e,'UPDATE assets SET ready=1 WHERE id=? AND ready=?',id,lease).run()).meta.changes,409)
   return id
  }catch(err){
@@ -141,17 +142,17 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
  }
 }
 async function renderMedia(e,path,payload,mime){
- const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(90000),redirect:'manual'})
- check(r.status!==422,422,'Try a shorter pronunciation for your greeting.')
- check(r.ok&&r.headers.get('content-type')?.includes(mime),503,'Video service unavailable. Please retry.')
+ const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':path==='page'?'image/jpeg':'application/json'},body:path==='page'?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
+ check(path!=='voice'||r.status!==422,422,'Try a shorter pronunciation for your greeting.')
+ check(r.ok&&r.headers.get('content-type')?.includes(mime),503,path==='capabilities'?'The illustration service is updating. Your draft is saved. Please try again later.':'Media service unavailable. Please retry.')
  return new Uint8Array(await r.arrayBuffer())
 }
 async function greeting(e,oid,d,preview=false){
  const spoken=d.pronounce||d.name
  check(d.name&&spoken&&!/[\p{Cc}\p{Cf}]/u.test(spoken+d.name))
  check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Voice preview is not connected yet.')
- const id=await cachedMedia(e,oid,'greeting',[spoken],preview,async()=>{
-  const bytes=await renderMedia(e,'voice',{spoken},'audio/wav')
+ const id=await cachedMedia(e,oid,'greeting',[spoken,d.voice||0],preview,async()=>{
+  const bytes=await renderMedia(e,'voice',{spoken,tone:(d.voice||0)%2},'audio/wav')
   check(bytes.length<=220000&&bytes.length>12&&new TextDecoder().decode(bytes.slice(0,4))==='RIFF',502)
   return bytes
  })
@@ -178,9 +179,29 @@ export async function produce(e,job){
  if(g.state==='processing'&&g.version===job.version){
   const sample=e.SITE==='https://feature-guest-studio-little-post.kathytw.workers.dev'&&e.STRIPE_SECRET?.startsWith('sk_test_')&&(!e.MEDIA_URL||!e.MEDIA_TOKEN)
   if(!sample&&(!e.MEDIA_URL||!e.MEDIA_TOKEN))return 3600000
+  const draft=JSON.parse(g.draft),files=JSON.parse(g.files)
+  if(files.stories&&!files.book){
+   const read=async id=>(await e.MEDIA.get(o.id+'/'+id)).arrayBuffer()
+   const i=files.spreads.length
+   if(i<draft.photos.length){
+    const source=draft.photos[i].id
+    const page=await cachedMedia(e,o.id,'drawing',['ink1',source],false,async()=>{
+     const bytes=await renderMedia(e,'page',await read(source),'image/jpeg')
+     check(bytes[0]===255&&bytes[1]===216&&bytes.length>1024,502)
+     return bytes
+    })
+    files.spreads.push([files.stories[i],page])
+   }else{
+    const pdf=await letterBook([files.cover,...files.spreads.flat()],read)
+    files.book=await store(e,o.id,'pdf',pdf,'application/pdf')
+   }
+   await sql(e,"UPDATE gifts SET files=? WHERE id=? AND version=? AND state='processing'",JSON.stringify(files),g.id,g.version).run()
+   job.attempt=0
+   return 1000
+  }
   const movie=sample?null:await giftVideo(e,o.id,JSON.parse(g.draft))
   const result=await sql(e,"UPDATE gifts SET state='proof',files=?,version=version+1 WHERE id=? AND state='processing' AND version=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status IN ('paid','address_review') AND expires>?)",
-   JSON.stringify({...JSON.parse(g.files),movie,sample:!!sample}),g.id,g.version,o.id,Date.now()).run()
+   JSON.stringify({...files,movie,sample:!!sample}),g.id,g.version,o.id,Date.now()).run()
   if(!result.meta.changes)return
  }else if(g.state!=='proof'||g.version!==job.version+1)return
  await mail(e,o.email,o.id,'ColorElves · Your gift is ready to review')
@@ -234,7 +255,7 @@ async function route(req,e,ctx){
    const gifts=all.filter(g=>g.oid===o.id)
    items.push({id:o.id,mode:o.mode,status:o.status,expires:o.expires,amount:o.amount,
     ...(staff?{payment:o.payment,test:e.STRIPE_SECRET.startsWith('sk_test_'),email:o.email,address:JSON.parse(o.customer),shipping:JSON.parse(o.shipping)}:{}),
-    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),legacy:['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
+    gifts:gifts.map(g=>({...g,draft:JSON.parse(g.draft),completed:JSON.parse(g.files)?.spreads?.length||0,legacy:!JSON.parse(g.files)?.stories&&['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length,files:['processing','delayed'].includes(g.state)?null:JSON.parse(g.files)}))})
   }
   return reply({items,more,voiceEnabled:!!(e.MEDIA_URL&&e.MEDIA_TOKEN)})
  }
@@ -253,6 +274,7 @@ async function route(req,e,ctx){
    const related=await rows(e,"SELECT state,files FROM gifts WHERE oid=? AND files IS NOT NULL",o.id)
    check(related.some(g=>{
     const f=JSON.parse(g.files)
+    if(['proof','approved','shipped'].includes(g.state)&&asset.kind==='drawing')return f.spreads?.flat().includes(id)
     if(g.state==='proof')return asset.kind==='movie'&&f.movie===id
     if(!['approved','shipped'].includes(g.state))return false
     return f.movie===id||((staff||o.mode==='print')&&[f.book,f.award].includes(id))
@@ -278,7 +300,7 @@ async function route(req,e,ctx){
  check(g,404)
  if(!staff&&path==='refresh'){
   const {version}=await json(req)
-  check(['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.spreads?.length&&version===g.version,409)
+  check(['processing','delayed','proof'].includes(g.state)&&!JSON.parse(g.files)?.stories&&version===g.version,409)
   const updated=await sql(e,"UPDATE gifts SET state='draft',files=NULL,version=version+1 WHERE id=? AND state=? AND version=?",g.id,g.state,version).run()
   check(updated.meta.changes,409)
   return reply({ok:true})
@@ -336,7 +358,12 @@ async function route(req,e,ctx){
  const b=await json(req)
  if(path==='greeting'){
   check(b.version===g.version,409,'Reload your latest draft.')
-  const audio=await greeting(e,o.id,JSON.parse(g.draft),true)
+  const draft=JSON.parse(g.draft)
+  if(b.voice!==undefined){
+   check(Number.isInteger(b.voice)&&b.voice>=0&&b.voice<12)
+   draft.voice=b.voice
+  }
+  const audio=await greeting(e,o.id,draft,true)
   return new Response(audio.body,{headers:{'Content-Type':'audio/wav','Cache-Control':'private, no-store'}})
  }
  if(path==='save'){
@@ -348,12 +375,15 @@ async function route(req,e,ctx){
  }
  const d=JSON.parse(g.draft)
  if(path==='submit'){
-  check(d.name&&d.photos.length>=5&&d.photos.every(p=>p.text)&&b.book&&b.award)
-  await requireFiles(e,o.id,[b.book,b.award],'pdf')
-  check(Array.isArray(b.spreads)&&b.spreads.length===d.photos.length)
-  await requireFiles(e,o.id,b.spreads,'photo')
+  check(b.version===g.version&&d.name&&d.photos.length>=5&&d.photos.every(p=>p.text)&&b.cover&&b.award)
+  await requireFiles(e,o.id,[b.award],'pdf')
+  check(Array.isArray(b.stories)&&b.stories.length===d.photos.length)
+  await requireFiles(e,o.id,[b.cover,...b.stories],'photo')
+  check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Illustrations are not connected yet. Your draft is saved.')
+  const ready=await renderMedia(e,'capabilities',{},'application/json')
+  check(JSON.parse(new TextDecoder().decode(ready)).illustration,503)
   const job=await sql(e,"UPDATE gifts SET state='processing',files=?,version=version+1 WHERE id=? AND state=? AND version=? RETURNING *",
-    JSON.stringify({book:b.book,award:b.award,spreads:b.spreads}),g.id,g.state,b.version).first()
+    JSON.stringify({cover:b.cover,award:b.award,stories:b.stories,spreads:[]}),g.id,g.state,b.version).first()
   check(job,409)
   await schedule(e,job)
   return reply({ok:true})
