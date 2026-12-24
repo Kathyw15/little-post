@@ -161,9 +161,12 @@ body:has(#creating[open]){overflow:hidden}
 #account .giftBar button{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;max-width:196px;min-width:0;padding:14px 4px;background:#fffdf7;border:1px solid #17493e;color:#17493e;border-radius:30px;font-size:clamp(13px,3.6vw,16px)}
 #account .giftBar button:first-child{background:#17493e;color:white}
 .giftBar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.giftTray{max-width:402px;margin:14px auto;padding:12px;background:white;box-shadow:0 6px 26px #43210d12;border-radius:18px}
-#account .giftTray :is(button,a){display:block;width:100%;max-width:none;margin:0;border:none;background:none;box-shadow:none;color:#184d40;font:700 15px/1.35 Nunito,sans-serif;text-decoration:none;padding:12px 3px}
-#account .giftTray :is(button,a):hover{background:#f7f3ea}
-#account .giftTray>div+div{display:grid;grid-template-columns:1fr 1fr}
-#account .giftTray>div+div :is(small,input){grid-column:1/-1}
-#account .giftTray>button:last-child:not(:first-child){color:#ac3427}
+#account .proofBook{cursor:pointer;user-select:none;-webkit-user-select:none}
+#account .proofBook img{-webkit-user-drag:none}
+#account .assetTools{display:flex;justify-content:center;gap:6px;margin:-12px auto 24px}
+#account video+.assetTools{margin:0 auto}
+#account .assetTools button{display:flex;align-items:center;justify-content:center;gap:5px;width:auto;margin:0;padding:9px 10px;min-height:40px;box-shadow:none;background:#fffdf8;border:1px solid #16493e33;border-radius:22px;color:#16493e;font-size:13px}
+.assetTools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#account .giftBar{flex-direction:column;align-items:center;gap:3px;margin:30px auto 0}
+#account .giftBar button{width:100%;max-width:350px}
+#account .giftBar button:last-child{background:none;color:#ad3529;border:none;font-size:14px}

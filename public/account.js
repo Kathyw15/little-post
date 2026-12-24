@@ -186,7 +186,7 @@ function questionLink(parent,o){
  link.className='orderQuestion'
  link.href='/contact.html?order='+encodeURIComponent(o.id)
 }
-function proofReader(o,spreads,cover){
+function proofReader(o,spreads,cover,onPage){
  const pages=[cover,...spreads,null],last=pages.length-1
  const row=element('div','')
  row.className='proofControls'
@@ -260,25 +260,50 @@ function proofReader(o,spreads,cover){
    }
    if(old!==fresh)old?.remove()
    index=target
+   onPage?.(index===last?null:fresh.querySelector("img:last-child"),index)
    prev.disabled=index===0;next.disabled=index===last
    status.textContent=index===0?'Front cover':index===last?'Back cover':'Day '+index+' of '+spreads.length
    for(const i of cache.keys())if(![index,index-1,index+1].includes(i))cache.delete(i)
    load(index-1);load(index+1)
   }finally{busy=false}
  }
- viewer.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null
+ let swiped=false
+ viewer.onclick=e=>{
+  if(swiped)return
+  const box=viewer.getBoundingClientRect()
+  turn(index===0?1:index===last?-1:e.clientX<box.left+box.width/2?-1:1)
+ }
+ viewer.ontouchstart=e=>{
+  swiped=false
+  start=e.touches.length===1?e.touches[0]:null
+ }
+ viewer.ontouchcancel=()=>{start=null}
  viewer.ontouchend=e=>{
   if(!start)return
   const end=e.changedTouches[0],dx=start.clientX-end.clientX
-  if(Math.abs(dx)>Math.max(28,Math.abs(start.clientY-end.clientY)))turn(Math.sign(dx))
+  if(Math.abs(dx)>Math.max(28,Math.abs(start.clientY-end.clientY))){
+   swiped=true;turn(Math.sign(dx))
+   setTimeout(()=>swiped=false,400)
+  }
   start=null
  }
  turn(0)
 }
 function reviewGift(o,g){
  const pages=g.files.spreads||[]
- if(pages.length)proofReader(o,pages,g.files.cover)
+ const ready=['approved','shipped'].includes(g.state),digital=ready&&o.mode==='print'
+ let tools
+ if(pages.length)proofReader(o,pages,g.files.cover,(image,i)=>{
+  if(!digital)return
+  tools.replaceChildren()
+  if(image)mediaSave(tools,i?'Page-'+i+'.jpg':'Cover.jpg',()=>image.src)
+  pdfTools(tools,o,g,'book','ColorElves.pdf')
+ })
  else element('p','This older draft needs a fresh preview. Please contact us below.')
+ if(digital){
+  tools=assetTools()
+  pdfTools(tools,o,g,'book','ColorElves.pdf')
+ }
  element('h3','Your Elf goodbye video')
  const video=element('video','')
  video.playsInline=true;video.controls=true;video.preload='metadata';video.controlsList?.add('nodownload')
@@ -289,12 +314,18 @@ function reviewGift(o,g){
   video.append(track)
  }
  video.src=g.files.sample?preview:'/api/'+file(o.id,g.files.movie)
+ if(ready&&g.files.movie)mediaSave(assetTools(),'Elf.mp4',()=>video.src)
  if(!g.files.sample)element('small','Narrated with an AI-generated voice.')
  if(g.files.sample)element('small','Sandbox sample · AI voice with no personalized greeting. Video downloads are unavailable in this demo.')
  element('h3','Your certificate')
  const award=element('img','')
  award.className='awardPreview';award.alt='Personalized award certificate'
  award.src=$('diploma').toDataURL('image/png')
+ if(digital){
+  const awardTools=assetTools()
+  mediaSave(awardTools,'Award.png',()=>award.src)
+  pdfTools(awardTools,o,g,'award','Award.pdf')
+ }
  if(g.state!=='proof')return
  element('p',o.mode==='print'?'Confirm to unlock your digital files.':'Confirm to send your book to our print team.')
  if(pages.length)action(panel,"I’m happy with everything",async()=>{
@@ -412,82 +443,95 @@ function downloads(card,o,g){
     if(g.files.movie)download(card,o,g.files.movie,'Video','Elf.mp4')
     if(o.mode==='print')element('a','Self-print Tutorial PDF',card).href='Self-print-Tutorial.pdf'
 }
+function iconButton(parent,label,fn,icon='download'){
+ const paths={download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',share:'M12 16V3m-5 5 5 5M6 10H4v11h16V10h-2',email:'M2 5h20v14H2z M2 5l10 8L22 5'}
+ const btn=action(parent,label,fn)
+ btn.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[icon]+'"/></svg>')
+ return btn
+}
+function saveBlob(data,name){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(data);link.download=name;link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+}
+async function giftBlob(url){
+ const r=await fetch(url)
+ if(!r.ok)throw Error('Please reload your order and try again.')
+ return r.blob()
+}
+function mediaSave(parent,name,url){
+ let prepared
+ const btn=iconButton(parent,'Save',async()=>{
+  if(!prepared){
+   btn.lastChild.textContent='Preparing…'
+   try{
+    const blob=await giftBlob(url())
+    prepared=new File([blob],name,{type:blob.type})
+   }finally{btn.lastChild.textContent='Save'}
+  }
+  const data={files:[prepared]}
+  if(navigator.share&&navigator.canShare?.(data)){
+   if(navigator.userActivation?.isActive===false){
+    btn.lastChild.textContent='Tap to save'
+    return
+   }
+   try{await navigator.share(data);return}
+   catch(err){if(err.name==='AbortError')return}
+  }
+  saveBlob(prepared,name)
+ })
+ btn.title='Save '+name
+ return btn
+}
+function assetTools(){
+ const tools=element('div','')
+ tools.className='assetTools'
+ return tools
+}
+function pdfTools(parent,o,g,key,name){
+ iconButton(parent,'PDF',async()=>saveBlob(await call(file(o.id,g.files[key]),undefined,true),name)).setAttribute('aria-label','Download '+name)
+ iconButton(parent,'Email',async()=>{
+  const {url,expires}=await call('share'+scope(g),{key})
+  const body='Here’s your ColorElves '+(key==='book'?'coloring book':'certificate')+'.\n'+url+'\n\nAnyone with this link can view this file until '+new Date(expires).toLocaleString()+'.'
+  location.href='mailto:?subject='+encodeURIComponent('ColorElves · '+name)+'&body='+encodeURIComponent(body)
+ },'email')
+}
 function giftActions(o,g){
- const files=[]
- if(o.mode==='print')files.push(['book','Coloring book','ColorElves.pdf'],['award','Certificate','Award.pdf'])
- if(g.files.movie)files.push(['movie','Elf video','Elf.mp4'])
- if(o.mode==='print')files.push(['guide','Self-print tutorial','Self-print-Tutorial.pdf'])
  const bar=element('div','')
  bar.className='giftBar'
- const tray=element('div','')
- tray.className='giftTray'
- tray.hidden=true
- const paths=['M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5','M12 16V3m-5 5 5-5 5 5M6 10H4v11h16V10h-2']
- const buttons=['Download','Share'].map((title,i)=>{
-  const btn=element('button',title,bar)
-  btn.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>')
-  btn.setAttribute('aria-expanded','false')
-  btn.onclick=()=>{
-   const open=btn.getAttribute('aria-expanded')==='false'
-   buttons.forEach(b=>b.setAttribute('aria-expanded',String(open&&b===btn)))
-   tray.hidden=!open
-   tray.replaceChildren()
-   if(!open)return
-   if(i)return shareMenu()
-   for(const [key,label,name] of files){
-    if(key==='guide'){
-     const a=element('a',label,tray);a.href=name;a.download=name
-    }else download(tray,o,g.files[key],label,name)
-   }
-  }
-  return btn
- })
- if(!files.length)buttons[0].hidden=true
- function shareMenu(){
-  const site=new URL('/',location.origin).href
-  const options=element('div','',tray)
-  const dest=element('div','',tray)
-  function destinations(title,url){
-   dest.replaceChildren()
-   const body=encodeURIComponent(title+'\n'+url)
-   element('a','Email',dest).href='mailto:?subject='+encodeURIComponent(title)+'&body='+body
-   element('a','Messages',dest).href='sms:'+(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'&':'?')+'body='+body
-   if(navigator.share)action(dest,'More apps',async()=>{
-    try{await navigator.share({title,text:title,url})}catch(e){if(e.name!=='AbortError')throw e}
-   })
-   const copy=action(dest,'Copy link',async()=>{
-    try{await navigator.clipboard.writeText(url);copy.textContent='Copied ✓'}
-    catch{const input=element('input','',dest);input.value=url;input.readOnly=true;input.select()}
-   })
-  }
-  if(files.length){
-   const pick=element('select','',options)
-   pick.setAttribute('aria-label','Choose a file to share')
-   element('option','Choose a file…',pick).value=''
-   for(const [key,label] of files)element('option',label,pick).value=key
-   pick.onchange=async()=>{
-    const key=pick.value
-    dest.replaceChildren()
-    if(!key)return
-    const [,label,name]=files.find(f=>f[0]===key)
-    pick.disabled=true
-    try{
-     dest.textContent='Preparing link…'
-     const grant=key==='guide'?{url:site+name}:await call('share'+scope(g),{key})
-     if(!options.isConnected)return
-     destinations('ColorElves · '+label,grant.url)
-     if(grant.expires)element('small','Anyone with this link can view this file until '+new Date(grant.expires).toLocaleString()+'.',dest)
-    }catch{pick.value='';dest.textContent='Couldn’t create a link. Please choose the file again.'}
-    finally{pick.disabled=false}
-   }
-   const invite=element('button','Recommend ColorElves to a friend',tray)
-   invite.onclick=()=>{
-    options.remove();invite.remove()
-    destinations('Turn your elf adventures into a coloring book with ColorElves!',site)
-    element('small','Only the ColorElves homepage will be shared.',dest)
-   }
-  }else destinations('Try ColorElves!',site)
+ const digital=o.mode==='print'
+ if(digital||g.files.movie){
+  const all=iconButton(bar,'Download all',async()=>{
+   all.lastChild.textContent='Preparing…'
+   try{
+    const {zipSync}=await import('./gift-zip.mjs')
+    const files={}
+    async function add(name,url){
+     const blob=await giftBlob(url)
+     files[name]=new Uint8Array(await blob.arrayBuffer())
+    }
+    if(digital){
+     await add('ColorElves.pdf','/api/'+file(o.id,g.files.book))
+     await add('Award.pdf','/api/'+file(o.id,g.files.award))
+     await add('Self-print-Tutorial.pdf','/Self-print-Tutorial.pdf')
+    }
+    if(g.files.movie)await add('Elf.mp4','/api/'+file(o.id,g.files.movie))
+    saveBlob(new Blob([zipSync(files,{level:0})],{type:'application/zip'}),'ColorElves.zip')
+   }finally{all.lastChild.textContent='Download all'}
+  })
  }
+ const share=iconButton(bar,'Share the app with a friend',async()=>{
+  const url=new URL('/',location.origin).href
+  if(navigator.share){
+   try{await navigator.share({title:'ColorElves',text:'Turn your elf adventures into a coloring book!',url});return}
+   catch(err){if(err.name==='AbortError')return}
+  }
+  try{
+   await navigator.clipboard.writeText(url)
+   share.lastChild.textContent='App link copied ✓'
+   setTimeout(()=>share.lastChild.textContent='Share the app with a friend',2500)
+  }catch{location.href='mailto:?subject=ColorElves&body='+encodeURIComponent(url)}
+ },'share')
 }
 function dashboard(items,more){
  accountPage()
