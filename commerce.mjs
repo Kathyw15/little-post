@@ -1,4 +1,4 @@
-import {validPaymentMode,liveMedia} from './payment-mode.mjs'
+import {isLiveKey,validPaymentMode,liveMedia} from './payment-mode.mjs'
 import {letter} from './letters.mjs'
 import {letterBook} from './book.mjs'
 import Stripe from 'stripe'
@@ -86,7 +86,7 @@ async function webhook(req,e){
  try{
   event=await api.webhooks.constructEventAsync(await req.text(),req.headers.get('stripe-signature'),e.WEBHOOK_SECRET,300,Stripe.createSubtleCryptoProvider())
  }catch{check(false)}
- check(event.livemode===e.STRIPE_SECRET.startsWith('sk_live_'))
+ check(event.livemode===isLiveKey(e.STRIPE_SECRET))
  const s=event.data.object
  if(event.type==='charge.refunded'&&s.refunded){
   await sql(e,"UPDATE orders SET status='refunded' WHERE payment=?",s.payment_intent).run()
@@ -247,7 +247,7 @@ async function route(req,e,ctx){
  check(e.DB&&e.MEDIA,503,'Order services are not configured.')
  if(path==='stripe'&&req.method==='POST'){
   check(url.origin===e.SITE,403)
-  check(e.SITE==='https://colorelves.com'?e.STRIPE_SECRET?.startsWith('sk_live_'):e.STRIPE_SECRET?.startsWith('sk_test_'),503)
+  check(e.SITE==='https://colorelves.com'?isLiveKey(e.STRIPE_SECRET):e.STRIPE_SECRET?.startsWith('sk_test_'),503)
   return webhook(req,e)
  }
  check(req.method==='POST'||req.method==='GET',405)
