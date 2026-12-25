@@ -2,7 +2,7 @@
 <link rel=preload as=image href="hero-cover.webp" fetchpriority=high>
 <link rel=preload as=image href="hero-award.webp" fetchpriority=high>
 <link rel=preload as=image href="hero-film.webp" fetchpriority=high>
-<link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=29">
+<link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=30">
 <link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=3"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
@@ -18,12 +18,12 @@ if(location.search==='?check=traffic'&&!location.hash){
 <script async src="traffic.js?v=4"></script>
 <a class=offer href="#shipping" aria-label="Holiday Discount — Buy 2, Get Free Shipping. Two gifts, one address, standard shipping."><div aria-hidden=true><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span></div></a><header><a class=brand href="./"><img src="hero-girl.webp" alt="">ColorElves</a><nav><a href="/?orders">My Orders</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
 <link rel=stylesheet href="account.css?v=48"><main><section id=account hidden></section><p id=progress role=status hidden></p>
-<div class=hero><div class=intro><span class=script>A Personalized Gift</span><h1>You Made the Magic.<br><em>They Keep It.</em></h1><ul class=keepsakes role=list><li><span aria-hidden=true>📖</span> Custom Elf Coloring Book</li><li><span aria-hidden=true>🎬</span> Personal Elf Goodbye Video</li><li><span aria-hidden=true>🏅</span> Good Kid Award Certificate</li></ul><a id=tryLink href="#tryBox">Try one photo for free →</a></div>
-<div class=magic role=img aria-label="Rosie’s coloring book, award certificate and elf video">
+<div class=hero><div class=intro><span class=script>A Personalized Gift</span><h1>You Made the Magic.<br><em>They Keep It.</em></h1><ul class=keepsakes role=list><li><span aria-hidden=true>📖</span> Custom Elf Coloring Book</li><li><span aria-hidden=true>🎬</span> <div>Personal Elf Goodbye Video <button type=button class=watchElf aria-haspopup=dialog>See example</button></div></li><li><span aria-hidden=true>🏅</span> Good Kid Award Certificate</li></ul><a id=tryLink href="#tryBox">Try one photo for free →</a></div>
+<div class=magic role=group aria-label="Rosie’s coloring book, award certificate and elf video">
 <div class=prizes>
 <img id=awardSample alt="" width=484 height=374 fetchpriority=high src="hero-award.webp">
 <img id=sample alt="" width=408 height=528 fetchpriority=high src="hero-cover.webp">
-<div class=tablet><img alt="" src="hero-film.webp" fetchpriority=high><i>▶</i></div>
+<button type=button class=tablet aria-label="Play Rosie’s elf goodbye video" aria-haspopup=dialog><img alt="" src="hero-film.webp" fetchpriority=high><i aria-hidden=true>▶</i></button>
 </div>
 <div class=elfLoader aria-hidden=true><b>❄</b><img src="hero-girl.webp" alt="" width=88 height=86><b>✦</b></div>
 <span>✦</span><span>✧</span><span>✦</span></div></div>
@@ -43,6 +43,28 @@ if(location.search==='?check=traffic'&&!location.hash){
  const finish=()=>hero.classList.remove('waiting')
  const limit=setTimeout(finish,2000)
  Promise.allSettled(pictures.map(img=>img.decode())).then(()=>{clearTimeout(limit);finish()})
+})()
+</script>
+<dialog id=elfMovie aria-labelledby=movieTitle>
+<div><strong id=movieTitle>Rosie’s elf goodbye</strong><button type=button aria-label="Close video">×</button></div>
+<video controls playsinline preload=none aria-label="Elf goodbye video for Rosie"></video>
+<a href="/hello-rosie.mp4" hidden>Open the video directly</a>
+</dialog>
+<script>
+;(()=>{
+ const dialog=document.getElementById('elfMovie')
+ const video=dialog.querySelector('video'),link=dialog.querySelector('a')
+ function play(){
+  if(!dialog.showModal){location.assign(link.href);return}
+  dialog.showModal()
+  link.hidden=true
+  video.src=link.href
+  video.play().catch(()=>{if(dialog.open)link.hidden=false})
+ }
+ document.querySelectorAll('.hero .watchElf,.hero .tablet').forEach(btn=>btn.addEventListener('click',play))
+ dialog.querySelector('button').onclick=()=>dialog.close()
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+ dialog.onclose=()=>{video.pause();video.removeAttribute('src');video.load()}
 })()
 </script>
 <div id=builder>
