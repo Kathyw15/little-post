@@ -43,7 +43,7 @@
 #shippingFields summary{font-size:14px;color:#16493e;cursor:pointer;padding:8px 0}
 #shippingFields #change{border:0;padding:0}
 #shippingFields #lookup{border-top:1px solid var(--line);padding-top:16px}
-#secondGift{display:flex;align-items:center;gap:8px;margin:12px 0;color:#16493e;font:700 clamp(14px,3.7vw,16px)/1.35 Nunito,system-ui,sans-serif}
+#secondGift{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--red);font:700 clamp(14px,3.7vw,16px)/1.35 Nunito,system-ui,sans-serif}
 #secondGift svg{flex:none}
 #secondGift span{text-wrap:balance}
 #secondGift .stepper{margin-left:auto;display:flex;align-items:center;flex:none;border:1px solid #e1d8c8;border-radius:24px;background:white}

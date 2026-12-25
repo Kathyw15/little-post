@@ -3,7 +3,7 @@
 <link rel=preload as=image href="hero-award.webp" fetchpriority=high>
 <link rel=preload as=image href="hero-film.webp" fetchpriority=high>
 <link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=31">
-<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=6"><body>
+<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=7"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -129,9 +129,6 @@ if(location.search==='?check=traffic'&&!location.hash){
 </div>
 <div id=shippingFields hidden>
 <form id=lookup>
-<label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
-<details id=change><summary id=destination></summary>
-<label>Country or territory<select id=country></select></label><label id=region>Region code if needed<input id=state maxlength=4></label></details>
 <div id=secondGift>
 <svg aria-hidden=true width=24 height=24 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V5h12v12H8m-4 0H2v-4m12-5h4l4 5v4h-1m-4 0h-3M1 10h7m-5 3h3m11-5v5h5"/><circle cx="6" cy="18" r="2"/><circle cx="19" cy="18" r="2"/></svg>
 <span>Buy 2 or more, get free shipping</span>
@@ -140,6 +137,9 @@ if(location.search==='?check=traffic'&&!location.hash){
 <output id=giftCount aria-live=polite>1</output>
 <button type=button id=plusGift aria-label="Increase quantity">+</button>
 </div></div>
+<label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
+<details id=change><summary id=destination></summary>
+<label>Country or territory<select id=country></select></label><label id=region>Region code if needed<input id=state maxlength=4></label></details>
 <button type=submit class=cta hidden>Retry shipping quote →</button></form>
 <div id=rates aria-live=polite></div>
 </div>
