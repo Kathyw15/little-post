@@ -61,7 +61,7 @@ async function checkout(e,b,origin,ctx){
  check(['print','deliver'].includes(mode)&&[1,2].includes(qty)&&!b.items)
  const d=data(b.draft)
  check(!d.photos.length&&!d.portrait)
- const id=uid(),now=Date.now(),unit=mode==='print'?1999:2999
+ const id=uid(),now=Date.now(),unit=mode==='print'?999:2599
  let address=null,cost=0
  const params={
   mode:'payment',allow_promotion_codes:true,client_reference_id:id,metadata:{order:id},

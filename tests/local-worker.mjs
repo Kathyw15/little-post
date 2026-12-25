@@ -10,6 +10,7 @@ globalThis.fetch=async(input,init)=>{
  if(url.hostname==='api.stripe.com'){
   const p=new URLSearchParams(await req.text()),id=p.get('client_reference_id')
   if(p.has('shipping_address_collection[allowed_countries][0]')!==(p.get('phone_number_collection[enabled]')==='true'))throw Error('Incorrect delivery phone settings')
+  if(p.get('line_items[0][price_data][unit_amount]')!==(p.has('shipping_options[0][shipping_rate_data][fixed_amount][amount]')?'2599':'999'))throw Error('Incorrect Stripe price')
   if(p.get('allow_promotion_codes')!=='true')throw Error('Missing promotion code field')
   return Response.json({id:'cs_'+id,url:'http://localhost:8791/?paid='+id})
  }

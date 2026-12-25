@@ -19,7 +19,7 @@ async function buyer(i){
  const [cs,cookie]=await request('checkout',{mode:deliver?'deliver':'print',qty,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:qty===1?5.5:0}})
  const order=new URL(cs.url).searchParams.get('paid')
  assert.ok(order&&!ids.has(order));ids.add(order)
- const ev={type:'checkout.session.completed',livemode:false,data:{object:{metadata:{order},id:'cs_'+order,mode:'payment',currency:'usd',payment_status:'paid',customer_details:{email:run+'-'+i+'@example.invalid'},payment_intent:'pi_'+order,amount_total:deliver?(qty===2?5998:3549):1999*qty,collected_information:{shipping_details:{address:{country:'US',postal_code:'10001'}}}}}}
+ const ev={type:'checkout.session.completed',livemode:false,data:{object:{metadata:{order},id:'cs_'+order,mode:'payment',currency:'usd',payment_status:'paid',customer_details:{email:run+'-'+i+'@example.invalid'},payment_intent:'pi_'+order,amount_total:deliver?(qty===2?5198:3149):999*qty,collected_information:{shipping_details:{address:{country:'US',postal_code:'10001'}}}}}}
  const sig=stripe.webhooks.generateTestHeaderString({payload:JSON.stringify(ev),secret:'whsec_local'})
  await request('stripe',ev,'',sig)
  if(i%10===0)await request('stripe',ev,'',sig)

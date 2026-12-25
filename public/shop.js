@@ -41,8 +41,8 @@ fetch('/api/locale').then(r=>r.json()).then(data=>{
 function row(parent,title,o,live){
  let d=document.createElement('div'),total=document.createElement('strong'),sub=document.createElement('small')
  if(live)d.className='rate'
- total.textContent=usd(29.99+Number(o.cost_excl_tax))
- sub.textContent='$29.99 + '+usd(o.cost_excl_tax)+' shipping · '+(live?'Lulu arrival ':'')+o.min_delivery_date+' – '+o.max_delivery_date
+ total.textContent=usd(25.99+Number(o.cost_excl_tax))
+ sub.textContent='$25.99 + '+usd(o.cost_excl_tax)+' shipping · '+(live?'Lulu arrival ':'')+o.min_delivery_date+' – '+o.max_delivery_date
  if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub);d.onclick=()=>{radio.checked=true;choice={service:title,postcode:zip.value,country:country.value,state:state.value,cost:o.cost_excl_tax};$('total').textContent='Estimated total '+total.textContent+' USD before tax'}}
  else d.append(title+' · '+total.textContent,document.createElement('br'),sub)
  parent.append(d)

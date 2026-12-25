@@ -66,8 +66,8 @@ function row(parent,service,o,live,best){
  let d=document.createElement('div'),total=document.createElement('strong'),sub=document.createElement('small')
  if(live)d.className='rate'
  const pair=giftQuantity()===2
- total.textContent=pair?'$59.98':usd(29.99+Number(o.cost_excl_tax))
- sub.textContent=(pair?'2 × $29.99 · Free standard shipping':'$29.99 + '+usd(o.cost_excl_tax)+' shipping')
+ total.textContent=pair?'$51.98':usd(25.99+Number(o.cost_excl_tax))
+ sub.textContent=(pair?'2 × $25.99 · Free standard shipping':'$25.99 + '+usd(o.cost_excl_tax)+' shipping')
  const eta=document.createElement('small')
  eta.textContent='Estimated delivery '+deliveryWindow(o.min_delivery_date,o.max_delivery_date)
  eta.style.color='var(--green, #16493e)'
@@ -132,7 +132,7 @@ function updatePrice(){
  if(nextButton.previousElementSibling!==$('editorNote'))nextButton.before($('editorNote'))
  $('editorNote').hidden=nextButton.hidden
  $('shipLabel').textContent='Plus shipping'
- const amount=digital?'$19.99':giftQuantity()===2?'$59.98':usd(29.99+Number(choice?.cost||0))
+ const amount=digital?'$9.99':giftQuantity()===2?'$51.98':usd(25.99+Number(choice?.cost||0))
  $('buyGift').textContent=(digital?'Create my gift':'Continue to checkout')+' — '+amount+' →'
 }
 function closeShipping(){

@@ -17,16 +17,16 @@ const {url}=await api('checkout',{mode:'print',qty:2,draft})
 const order=new URL(url).searchParams.get('paid')
 assert.deepEqual((await api('orders')).items,[])
 const email=order+'@example.invalid'
-const ev={type:'checkout.session.completed',livemode:false,data:{object:{metadata:{order},id:'cs_'+order,mode:'payment',currency:'usd',payment_status:'paid',customer_details:{email},payment_intent:'pi_'+order,amount_total:3998}}}
+const ev={type:'checkout.session.completed',livemode:false,data:{object:{metadata:{order},id:'cs_'+order,mode:'payment',currency:'usd',payment_status:'paid',customer_details:{email},payment_intent:'pi_'+order,amount_total:1998}}}
 await api('stripe',ev,400)
 const pay=async (status=200)=>api('stripe',ev,status,{'stripe-signature':stripe.webhooks.generateTestHeaderString({payload:JSON.stringify(ev),secret:'whsec_local'})})
 ev.data.object.amount_total=0;await pay(400)
-ev.data.object.amount_total=2998
+ev.data.object.amount_total=998
 ev.data.object.total_details={amount_discount:999};await pay(400)
 ev.data.object.total_details.amount_discount=1000;await pay();await pay()
 delete ev.data.object.total_details
 const {items}=await api('orders')
-assert.equal(items[0].amount,2998)
+assert.equal(items[0].amount,998)
 assert.equal(items[0].gifts[0].draft.name,draft.name)
 assert.equal(items.length,1)
 assert.equal(items[0].gifts.length,2)
@@ -45,7 +45,7 @@ await api('checkout',{mode:'deliver',qty:1,draft,shipping:{country:'US',postcode
 const delivery=await api('checkout',{mode:'deliver',qty:2,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:0}})
 const did=new URL(delivery.url).searchParams.get('paid')
 const original=ev.data.object
-ev.data.object={...original,metadata:{order:did},id:'cs_'+did,amount_total:5998,payment_intent:'pi_'+did,customer_details:{phone:'+12125550123',email:did+'@example.invalid'},collected_information:{shipping_details:{name:'Test Recipient',address:{line1:'1 Test St',line2:'Unit 2',city:'New York',state:'NY',country:'US',postal_code:'10001'}}}}
+ev.data.object={...original,metadata:{order:did},id:'cs_'+did,amount_total:5198,payment_intent:'pi_'+did,customer_details:{phone:'+12125550123',email:did+'@example.invalid'},collected_information:{shipping_details:{name:'Test Recipient',address:{line1:'1 Test St',line2:'Unit 2',city:'New York',state:'NY',country:'US',postal_code:'10001'}}}}
 await pay()
 const missing=await api('checkout',{mode:'deliver',qty:2,draft,shipping:{country:'US',postcode:'10001',state:'NY',service:'Standard',cost:0}})
 const mid=new URL(missing.url).searchParams.get('paid')
@@ -76,7 +76,7 @@ await api('checkout',{mode:'print',qty:1,draft}).then(async result=>{
  const orderEvent=ev.data.object
  orderEvent.id='cs_'+oid
  orderEvent.metadata.order=oid
- orderEvent.amount_total=1999
+ orderEvent.amount_total=999
  orderEvent.payment_intent='pi_'+oid
  await pay()
  const owned=(await api('orders')).items
@@ -175,7 +175,7 @@ for(let n=0;n<20&&await countMail()===before;n++)await new Promise(r=>setTimeout
 assert.equal(await countMail(),before+1)
 console.log('Durable email delivery passed')
 const freeOrder=new URL((await api('checkout',{mode:'print',qty:1,draft})).url).searchParams.get('paid')
-ev.data.object={...original,id:'cs_'+freeOrder,metadata:{order:freeOrder},status:'complete',payment_status:'no_payment_required',payment_intent:null,amount_total:0,total_details:{amount_discount:1999}}
+ev.data.object={...original,id:'cs_'+freeOrder,metadata:{order:freeOrder},status:'complete',payment_status:'no_payment_required',payment_intent:null,amount_total:0,total_details:{amount_discount:999}}
 await pay();await pay()
 assert.ok((await api('orders')).items.some(o=>o.id===freeOrder&&o.amount===0))
 console.log('Full promotion passed')
