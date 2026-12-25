@@ -44,9 +44,9 @@ $('order').onsubmit=async e=>{
  lock(true)
  try{
   try{sessionStorage.intent=requested}catch{}
-  const {url}=await call('checkout',{mode:mode(),qty:$('two').checked?2:1,shipping:choice,visit:window.ceVisit,draft:initial()})
+  const {url}=await call('checkout',{mode:mode(),qty:giftQuantity(),shipping:choice,visit:window.ceVisit,draft:initial()})
   location.assign(url)
- }catch(error){window.ceEvent?.('checkout_failed',mode());$('receipt').textContent=error.message;lock(false)}
+ }catch(error){window.ceEvent?.('checkout_failed',mode());$('receipt').textContent=error.message;lock(false);setGiftQuantity(giftQuantity())}
 }
 function accountPage(){
  for(const x of document.querySelectorAll('.hero,#builder,#faq,#ideas'))x.hidden=true

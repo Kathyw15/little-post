@@ -3,7 +3,7 @@
 <link rel=preload as=image href="hero-award.webp" fetchpriority=high>
 <link rel=preload as=image href="hero-film.webp" fetchpriority=high>
 <link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=31">
-<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=5"><body>
+<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=6"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -132,8 +132,15 @@ if(location.search==='?check=traffic'&&!location.hash){
 <label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
 <details id=change><summary id=destination></summary>
 <label>Country or territory<select id=country></select></label><label id=region>Region code if needed<input id=state maxlength=4></label></details>
-<label id=secondGift><input type=checkbox id=two> Add a second gift for free standard shipping to one address</label>
-<button class=cta hidden>Retry shipping quote →</button></form>
+<div id=secondGift>
+<svg aria-hidden=true width=24 height=24 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V5h12v12H8m-4 0H2v-4m12-5h4l4 5v4h-1m-4 0h-3M1 10h7m-5 3h3m11-5v5h5"/><circle cx="6" cy="18" r="2"/><circle cx="19" cy="18" r="2"/></svg>
+<span>Buy 2 or more, get free shipping</span>
+<div class=stepper role=group aria-label="Number of hard copies">
+<button type=button id=minusGift aria-label="Decrease quantity" disabled>−</button>
+<output id=giftCount aria-live=polite>1</output>
+<button type=button id=plusGift aria-label="Increase quantity">+</button>
+</div></div>
+<button type=submit class=cta hidden>Retry shipping quote →</button></form>
 <div id=rates aria-live=polite></div>
 </div>
 <form id=order><button class=cta id=buyGift>Create my gift — $19.99 →</button><div id=receipt role=status></div></form></div></section></div>
@@ -153,4 +160,4 @@ if(location.search==='?check=traffic'&&!location.hash){
 <details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the free preview and the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits, preview interactions, shipping quote outcomes and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
 <details><summary>What if I need a hand with my gift?</summary>Stuck choosing photos, having trouble opening a preview, or unsure how to print the book? <a href="contact.html">Send us a note</a> with your question and an email address where we can reach you.<br><br>If you’ve already ordered, include your order number if you have it and tell us which step you’re on. For a technical issue, it helps to know what device you’re using and what you saw on screen. Please leave out passwords and payment details.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=31"></script><script src=postcodes.js></script><script src=data.js></script><script src="gift-checkout.js?v=1"></script><script src="account.js?v=56"></script></html>
+<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=31"></script><script src=postcodes.js></script><script src=data.js></script><script src="gift-checkout.js?v=2"></script><script src="account.js?v=57"></script></html>

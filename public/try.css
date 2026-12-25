@@ -26,8 +26,6 @@
 #tryResult strong{display:block;font:italic 24px Georgia,serif;color:#ffdfac;margin:5px auto}
 #tryBox #tryResult .minutes{font-weight:600;color:#ffdfac;font-size:14px;text-wrap:balance}
 #shipping .lastGift{font:italic 18px Georgia,serif;color:#16493e;margin:5px 0 18px}
-#shipping #secondGift{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.4;cursor:pointer;margin:14px 0}
-#secondGift input{flex:none;width:18px;height:18px;accent-color:#ac302b}
 .assurances{list-style:none;display:grid;gap:15px;padding:20px 0 0;margin:0;border-top:1px solid #ded9cc}
 .assurances li{display:flex;align-items:flex-start;gap:12px;text-align:left;color:#46535c;font:15px/1.4 system-ui}
 .assurances span{font-size:20px}
@@ -41,8 +39,15 @@
 #deliveryNext{font-size:clamp(14px,4vw,17px)}
 
 #shippingFields[hidden],#shipping [hidden]{display:none!important}
-#shippingFields #lookup button{background:var(--red);color:white;text-decoration:none;font:700 16px system-ui;padding:14px;width:100%;border-radius:30px}
+#shippingFields #lookup button[type=submit]{background:var(--red);color:white;text-decoration:none;font:700 16px system-ui;padding:14px;width:100%;border-radius:30px}
 #shippingFields summary{font-size:14px;color:#16493e;cursor:pointer;padding:8px 0}
 #shippingFields #change{border:0;padding:0}
-#shippingFields #secondGift{margin:8px 0}
 #shippingFields #lookup{border-top:1px solid var(--line);padding-top:16px}
+#secondGift{display:flex;align-items:center;gap:8px;margin:12px 0;color:#16493e;font:700 clamp(14px,3.7vw,16px)/1.35 Nunito,system-ui,sans-serif}
+#secondGift svg{flex:none}
+#secondGift span{text-wrap:balance}
+#secondGift .stepper{margin-left:auto;display:flex;align-items:center;flex:none;border:1px solid #e1d8c8;border-radius:24px;background:white}
+#secondGift .stepper button{width:40px;height:40px;padding:0;margin:0;border:none;border-radius:50%;text-decoration:none;background:transparent;color:#a52c21;font:22px/1 system-ui;cursor:pointer}
+#secondGift .stepper button:disabled{color:#b4b4ad;cursor:default}
+#giftCount{min-width:20px;text-align:center;font-variant-numeric:tabular-nums}
+#rates .rate input{margin-right:7px}

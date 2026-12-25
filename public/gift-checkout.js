@@ -23,7 +23,7 @@ function infer(){
  $('destination').textContent='Shipping to '+names.of(country.value)+(code?' · '+code:'')
 }
 function reset(){
- clearTimeout(timer);version++;choice=null;$('lookup').querySelector('button').hidden=true;updatePrice();rates.replaceChildren()
+ clearTimeout(timer);version++;choice=null;$('lookup').querySelector('button[type=submit]').hidden=true;updatePrice();rates.replaceChildren()
 }
 function schedule(){
  reset();infer()
@@ -31,10 +31,19 @@ function schedule(){
  if(!$('shippingFields').hidden&&z.length>=2)
  timer=setTimeout(()=>$('lookup').requestSubmit(),800)
 }
-$('two').onchange=state.oninput=()=>{
+function giftQuantity(){return Number($('giftCount').value)}
+function setGiftQuantity(n){
+ $('giftCount').value=String(n)
+ $('minusGift').disabled=n===1
+ $('plusGift').disabled=n===2
+}
+function refreshQuote(){
  reset()
  if(zip.value.trim())timer=setTimeout(()=>$('lookup').requestSubmit(),500)
 }
+state.oninput=refreshQuote
+$('minusGift').onclick=()=>{setGiftQuantity(1);refreshQuote()}
+$('plusGift').onclick=()=>{setGiftQuantity(2);refreshQuote()}
 zip.oninput=schedule
 country.onchange=()=>{manual=true;schedule()}
 infer()
@@ -52,17 +61,18 @@ function deliveryWindow(first,last){
  if(a.month!==b.month)return a.short+' – '+b.short+', '+b.year
  return a.short+(a.day===b.day?'':'–'+b.day)+', '+b.year
 }
-function row(parent,title,o,live){
+function row(parent,service,o,live,best){
+ const title=best?'Best shipping option':service
  let d=document.createElement('div'),total=document.createElement('strong'),sub=document.createElement('small')
  if(live)d.className='rate'
- const pair=$('two').checked
+ const pair=giftQuantity()===2
  total.textContent=pair?'$59.98':usd(29.99+Number(o.cost_excl_tax))
  sub.textContent=(pair?'2 × $29.99 · Free standard shipping':'$29.99 + '+usd(o.cost_excl_tax)+' shipping')
  const eta=document.createElement('small')
  eta.textContent='Estimated delivery '+deliveryWindow(o.min_delivery_date,o.max_delivery_date)
  eta.style.color='var(--green, #16493e)'
  eta.style.display='block'
- if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub,eta);d.onclick=()=>{radio.checked=true;choice={service:title,postcode:zip.value,country:country.value,state:state.value,quantity:pair?2:1,cost:pair?0:o.cost_excl_tax};updatePrice()}}
+ if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub,eta);d.onclick=()=>{radio.checked=true;choice={service,postcode:zip.value,country:country.value,state:state.value,quantity:pair?2:1,cost:pair?0:o.cost_excl_tax};updatePrice()}}
  else d.append(title+' · '+total.textContent,document.createElement('br'),sub,eta)
  parent.append(d)
 }
@@ -80,22 +90,22 @@ $('lookup').onsubmit=async e=>{
  let v=++version
  choice=null
  updatePrice()
- $('lookup').querySelector('button').hidden=true
+ $('lookup').querySelector('button[type=submit]').hidden=true
  rates.textContent='Checking delivery options…'
  try{
- const body={country:country.value,state:state.value.trim().toUpperCase(),postcode:z,quantity:$('two').checked?2:1}
+ const body={country:country.value,state:state.value.trim().toUpperCase(),postcode:z,quantity:giftQuantity()}
  window.ceEvent?.('quote_requested','deliver')
  const r=await fetch('/api/shipping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!r.ok&&r.status!==400)throw Error()
  let options=r.ok?(await r.json()).filter(o=>!o.business_only&&o.currency==='USD'&&o.is_active!==false&&o.cost_excl_tax!=null&&o.min_delivery_date&&o.max_delivery_date):[]
  if(v!==version)return;rates.replaceChildren()
  window.ceEvent?.(options.length?'quote_shown':'quote_empty','deliver')
- rates.textContent=options.length?'USD before tax · Dates assume your book goes to print today.':'No quote available. Check your postcode or change the destination.'
- options.sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax).slice(0,body.quantity===2?1:options.length).forEach(o=>row(rates,o.carrier_service_name||o.level,o,true))
+ rates.textContent=options.length?'':'No quote available. Check your postcode or change the destination.'
+ options.sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax).slice(0,body.quantity===2?1:options.length).forEach((o,i)=>row(rates,o.carrier_service_name||o.level,o,true,i===0))
  const cards=[...rates.querySelectorAll('.rate')]
  if(cards.length){
   cards[0].click()
-  $('lookup').querySelector('button').hidden=true
+  $('lookup').querySelector('button[type=submit]').hidden=true
   if(cards.length>1){
    const more=document.createElement('details'),summary=document.createElement('summary')
    summary.textContent='Other delivery options'
@@ -110,7 +120,7 @@ $('lookup').onsubmit=async e=>{
   }
  }
  }catch{if(v===version){window.ceEvent?.('quote_failed','deliver');rates.textContent='Live rates unavailable. Please retry.'}}
- finally{if(v===version)$('lookup').querySelector('button').hidden=!!choice}
+ finally{if(v===version)$('lookup').querySelector('button[type=submit]').hidden=!!choice}
 }
 const mode=()=>document.querySelector('input[name=mode]:checked').value
 function updatePrice(){
@@ -119,14 +129,14 @@ function updatePrice(){
  $('deliveryNext').hidden=digital||shipping
  $('buyGift').hidden=!digital&&(!shipping||!choice)
  $('shipLabel').textContent='Plus shipping'
- const amount=digital?'$19.99':$('two').checked?'$59.98':usd(29.99+Number(choice?.cost||0))
+ const amount=digital?'$19.99':giftQuantity()===2?'$59.98':usd(29.99+Number(choice?.cost||0))
  $('buyGift').textContent=(digital?'Create my gift':'Continue to checkout')+' — '+amount+' →'
 }
 function closeShipping(){
  $('shippingFields').hidden=true
  $('deliveryNext').setAttribute('aria-expanded','false')
  $('receipt').textContent=''
- $('two').checked=false
+ setGiftQuantity(1)
  reset()
 }
 $('deliveryNext').onclick=()=>{
