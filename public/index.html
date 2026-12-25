@@ -1,5 +1,9 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ColorElves • One last elf surprise</title><link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=28">
-<link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=3"><body>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ColorElves • One last elf surprise</title><link rel=preload as=image href="hero-girl.webp" fetchpriority=high>
+<link rel=preload as=image href="hero-cover.webp" fetchpriority=high>
+<link rel=preload as=image href="hero-award.webp" fetchpriority=high>
+<link rel=preload as=image href="hero-film.webp" fetchpriority=high>
+<link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=29">
+<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=3"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -12,12 +16,35 @@ if(location.search==='?check=traffic'&&!location.hash){
 }
 </script>
 <script async src="traffic.js?v=4"></script>
-<a class=offer href="#shipping" aria-label="Holiday Discount — Buy 2, Get Free Shipping. Two gifts, one address, standard shipping."><div aria-hidden=true><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span></div></a><header><a class=brand href="./"><img src="mark.webp" alt="">ColorElves</a><nav><a href="/?orders">My Orders</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
+<a class=offer href="#shipping" aria-label="Holiday Discount — Buy 2, Get Free Shipping. Two gifts, one address, standard shipping."><div aria-hidden=true><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span></div></a><header><a class=brand href="./"><img src="hero-girl.webp" alt="">ColorElves</a><nav><a href="/?orders">My Orders</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
 <link rel=stylesheet href="account.css?v=48"><main><section id=account hidden></section><p id=progress role=status hidden></p>
 <div class=hero><div class=intro><span class=script>A Personalized Gift</span><h1>You Made the Magic.<br><em>They Keep It.</em></h1><ul class=keepsakes role=list><li><span aria-hidden=true>📖</span> Custom Elf Coloring Book</li><li><span aria-hidden=true>🎬</span> Personal Elf Goodbye Video</li><li><span aria-hidden=true>🏅</span> Good Kid Award Certificate</li></ul><a id=tryLink href="#tryBox">Try one photo for free →</a></div>
-<div class=magic role=img aria-label="A personalized coloring book and video message">
-<div class=prizes><canvas id=awardSample width=880 height=680></canvas><canvas id=sample></canvas><div class=tablet><i>▶</i></div></div>
+<div class=magic role=img aria-label="Rosie’s coloring book, award certificate and elf video">
+<div class=prizes>
+<img id=awardSample alt="" width=484 height=374 fetchpriority=high src="hero-award.webp">
+<img id=sample alt="" width=408 height=528 fetchpriority=high src="hero-cover.webp">
+<div class=tablet><img alt="" src="hero-film.webp" fetchpriority=high><i>▶</i></div>
+</div>
+<div class=elfLoader aria-hidden=true><b>❄</b><img src="hero-girl.webp" alt="" width=88 height=86><b>✦</b></div>
 <span>✦</span><span>✧</span><span>✦</span></div></div>
+<script>
+;(()=>{
+ const hero=document.querySelector('.magic')
+ const pictures=Array.from(hero.querySelectorAll('.prizes img'))
+ for(const img of pictures){
+  const part=img.closest('.tablet')||img
+  if(!img.naturalWidth){
+   part.style.visibility='hidden'
+   img.addEventListener('load',()=>part.style.removeProperty('visibility'),{once:true})
+  }
+ }
+ if(pictures.every(img=>img.complete))return
+ hero.classList.add('waiting')
+ const finish=()=>hero.classList.remove('waiting')
+ const limit=setTimeout(finish,2000)
+ Promise.allSettled(pictures.map(img=>img.decode())).then(()=>{clearTimeout(limit);finish()})
+})()
+</script>
 <div id=builder>
 <section id=start><div class=step>01</div><div><h2>Design the cover</h2><div class=personal><div>
 <div id=avatars><button id=choose aria-label="Upload a custom elf photo">＋</button></div>
@@ -45,7 +72,7 @@ if(location.search==='?check=traffic'&&!location.hash){
 <div id=spread aria-label="Sample coloring book"></div>
 <small id=pageHint aria-live=polite></small>
 <div id=tryBox aria-labelledby=tryTitle>
-<img id=tryGirl src="/mark.webp" alt="" width=82 height=80>
+<img id=tryGirl src="/hero-girl.webp" alt="" width=82 height=80>
 <div class=tryKicker>✦ &nbsp; THE ELF STUDIO &nbsp; ✦</div>
 <h3 id=tryTitle>Turn your elf into<br><em>a coloring page</em></h3>
 <div id=tryStart>
@@ -100,4 +127,4 @@ if(location.search==='?check=traffic'&&!location.hash){
 <details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the free preview and the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits, preview interactions, shipping quote outcomes and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
 <details><summary>What if I need a hand with my gift?</summary>Stuck choosing photos, having trouble opening a preview, or unsure how to print the book? <a href="contact.html">Send us a note</a> with your question and an email address where we can reach you.<br><br>If you’ve already ordered, include your order number if you have it and tell us which step you’re on. For a technical issue, it helps to know what device you’re using and what you saw on screen. Please leave out passwords and payment details.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=47"></script><script src="account.js?v=55"></script></html>
+<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=31"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=47"></script><script src="account.js?v=55"></script></html>

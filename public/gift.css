@@ -14,7 +14,7 @@
 .magic>*{position:absolute}
 .prizes{inset:0;z-index:-2}
 #sample,.tablet{position:absolute;width:38%;left:11%;top:8%;transform:rotate(-10deg)}
-.tablet{background:center/cover url(adventures/03.webp);width:46%;aspect-ratio:1.25;left:46%;top:18%;border:7px solid #15202c;border-radius:12px;transform:rotate(10deg);box-shadow:4px 10px 20px #38180944;display:grid;place-items:center}
+.tablet{background:#15202c;overflow:hidden;width:46%;aspect-ratio:1.25;left:46%;top:18%;border:7px solid #15202c;border-radius:12px;transform:rotate(10deg);box-shadow:4px 10px 20px #38180944;display:grid;place-items:center}
 .tablet i{background:white;color:#ad2118;border-radius:50%;padding-left:3%;width:25%;aspect-ratio:1;display:grid;place-items:center;font-style:normal}
 .magic span{color:#e9a326;left:3%;top:31%;font-size:32px}
 .magic span:nth-last-child(2){left:69%;top:0}
@@ -133,3 +133,23 @@ label[for=honor]{font-size:11px;letter-spacing:.16em}
 .choices .includes span{min-width:0}
 #awardPDF+a{display:block;margin:8px auto 24px}
 @media(max-width:500px){.choices label{padding-inline:6px;font-size:12px}.choices label input{left:6px;top:12px}.choices .includes{min-height:165px}}
+.magic img{margin:0;height:auto;max-width:none}
+#awardSample{border-radius:3px}
+.magic .tablet img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;border-radius:0}
+.tablet i{position:relative}
+.magic .elfLoader{display:none;inset:0;align-items:center;justify-content:center;gap:14px;pointer-events:none}
+.magic .elfLoader img{width:clamp(72px,21%,100px);border-radius:0}
+.elfLoader b{color:#b42d24;font:24px Georgia}
+.elfLoader b:last-child{color:#bf8123}
+.magic.waiting .elfLoader{display:flex;animation:elfAppear .15s .12s backwards}
+.magic.waiting .prizes{opacity:0;transition:none}
+.magic .prizes{transition:opacity .18s}
+@keyframes elfAppear{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .waiting .elfLoader img{animation:elfBob .72s ease-in-out infinite alternate}
+ .waiting .elfLoader b{animation:elfSnow .85s ease-in-out infinite alternate}
+ .waiting .elfLoader b:last-child{animation-delay:-.7s}
+}
+@keyframes elfBob{to{transform:translateY(-7px) rotate(-4deg)}}
+@keyframes elfSnow{from{opacity:.45;transform:translateY(-15px) rotate(-25deg)}to{transform:translateY(12px) rotate(25deg)}}
+@media(prefers-reduced-motion:reduce){.magic.waiting .elfLoader,.magic .prizes{animation:none;transition:none}}

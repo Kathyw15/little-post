@@ -85,11 +85,7 @@ const artReady=Promise.all([scene.decode(),sheet.decode()]).then(()=>{
   b.setAttribute('aria-label',title);b.append(canvas(204,264));b.onclick=()=>{theme=i;refreshJacket()}
   $('styles').append(b)
  })
- $('sample').width=510;$('sample').height=660
- paint($('sample'),0,heads[0],'Rosie',false)
  useFace(portrait||heads[0],custom)
- $('awardSample').getContext('2d').drawImage($('diploma'),0,0,880,680)
- document.querySelector('.magic').classList.add('ready')
 }).catch(()=>{$('elfNote').textContent='Cover art couldn’t load. Please refresh.'})
 
 function drawAward(){
