@@ -1,3 +1,4 @@
+import creatorHashes from './creator-hashes.mjs'
 import {quoteCost} from './lulu-cost.mjs'
 import {isLiveKey,validPaymentMode,liveMedia} from './payment-mode.mjs'
 import {letter} from './letters.mjs'
@@ -314,6 +315,30 @@ async function route(req,e,ctx){
   response.headers.set('X-Robots-Tag','noindex, nofollow')
   response.headers.set('Content-Disposition','inline; filename="'+({movie:'Elf.mp4',book:'ColorElves.pdf',award:'Award.pdf'})[key]+'"')
   return response
+ }
+ if(post&&path==='creator'){
+  check(e.LIMIT&&(await e.LIMIT.limit({key:path+req.headers.get('CF-Connecting-IP')})).success,429)
+  check(e.SITE==='https://colorelves.com'||e.SITE==='http://localhost:8791',403)
+  check(e.RESEND_KEY&&e.MAIL_FROM&&e.MEDIA_TOKEN&&e.MEDIA_URL,503)
+  const b=await json(req),codeHash=await digest(clean(b.code,64))
+  const local=e.SITE==='http://localhost:8791'
+  check(local?/^local-test-[0-9a-f-]{36}$/.test(b.code):creatorHashes.includes(codeHash)&&now<Date.parse('2027-01-22T08:00:00Z'),403,'This invitation is invalid or expired.')
+  const email=clean(b.email,180).toLowerCase(),name=clean(b.kid,22)
+  check(name&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email))
+  const id=uid(),checkout='creator-'+codeHash
+  const draft=data({name,pronounce:'',portrait:'',custom:'',photos:[],theme:0,award:0,face:0})
+  // UNIQUE checkout reserves the invitation atomically. Orders outlive the campaign.
+  try{
+   await e.DB.batch([
+    sql(e,"INSERT INTO orders(id,mode,qty,amount,created,expires,checkout,status,email,notified) VALUES(?,'print',1,0,?,?,?,'paid',?,1)",id,now,now+30*day,checkout,email),
+    sql(e,'INSERT INTO gifts(id,oid,slot,draft) VALUES(?,?,1,?)',uid(),id,JSON.stringify(draft))
+   ])
+  }catch(err){
+   if(await sql(e,'SELECT id FROM orders WHERE checkout=?',checkout).first())return reply({error:'Already claimed. Use Find an existing gift with your original email.'},409)
+   throw err
+  }
+  ctx.waitUntil(mail(e,email,id,'paid').catch(()=>console.error('Creator gift email unavailable')))
+  return reply({ok:true})
  }
  if(post&&['login','checkout'].includes(path)){
   check(e.LIMIT&&(await e.LIMIT.limit({key:path+req.headers.get('CF-Connecting-IP')})).success,429)
