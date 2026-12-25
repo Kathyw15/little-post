@@ -207,7 +207,7 @@ async function greeting(e,oid,d,preview=false){
  const spoken=d.pronounce||d.name
  check(d.name&&spoken&&!/[\p{Cc}\p{Cf}]/u.test(spoken+d.name))
  check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Voice preview is not connected yet.')
- const id=await cachedMedia(e,oid,'greeting',[spoken,d.voice||0],preview,async()=>{
+ const id=await cachedMedia(e,oid,'greeting',['elf2',spoken,d.voice||0],preview,async()=>{
   const bytes=await renderMedia(e,'voice',{spoken,tone:(d.voice||0)%2},'audio/wav')
   check(bytes.length<=220000&&bytes.length>12&&new TextDecoder().decode(bytes.slice(0,4))==='RIFF',502)
   return bytes
@@ -222,7 +222,7 @@ async function giftVideo(e,oid,d){
   const wav=new Uint8Array(await audio.arrayBuffer())
   let s=''
   for(let i=0;i<wav.length;i+=8192)s+=String.fromCharCode(...wav.subarray(i,i+8192))
-  const bytes=await renderMedia(e,'movie',{name:d.name,face:d.face,greeting:btoa(s)},'video/mp4')
+  const bytes=await renderMedia(e,'movie',{name:d.name,face:d.face,tone:(d.voice||0)%2,greeting:btoa(s)},'video/mp4')
   check(bytes.length>12&&new TextDecoder().decode(bytes.slice(4,8))==='ftyp',502)
   return bytes
  })

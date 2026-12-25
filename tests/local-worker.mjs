@@ -31,7 +31,7 @@ globalThis.fetch=async(input,init)=>{
   if(url.pathname==='/capabilities')return Response.json({illustration:true})
   const data=await req.json()
   if(url.pathname==='/voice'&&JSON.stringify(data)==='{"spoken":"JOH","tone":0}')return new Response('RIFF0000WAVE'+crypto.randomUUID(),{headers:{'Content-Type':'audio/wav'}})
-  if(data.name!=='Jo'||data.face!==0||!atob(data.greeting).startsWith('RIFF'))return new Response(null,{status:400})
+  if(data.name!=='Jo'||data.face!==0||![0,1].includes(data.tone)||!atob(data.greeting).startsWith('RIFF'))return new Response(null,{status:400})
   return new Response('0000ftypisom0000',{headers:{'Content-Type':'video/mp4'}})
  }
  if(url.hostname==='www.tiktok.com')return new Response('')
