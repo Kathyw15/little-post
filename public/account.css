@@ -39,9 +39,6 @@
 #account video{display:block;max-width:100%;width:490px;max-height:50vh;border-radius:15px;background:#142d34;margin:16px auto}
 #account.occasion .cta{margin:24px auto 6px}
 
-.hero .intro ul.keepsakes{display:inline-grid;grid-template-columns:1fr;gap:.48em;font:600 clamp(13px,3.5cqw,16px)/1.36 Nunito,sans-serif;margin:0 auto 1.3em;align-items:start}
-.hero .intro ul.keepsakes li{display:flex;align-items:baseline;text-align:left;gap:.4em}
-.hero .intro ul.keepsakes span{width:1.45em;flex:none;text-align:center}
 #book h3{font:600 clamp(21px,4vw,27px)/1.2 Georgia;color:#184b3c;margin:0 auto 8px}
 #book:has(#photoEditor:not([hidden])) .gallery,#photoEditor,#book #sort,#book #count{max-width:620px;margin-inline:auto}
 #book:has(#photoEditor:not([hidden])) .gallery{padding:20px 12px 14px;background:#f2eee3;border-radius:18px;text-align:center}
