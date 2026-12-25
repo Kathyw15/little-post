@@ -64,7 +64,7 @@ function render(){
  }
  $('photoEditor').hidden=!photos.length
  if(photos.length)selectPhoto(0)
- $('pick').hidden=photos.length>0
+ $('pick').hidden=!ordered||photos.length>0
 }
 $('pick').onclick=()=>ordered?$('files').click():orderFirst('files')
 $('files').onchange=async e=>{
@@ -116,6 +116,7 @@ $('kid').addEventListener('input',()=>{
  if(heading)setChapter(heading.parentElement,heading,page)
 })
 function turn(i,animate=true){
+ if(animate)window.ceEvent?.('sample_viewed')
  const book=$('spread'),forward=(i===0&&page===4)||(i>page&&i-page!==4)
  const left=document.createElement('div'),right=document.createElement('div')
  left.className='story';right.className='drawing'

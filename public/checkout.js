@@ -91,10 +91,12 @@ $('lookup').onsubmit=async e=>{
  rates.textContent='Checking delivery options…'
  try{
  const body={country:country.value,state:state.value.trim().toUpperCase(),postcode:z,quantity:$('two').checked?2:1}
+ window.ceEvent?.('quote_requested','deliver')
  const r=await fetch('/api/shipping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!r.ok&&r.status!==400)throw Error()
  let options=r.ok?(await r.json()).filter(o=>!o.business_only&&o.currency==='USD'&&o.is_active!==false&&o.cost_excl_tax!=null&&o.min_delivery_date&&o.max_delivery_date):[]
  if(v!==version)return;rates.replaceChildren()
+ window.ceEvent?.(options.length?'quote_shown':'quote_empty','deliver')
  rates.textContent=options.length?'USD before tax · Dates assume your book goes to print today.':'No quote available. Check your postcode or change the destination.'
  options.sort((a,b)=>a.cost_excl_tax-b.cost_excl_tax).slice(0,body.quantity===2?1:options.length).forEach(o=>row(rates,o.carrier_service_name||o.level,o,true))
  const cards=[...rates.querySelectorAll('.rate')]
@@ -114,7 +116,7 @@ $('lookup').onsubmit=async e=>{
    })
   }
  }
- }catch{if(v===version)rates.textContent='Live rates unavailable. Please retry.'}
+ }catch{if(v===version){window.ceEvent?.('quote_failed','deliver');rates.textContent='Live rates unavailable. Please retry.'}}
 }
 const mode=()=>document.querySelector('input[name=mode]:checked').value
 function updatePrice(){

@@ -57,3 +57,12 @@ vm.runInNewContext(client,{URL,crypto:{getRandomValues:a=>crypto.getRandomValues
 }})
 await new Promise(resolve=>setImmediate(resolve))
 assert.match(panel.textContent,/已接收 200/)
+for(const event of ['preview_ready','prices_seen','quote_empty','checkout_clicked','checkout_missing_name','checkout_failed','faq_award']){
+ assert.equal(await post({...data,event,mode:'deliver',postcode:'private',photo:'private'}),202)
+ assert.equal(calls.at(-1).event,event)
+ assert.equal(calls.at(-1).properties.product,'hardcopy')
+ assert.ok(!JSON.stringify(calls.at(-1)).includes('private'))
+}
+for(const event of ['checkout_started','free_checkout_completed','payment_completed','faq_private']){
+ assert.equal(await post({...data,event}),204)
+}

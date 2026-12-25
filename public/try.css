@@ -1,0 +1,11 @@
+#tryBox{text-align:center;margin:24px auto 0;padding:18px 12px;border:1px solid #d2ded4;background:#f3f7f1;border-radius:16px;scroll-margin-top:74px}
+#tryBox strong{color:#16493e;font:600 23px Georgia,serif}
+#tryBox small,#order .confidence{display:block;margin:8px auto;line-height:1.5}
+#tryBox .cta{margin:10px auto 0;width:100%}
+#tryStatus{scroll-margin-top:90px}
+#tryCanvas{display:block;margin:12px auto;width:auto;max-width:100%;max-height:48vh;box-shadow:0 3px 12px #16382120}
+#tryLink{display:inline-block;margin-top:12px;color:#9d3026;font-weight:bold}
+#spread .drawing:not(.leaf)::after,#account .proofBook.review::before{content:'ColorElves • PREVIEW';position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:bold 4cqw Georgia;color:#17503e55;text-shadow:0 1px 1px #ffffff60;transform:rotate(-28deg);z-index:8}
+#account .proofBook.review::before{font-size:6cqw}
+#builder section>div,#tryBox,#demo,#tryResult{min-width:0}
+@media(max-width:600px){main{overflow-x:clip}}

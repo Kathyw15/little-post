@@ -18,6 +18,12 @@ export async function track(e,v,event,mode){
   return r.status
  }catch{console.warn('Traffic analytics unavailable');return 0}
 }
+const publicEvents=new Set([
+ '$pageview','product_selected','engaged_10s','name_started','cover_selected','elf_selected','award_selected',
+ 'sample_viewed','examples_seen','prices_seen','preview_link_clicked','preview_clicked','preview_ready','preview_failed','preview_continue',
+ 'quote_requested','quote_shown','quote_empty','quote_failed','checkout_clicked','checkout_missing_name','checkout_missing_quote','checkout_failed',
+ 'faq_late','faq_bundle','faq_pages','faq_elf','faq_photos','faq_award','faq_review','faq_print','faq_shipping','faq_privacy','faq_help'
+])
 export async function traffic(req,e,ctx){
  const empty=(reason='invalid')=>new Response(null,{status:204,headers:{'X-Analytics-Reason':reason}})
  if(req.method==='GET'&&new URL(req.url).hostname==='colorelves.com'){
@@ -40,8 +46,8 @@ export async function traffic(req,e,ctx){
   }
   const b=JSON.parse(body)
   const v=visit(b)
-  if(v&&['$pageview','product_selected'].includes(b.event)){
-   const accepted=await track(e,v,b.event,b.event==='product_selected'?b.mode:null)
+  if(v&&publicEvents.has(b.event)){
+   const accepted=await track(e,v,b.event,b.event==='$pageview'?null:b.mode)
    return new Response(null,{status:accepted>=200&&accepted<300?202:502,headers:{'X-Analytics-Status':String(accepted)}})
   }
  }catch{}

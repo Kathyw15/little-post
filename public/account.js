@@ -39,14 +39,15 @@ function initial(){
 $('order').onsubmit=async e=>{
  e.preventDefault()
  if(busy||ordered)return
- if(!$('kid').value.trim()){$('kid').focus();$('receipt').textContent='Enter your child’s first name in Step 1.';return}
- if(mode()==='deliver'&&!choice){$('receipt').textContent='Check your shipping quote first.';return}
+ window.ceEvent?.('checkout_clicked',mode())
+ if(!$('kid').value.trim()){window.ceEvent?.('checkout_missing_name',mode());$('kid').focus();$('receipt').textContent='Enter your child’s first name in Step 1.';return}
+ if(mode()==='deliver'&&!choice){window.ceEvent?.('checkout_missing_quote',mode());$('receipt').textContent='Check your shipping quote first.';return}
  lock(true)
  try{
   sessionStorage.intent=requested; await artReady
   const {url}=await call('checkout',{mode:mode(),qty:$('two').checked?2:1,shipping:choice,visit:window.ceVisit,draft:initial()})
   location.assign(url)
- }catch(error){$('receipt').textContent=error.message;lock(false)}
+ }catch(error){window.ceEvent?.('checkout_failed',mode());$('receipt').textContent=error.message;lock(false)}
 }
 function accountPage(){
  for(const x of document.querySelectorAll('.hero,#builder,#faq,#ideas'))x.hidden=true
@@ -157,13 +158,13 @@ function questionLink(parent,o){
  link.className='orderQuestion'
  link.href='/contact.html?order='+encodeURIComponent(o.id)
 }
-function proofReader(o,spreads,cover,onPage){
+function proofReader(o,spreads,cover,review,onPage){
  const pages=[cover,...spreads,null],last=pages.length-1
  const row=element('div','')
  row.className='proofControls'
  const prev=element('button','‹',row);prev.onclick=()=>turn(-1)
  const viewer=element('div','',row)
- viewer.className='proofBook'
+ viewer.className=review?'proofBook review':'proofBook'
  const next=element('button','›',row);next.onclick=()=>turn(1)
  prev.setAttribute('aria-label','Previous spread');next.setAttribute('aria-label','Next spread')
  const status=element('span','',row)
@@ -267,7 +268,7 @@ function reviewGift(o,g){
  const pages=leaves?[ [null,leaves[0]],...Array.from({length:15},(_,i)=>leaves.slice(2*i+1,2*i+3)),[leaves[31],null] ]:g.files.spreads||[]
  const ready=['approved','shipped'].includes(g.state),digital=ready&&o.mode==='print'
  let tools
- if(pages.length)proofReader(o,pages,g.files.cover,(image,i)=>{
+ if(pages.length)proofReader(o,pages,g.files.cover,!ready,(image,i)=>{
   if(!digital)return
   tools.replaceChildren()
   if(image)mediaSave(tools,i?'Page-'+i+'.jpg':'Cover.jpg',()=>image.src)

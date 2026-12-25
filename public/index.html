@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ColorElves • One last elf surprise</title><link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=28">
-<link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=25"><body>
+<link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=1"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -11,10 +11,10 @@ if(location.search==='?check=traffic'&&!location.hash){
  setTimeout(()=>{if(panel.textContent==='正在加载统计脚本…')panel.textContent='统计脚本未启动，请检查网络或内容拦截设置'},8000)
 }
 </script>
-<script async src="traffic.js?v=3"></script>
+<script async src="traffic.js?v=4"></script>
 <a class=offer href="#shipping" aria-label="Holiday Discount — Buy 2, Get Free Shipping. Two gifts, one address, standard shipping."><div aria-hidden=true><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span><span>Holiday Discount <em>✦</em> Buy 2, Get Free Shipping</span></div></a><header><a class=brand href="./"><img src="mark.webp" alt="">ColorElves</a><nav><a href="/?orders">My Orders</a><a href="#faq">FAQ</a><a href="contact.html">Contact</a></nav></header>
 <link rel=stylesheet href="account.css?v=48"><main><section id=account hidden></section><p id=progress role=status hidden></p>
-<div class=hero><div class=intro><span class=script>A Personalized Gift</span><h1>You Made the Magic.<br><em>They Keep It.</em></h1><ul class=keepsakes role=list><li><span aria-hidden=true>📖</span> Custom Elf Coloring Book</li><li><span aria-hidden=true>🎬</span> Personal Elf Goodbye Video</li><li><span aria-hidden=true>🏅</span> Good Kid Award Certificate</li></ul></div>
+<div class=hero><div class=intro><span class=script>A Personalized Gift</span><h1>You Made the Magic.<br><em>They Keep It.</em></h1><ul class=keepsakes role=list><li><span aria-hidden=true>📖</span> Custom Elf Coloring Book</li><li><span aria-hidden=true>🎬</span> Personal Elf Goodbye Video</li><li><span aria-hidden=true>🏅</span> Good Kid Award Certificate</li></ul><a id=tryLink href="#tryBox">Try one photo for free →</a></div>
 <div class=magic role=img aria-label="A personalized coloring book and video message">
 <div class=prizes><canvas id=awardSample width=880 height=680></canvas><canvas id=sample></canvas><div class=tablet><i>▶</i></div></div>
 <span>✦</span><span>✧</span><span>✦</span></div></div>
@@ -43,8 +43,16 @@ if(location.search==='?check=traffic'&&!location.hash){
 <p id=explain>Keep those little December memories forever. Tap a sample photo to see its coloring page.</p>
 <div id=demo><div id=shots></div>
 <div id=spread aria-label="Sample coloring book"></div>
-<small id=pageHint aria-live=polite></small></div>
-<input hidden type=file multiple accept="image/*" id=files><button id=pick class=cta>＋ Upload my photos</button>
+<small id=pageHint aria-live=polite></small>
+<div id=tryBox><strong>Turn your elf into a coloring page</strong>
+<small>Try one photo for free. This watermarked sketch stays on your device. No card needed.</small>
+<input hidden type=file accept="image/*" id=tryPhoto>
+<button type=button class=cta id=tryButton>Choose a photo to preview</button>
+<small role=status id=tryStatus></small>
+<div hidden id=tryResult><canvas id=tryCanvas aria-label="Watermarked sketch of your photo"></canvas>
+<small>Choose 3–10 photos after checkout, including this one if you like. You’ll need to select it again.</small>
+<button type=button class=cta id=tryContinue>Choose my gift →</button></div></div></div>
+<input hidden type=file multiple accept="image/*" id=files><button id=pick hidden class=cta>＋ Upload my photos</button>
 <div class=gallery hidden><h3>Arrange your days</h3><small>Drag the ⠿ handles to reorder. Tap a photo to preview it.</small><div id=list></div></div><div id=photoEditor hidden>
 <h3 id=dayTitle></h3><div id=photoBook></div>
 
@@ -62,7 +70,7 @@ if(location.search==='?check=traffic'&&!location.hash){
 <div id=rates aria-live=polite></div>
 <small>Before tax and duties. Allow 1–2 extra business days for review.</small><small>At checkout, enter the recipient’s full name, shipping address and delivery phone number. Use your email for order updates.</small></div>
 <form id=order><p id=total></p><small>Elf video included · Files kept for 30 days</small>
-<button class=cta>Guest checkout →</button><div id=receipt role=status></div></form></div></section></div>
+<small class=confidence>Review before approval · One-time payment · Secure checkout with Stripe</small><button class=cta>Guest checkout →</button><div id=receipt role=status></div></form></div></section></div>
 <section id=studio hidden></section>
 <section id=ideas><b>ON TIKTOK</b><h2>Popular #elfontheshelf</h2><small>Top 10 by views among public TikTok highlights we found with this hashtag.</small>
 <div id=feed></div><div class=controls><button id=back aria-label="Previous TikTok">←</button><a href="https://www.tiktok.com/tag/elfontheshelf" target=_blank rel=noopener>#elfontheshelf ↗</a><button id=forward aria-label="Next TikTok">→</button></div></section>
@@ -76,7 +84,7 @@ if(location.search==='?check=traffic'&&!location.hash){
 <details><summary>Can I check everything before it goes to print?</summary>Yes. After checkout, add your photos and tap <strong>Create my previews</strong>. Once they’re ready, flip through the book, listen for your child’s name in the video, and check the spelling and award on the certificate.<br><br>Tap <strong>I’m happy with everything</strong> when you’re ready. That unlocks the Self-print files or sends your book to our print team. If you spot something afterward, request help in My Orders as soon as possible. Changes may no longer be possible once printing begins.</details>
 <details><summary>Should I print at home or have it delivered?</summary><strong>Self-print</strong> is handy if you’re planning a surprise soon. Save the book and certificate PDFs after approval. Print the book double-sided on US Letter paper, flipping on the long edge so each story faces its picture. Print the certificate separately in landscape so you can roll it up and tie it with a ribbon. <a href="Self-print-Tutorial.pdf" download>Download the print guide</a>.<br><br><strong>Hard copy</strong> comes as a printed book with the award inside, ready to wrap. With either option, you can save the goodbye video to play together. <a href="#shipping">Compare both gifts</a>.</details>
 <details><summary>When will it arrive? Can I get free shipping?</summary>Choose <a href="#shipping">Hard copy</a>, enter your postal code, and check the suggested destination. You’ll see available shipping options, prices, and estimated arrival dates before checkout.<br><br>Those dates assume the book goes to print today. We wait for your approval first, so leave time to finish your book and review it. Holiday delivery dates aren’t guaranteed. Order <strong>two printed gifts to one address</strong> for free standard shipping.</details>
-<details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
+<details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits, preview interactions, shipping quote outcomes and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
 <details><summary>What if I need a hand with my gift?</summary>Stuck choosing photos, having trouble opening a preview, or unsure how to print the book? <a href="contact.html">Send us a note</a> with your question and an email address where we can reach you.<br><br>If you’ve already ordered, include your order number if you have it and tell us which step you’re on. For a technical issue, it helps to know what device you’re using and what you saw on screen. Please leave out passwords and payment details.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=45"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=45"></script><script src="account.js?v=54"></script></html>
+<script src="builder.js?v=46"></script><script src="try.js?v=1"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=46"></script><script src="account.js?v=55"></script></html>
