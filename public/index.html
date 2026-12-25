@@ -3,7 +3,7 @@
 <link rel=preload as=image href="hero-award.webp" fetchpriority=high>
 <link rel=preload as=image href="hero-film.webp" fetchpriority=high>
 <link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=31">
-<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=9"><body>
+<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=10"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -68,7 +68,7 @@ if(location.search==='?check=traffic'&&!location.hash){
 })()
 </script>
 <div id=builder>
-<section id=start><div class=step>01</div><div><h2>Design the cover</h2><div class=personal><div>
+<section id=start><div class=step>Step One</div><div><h2>Design the Cover and Award</h2><div class=personal><div>
 <div id=avatars><button id=choose aria-label="Upload a custom elf photo">＋</button></div>
 <input hidden id=elf type=file accept="image/*"><small id=elfNote></small>
 <label for=kid>Your child’s first name <span id=nameOptional>(optional for now)</span></label><input id=kid maxlength=22 placeholder="e.g. Rosie" autocomplete=off>
@@ -80,7 +80,7 @@ if(location.search==='?check=traffic'&&!location.hash){
 <input hidden id=ownHonor aria-label="Custom award" maxlength=42 placeholder="Your award title">
 
 <canvas id=diploma width=1760 height=1360></canvas></div></div></section>
-<section id=greetingStep hidden><div class=step>02</div><div><h2>Choose your elf’s greeting voice</h2><div id=voices>
+<section id=greetingStep hidden><div class=step>Step Two</div><div><h2>Choose your elf’s greeting voice</h2><div id=voices>
 <div class=pair><button id=warm disabled><span class=voiceName>Gentle</span><span class=wave aria-hidden=true><i style="height:5px;animation-delay:-0ms"></i><i style="height:9px;animation-delay:-71ms"></i><i style="height:14px;animation-delay:-142ms"></i><i style="height:18px;animation-delay:-213ms"></i><i style="height:10px;animation-delay:-284ms"></i><i style="height:7px;animation-delay:-355ms"></i><i style="height:13px;animation-delay:-426ms"></i><i style="height:20px;animation-delay:-497ms"></i><i style="height:25px;animation-delay:-568ms"></i><i style="height:17px;animation-delay:-639ms"></i><i style="height:9px;animation-delay:-710ms"></i><i style="height:6px;animation-delay:-781ms"></i><i style="height:11px;animation-delay:-852ms"></i><i style="height:15px;animation-delay:-923ms"></i><i style="height:10px;animation-delay:-994ms"></i><i style="height:5px;animation-delay:-1065ms"></i></span></button><button id=bright disabled><span class=voiceName>Cheerful</span><span class=wave aria-hidden=true><i style="height:6px;animation-delay:-0ms"></i><i style="height:15px;animation-delay:-71ms"></i><i style="height:26px;animation-delay:-142ms"></i><i style="height:12px;animation-delay:-213ms"></i><i style="height:7px;animation-delay:-284ms"></i><i style="height:18px;animation-delay:-355ms"></i><i style="height:28px;animation-delay:-426ms"></i><i style="height:20px;animation-delay:-497ms"></i><i style="height:10px;animation-delay:-568ms"></i><i style="height:18px;animation-delay:-639ms"></i><i style="height:24px;animation-delay:-710ms"></i><i style="height:13px;animation-delay:-781ms"></i><i style="height:8px;animation-delay:-852ms"></i><i style="height:19px;animation-delay:-923ms"></i><i style="height:12px;animation-delay:-994ms"></i><i style="height:6px;animation-delay:-1065ms"></i></span></button></div>
 <small id=voiceStatus role=status></small>
 <div class=voiceLinks><button id=newPair>↻ New pair</button>
@@ -88,7 +88,7 @@ if(location.search==='?check=traffic'&&!location.hash){
 <input id=pronunciation maxlength=36 placeholder="e.g. ROH-zee"></details></div>
 
 <audio controls hidden id=greetingAudio></audio></div></div></section>
-<section id=book><div class=step>02</div><div><h2>Turn real photos into a coloring book</h2>
+<section id=book><div class=step>Step Two</div><div><h2>Turn Real Photos into a Coloring Book</h2>
 <p id=explain>Keep those little December memories forever. Tap a sample photo to see its coloring page.</p>
 <div id=demo><div id=shots></div>
 <div id=spread aria-label="Sample coloring book"></div>
@@ -115,7 +115,7 @@ if(location.search==='?check=traffic'&&!location.hash){
 <h3 id=dayTitle></h3><div id=photoBook></div>
 
 </div><dialog id=creating aria-label="Creating your previews"><div class=festive></div><strong>Creating your previews…</strong></dialog><div id=notice role=status></div><button hidden id=make class=cta>Create my previews →</button></div></section>
-<section id=shipping><div class=step>03</div><div><div id=giftOptions><h2>Choose your gift</h2><p class=lastGift>One last surprise from their elf. ❤️</p><small id=guide role=status></small>
+<section id=shipping><div class=step>Step Three</div><div><div id=giftOptions><h2>Check Out &amp; Start Personalizing</h2><p class=lastGift>One last surprise from their elf. ❤️</p><small id=guide role=status></small>
 <div class=choices>
 <label><input name=mode type=radio value=print checked><b>Self-print</b><strong>$19.99 <del>$24.99</del></strong><span>Book PDF + print guide</span><span>Digital certificate</span></label>
 <label><input name=mode type=radio value=deliver><b>Hard copy</b><strong>$29.99 <del>$44.99</del></strong><span>32-page book · Award inside</span><span id=shipLabel>Plus shipping</span></label></div>
@@ -161,4 +161,4 @@ if(location.search==='?check=traffic'&&!location.hash){
 <details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the free preview and the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits, preview interactions, shipping quote outcomes and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
 <details><summary>What if I need a hand with my gift?</summary>Stuck choosing photos, having trouble opening a preview, or unsure how to print the book? <a href="contact.html">Send us a note</a> with your question and an email address where we can reach you.<br><br>If you’ve already ordered, include your order number if you have it and tell us which step you’re on. For a technical issue, it helps to know what device you’re using and what you saw on screen. Please leave out passwords and payment details.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=31"></script><script src=postcodes.js></script><script src=data.js></script><script src="gift-checkout.js?v=3"></script><script src="account.js?v=57"></script></html>
+<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=31"></script><script src=postcodes.js></script><script src=data.js></script><script src="gift-checkout.js?v=3"></script><script src="account.js?v=58"></script></html>

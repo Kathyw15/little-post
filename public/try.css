@@ -53,3 +53,8 @@
 #rates .rate input{margin-right:7px}
 #editorNote{box-sizing:border-box;max-width:580px;margin:18px auto 12px;padding:14px 12px;border-radius:14px;background:#16493e;color:#fffdf5;text-align:center;font:600 15px/1.45 Nunito,system-ui,sans-serif;text-wrap:pretty}
 #editorNote strong{display:block;color:#ffe5ac;margin-bottom:5px;font-size:clamp(18px,4.8vw,22px);line-height:1.25;text-wrap:balance}
+#builder section:has(> .step){grid-template-columns:minmax(0,1fr);row-gap:8px}
+#builder section>.step{display:flex;align-items:center;gap:10px;padding:0;color:var(--red);font:700 clamp(27px,6.4vw,36px)/1.1 Pen,cursive}
+#builder section>.step:before{position:static;width:.95em;height:.95em;flex:none}
+#builder section>.step:after{display:none}
+#builder section>.step+div h2{text-wrap:balance}

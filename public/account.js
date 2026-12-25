@@ -664,7 +664,7 @@ async function edit(o,g){
 
  if(admin&&g.request)element('p','Requested changes · '+g.request)
  $('greetingStep').hidden=false
- $('book').querySelector('.step').textContent='03'
+ $('book').querySelector('.step').textContent='Step Three'
  $('explain').textContent='Choose 3–10 photos. Each one becomes a day in your book.'
  voicePicker()
  $('kid').addEventListener('input',()=>{if(currentPhoto&&photos.includes(currentPhoto))setChapter($('photoBook').firstChild,$('photoBook').querySelector('strong'),photos.indexOf(currentPhoto))})
