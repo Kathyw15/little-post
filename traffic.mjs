@@ -21,7 +21,7 @@ export async function track(e,v,event,mode){
 const publicEvents=new Set([
  '$pageview','product_selected','engaged_10s','name_started','cover_selected','elf_selected','award_selected',
  'sample_viewed','examples_seen','prices_seen','preview_link_clicked','preview_clicked','preview_ready','preview_failed','preview_continue',
- 'quote_requested','quote_shown','quote_empty','quote_failed','checkout_clicked','checkout_missing_name','checkout_missing_quote','checkout_failed',
+ 'delivery_opened','quote_requested','quote_shown','quote_empty','quote_failed','checkout_clicked','checkout_missing_name','checkout_missing_quote','checkout_failed',
  'faq_late','faq_bundle','faq_pages','faq_elf','faq_photos','faq_award','faq_review','faq_print','faq_shipping','faq_privacy','faq_help'
 ])
 export async function traffic(req,e,ctx){
