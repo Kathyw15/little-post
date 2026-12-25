@@ -99,20 +99,8 @@ def render(face,name,greeting,tone=None):
 def valid(text,limit):
     return isinstance(text,str) and text.isprintable() and 0<len(text.strip())<=limit
 
-samples={}
-def demo():
-    for i in range(2):
-        try:samples['/rosie-'+str(i)+'.wav']=greet('Rosie',i)
-        except Exception as exc:print('Demo unavailable',type(exc).__name__,flush=True)
-
 class Service(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path in samples:
-            self.send_response(200)
-            self.send_header('Content-Type','audio/wav')
-            self.end_headers()
-            self.wfile.write(samples[self.path])
-            return
         if self.path!='/healthz':return self.send_error(404)
         self.send_response(204)
         self.end_headers()
@@ -163,5 +151,4 @@ class Service(BaseHTTPRequestHandler):
 if __name__=='__main__':
     if len(os.environ.get('MEDIA_TOKEN',''))<32 or not os.getenv('OPENAI_API_KEY'):
         raise RuntimeError('Set MEDIA_TOKEN and OPENAI_API_KEY')
-    threading.Thread(target=demo,daemon=True).start()
     ThreadingHTTPServer(('0.0.0.0',int(os.getenv('PORT','8080'))),Service).serve_forever()
