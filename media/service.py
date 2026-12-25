@@ -1,6 +1,6 @@
 """Stateless private service. The Worker owns authorization and order storage."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import base64, hmac, io, json, os, subprocess, tempfile, threading, urllib.request, wave
+import statistics, base64, hmac, io, json, os, subprocess, tempfile, threading, urllib.request, wave
 from array import array
 from pathlib import Path
 from forest import encode, TEMPLATES
@@ -21,11 +21,33 @@ def pcm(wav):
         if len(data)!=2*f.getnframes(): raise ValueError('Truncated audio')
         return data
 
+def opening(tone):
+    return 'Hi' if tone else 'Hey'
+
+def elf_pitch(raw):
+    # Estimate the typical voiced pitch in 40 ms windows of 24 kHz mono.
+    # Downsample to 6 kHz for the lag search. Ignore breaths and silence.
+    samples=array('h',raw)
+    voiced=[]
+    for i in range(0,len(samples)-959,480):
+        x=[sum(samples[j:j+4]) for j in range(i,i+960,4)]
+        power=sum(v*v for v in x)
+        if power<240*1200**2:continue
+        scores=[sum(a*b for a,b in zip(x,x[k:]))/power for k in range(12,76)]
+        peak=max(scores)
+        if peak<.43:continue
+        lag=next((k+12 for k in range(1,len(scores)-1)
+                  if scores[k]>=peak*.9 and scores[k-1]<scores[k]>=scores[k+1]),scores.index(peak)+12)
+        voiced.append(6000/lag)
+    factor=350/statistics.median(voiced) if voiced else 1.5
+    return max(1.06,min(1.85,factor))
+
 def greet(spoken,tone=0):
-    direction=('Warm and gentle with a soft downward cadence.' if not tone else 'Delighted and bouncy, with a lilting rise on the name.')
-    payload={'model':'gpt-4o-mini-tts','voice':os.getenv('OPENAI_VOICE','echo'),
-        'input':f'Hello, {spoken}!', 'response_format':'pcm',
-        'instructions':'Say only the short greeting in American English. One bright, smiling, playful Christmas elf. Pronounce the name clearly. One fluid phrase under two seconds. '+direction}
+    direction=('An excited, bright upward scoop on Hey, then bounce into the name.' if not tone else
+               'A sparkling high Hi, then a delighted little rise and fall on the name.')
+    payload={'model':'gpt-4o-mini-tts','voice':os.getenv('OPENAI_VOICE','shimmer'),
+        'input':f'{opening(tone)} {spoken}!', 'response_format':'pcm',
+        'instructions':'Say only the greeting in American English. You are a tiny Christmas elf who just spotted your favorite friend. Light, high, clear head voice, excited smiling energy. Connect the greeting directly to the name in one breath without a pause. Keep the name clear. About 1.5 seconds. No extra sounds or shouting. '+direction}
     req=urllib.request.Request('https://api.openai.com/v1/audio/speech',
         data=json.dumps(payload).encode(),
         headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY'],'Content-Type':'application/json'})
@@ -33,15 +55,15 @@ def greet(spoken,tone=0):
         raw=response.read(240001)
     if len(raw)>240000 or len(raw)%2:raise ValueError('Invalid speech')
     samples=array('h',raw)
-    # Trim only outer silence. Keep the pause between Hello and the name.
+    # Trim only outer silence. Preserve all name syllables.
     peaks=[i for i,x in enumerate(samples) if abs(x)>220]
     if not peaks:raise ValueError('Silent audio')
     raw=samples[max(0,peaks[0]-1200):peaks[-1]+2401].tobytes()
     speed=max(1,len(raw)/(48000*2.17))
     if speed>1.28:raise ValueError('Try a shorter pronunciation')
-    pitch=float(os.getenv('ELF_PITCH','1.40'))
+    pitch=elf_pitch(raw)
     filters=(f'rubberband=pitch={pitch}:tempo={speed}:formant=shifted:pitchq=quality,'
-             'highpass=f=145,loudnorm=I=-17:TP=-2:LRA=8,aresample=48000')
+             'highpass=f=190,equalizer=f=3400:t=q:w=1.2:g=1.5,loudnorm=I=-17:TP=-2:LRA=8,aresample=48000')
     data=subprocess.run(['ffmpeg','-v','error','-f','s16le','-ar','24000','-ac','1','-i','pipe:0',
         '-af',filters,'-f','s16le','pipe:1'],input=raw,capture_output=True,check=True,timeout=12).stdout
     output=io.BytesIO()
@@ -52,14 +74,16 @@ def greet(spoken,tone=0):
     pcm(greeting)
     return greeting
 
-def render(face,name,greeting):
+def render(face,name,greeting,tone=None):
     data=pcm(greeting)
     with tempfile.TemporaryDirectory() as tmp:
         head=Path(tmp)/'intro.h264'
-        encode(TEMPLATES/f'{face}.mp4',head,0,60,[(.12,2.40,f'Hello, {name}!')])
+        word='' if tone is None else opening(tone)+', '
+        encode(TEMPLATES/f'{face}.mp4',head,0,60,[(.12,2.40,f'{word}{name}!')])
         out=Path(tmp)/'gift.mp4'
         src=f"concat:{head}|{TEMPLATES / (str(face)+'.h264')}"
-        audio=('[2:a]adelay=140:all=1,pan=stereo|c0=c0|c1=c0[hello];'
+        delay=max(140,2220-round(len(data)*500/RATE))
+        audio=(f'[2:a]adelay={delay}:all=1,pan=stereo|c0=c0|c1=c0[hello];'
                '[1:a][hello]amix=inputs=2:duration=first:normalize=0,'
                'alimiter=limit=0.97:level=false:latency=1[sound]')
         subprocess.run(['ffmpeg','-v','error','-r','24','-f','h264','-i',src,
@@ -75,8 +99,20 @@ def render(face,name,greeting):
 def valid(text,limit):
     return isinstance(text,str) and text.isprintable() and 0<len(text.strip())<=limit
 
+samples={}
+def demo():
+    for i in range(2):
+        try:samples['/rosie-'+str(i)+'.wav']=greet('Rosie',i)
+        except Exception as exc:print('Demo unavailable',type(exc).__name__,flush=True)
+
 class Service(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path in samples:
+            self.send_response(200)
+            self.send_header('Content-Type','audio/wav')
+            self.end_headers()
+            self.wfile.write(samples[self.path])
+            return
         if self.path!='/healthz':return self.send_error(404)
         self.send_response(204)
         self.end_headers()
@@ -110,7 +146,7 @@ class Service(BaseHTTPRequestHandler):
             elif self.path=='/movie':
                 if type(body['face']) is not int or body['face'] not in range(4) or not valid(body['name'],22):
                     return self.send_error(400)
-                data=render(body['face'],body['name'],base64.b64decode(body['greeting'],validate=True))
+                data=render(body['face'],body['name'],base64.b64decode(body['greeting'],validate=True),body.get('tone'))
                 mime='video/mp4'
             self.send_response(200)
             self.send_header('Content-Type',mime)
@@ -127,4 +163,5 @@ class Service(BaseHTTPRequestHandler):
 if __name__=='__main__':
     if len(os.environ.get('MEDIA_TOKEN',''))<32 or not os.getenv('OPENAI_API_KEY'):
         raise RuntimeError('Set MEDIA_TOKEN and OPENAI_API_KEY')
+    threading.Thread(target=demo,daemon=True).start()
     ThreadingHTTPServer(('0.0.0.0',int(os.getenv('PORT','8080'))),Service).serve_forever()
