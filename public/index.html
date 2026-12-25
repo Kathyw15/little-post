@@ -3,7 +3,7 @@
 <link rel=preload as=image href="hero-award.webp" fetchpriority=high>
 <link rel=preload as=image href="hero-film.webp" fetchpriority=high>
 <link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=31">
-<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=4"><body>
+<link rel=icon href=hero-girl.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=5"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -125,19 +125,17 @@ if(location.search==='?check=traffic'&&!location.hash){
 <li><span aria-hidden=true>✨</span><div><strong>You get the final say</strong>Preview everything before giving your approval.</div></li>
 <li><span aria-hidden=true>🍭</span><div><strong>One-time payment</strong>No subscription. No account needed. Secure checkout with Stripe.</div></li>
 </ul>
-<button type=button class=cta id=deliveryNext hidden aria-controls=delivery>Create my gift — $29.99 + shipping →</button>
+<button type=button class=cta id=deliveryNext hidden aria-controls=shippingFields aria-expanded=false>Create my gift — $29.99 + shipping →</button>
 </div>
-<div id=delivery hidden>
-<button type=button id=deliveryBack>← Back to gifts</button>
-<h2 tabindex=-1 id=deliveryTitle>Delivery options</h2>
-<p>Hard copy · $29.99 each</p>
-<label id=secondGift><input type=checkbox id=two> Add a second gift &amp; get free standard shipping to one address</label>
-<form id=lookup><label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
-<small id=destination></small><details id=change><summary>Change destination</summary>
+<div id=shippingFields hidden>
+<form id=lookup>
+<label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
+<details id=change><summary id=destination></summary>
 <label>Country or territory<select id=country></select></label><label id=region>Region code if needed<input id=state maxlength=4></label></details>
-<button class=cta>Check shipping &amp; total</button></form>
+<label id=secondGift><input type=checkbox id=two> Add a second gift for free standard shipping to one address</label>
+<button class=cta hidden>Retry shipping quote →</button></form>
 <div id=rates aria-live=polite></div>
-<small>Taxes and duties excluded. Allow 1–2 business days for review.</small><small>At checkout, add the recipient’s name, address and phone, plus your email.</small></div>
+</div>
 <form id=order><button class=cta id=buyGift>Create my gift — $19.99 →</button><div id=receipt role=status></div></form></div></section></div>
 <section id=studio hidden></section>
 <section id=ideas><b>ON TIKTOK</b><h2>Popular #elfontheshelf</h2><small>Top 10 by views among public TikTok highlights we found with this hashtag.</small>
@@ -155,4 +153,4 @@ if(location.search==='?check=traffic'&&!location.hash){
 <details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the free preview and the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits, preview interactions, shipping quote outcomes and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
 <details><summary>What if I need a hand with my gift?</summary>Stuck choosing photos, having trouble opening a preview, or unsure how to print the book? <a href="contact.html">Send us a note</a> with your question and an email address where we can reach you.<br><br>If you’ve already ordered, include your order number if you have it and tell us which step you’re on. For a technical issue, it helps to know what device you’re using and what you saw on screen. Please leave out passwords and payment details.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=31"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=48"></script><script src="account.js?v=56"></script></html>
+<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=31"></script><script src=postcodes.js></script><script src=data.js></script><script src="gift-checkout.js?v=1"></script><script src="account.js?v=56"></script></html>

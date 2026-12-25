@@ -23,18 +23,20 @@ function infer(){
  $('destination').textContent='Shipping to '+names.of(country.value)+(code?' · '+code:'')
 }
 function reset(){
- clearTimeout(timer);version++;choice=null;$('lookup').querySelector('button').hidden=false;updatePrice();rates.replaceChildren()
+ clearTimeout(timer);version++;choice=null;$('lookup').querySelector('button').hidden=true;updatePrice();rates.replaceChildren()
 }
 function schedule(){
  reset();infer()
  const z=zip.value.trim()
- if(z.length>=3&&(!['US','CA','GB','AU'].includes(country.value)||country.value==='GB'&&z.length>=5||state.value))
+ if(!$('shippingFields').hidden&&z.length>=2)
  timer=setTimeout(()=>$('lookup').requestSubmit(),800)
 }
-$('two').onchange=schedule
+$('two').onchange=state.oninput=()=>{
+ reset()
+ if(zip.value.trim())timer=setTimeout(()=>$('lookup').requestSubmit(),500)
+}
 zip.oninput=schedule
 country.onchange=()=>{manual=true;schedule()}
-state.oninput=reset
 infer()
 fetch('/api/locale').then(r=>r.json()).then(data=>{
  if(!manual&&!zip.value&&countries.includes(data.country)){home=data.country;infer()}
@@ -67,7 +69,7 @@ function row(parent,title,o,live){
 $('lookup').onsubmit=async e=>{
  e.preventDefault()
  clearTimeout(timer)
- if(mode()!=='deliver'||$('delivery').hidden)return
+ if(mode()!=='deliver'||$('shippingFields').hidden)return
  const z=zip.value.trim().toUpperCase()
  if(!/^[A-Z0-9 -]{2,14}$/.test(z)||country.value==='US'&&!/^\d{5}(-?\d{4})?$/.test(z)){
  rates.textContent='Check your postal code or change the destination.';return
@@ -76,6 +78,9 @@ $('lookup').onsubmit=async e=>{
  $('change').open=true;rates.textContent='We couldn’t match this postcode. Check the destination and add your region code.';return
  }
  let v=++version
+ choice=null
+ updatePrice()
+ $('lookup').querySelector('button').hidden=true
  rates.textContent='Checking delivery options…'
  try{
  const body={country:country.value,state:state.value.trim().toUpperCase(),postcode:z,quantity:$('two').checked?2:1}
@@ -105,41 +110,36 @@ $('lookup').onsubmit=async e=>{
   }
  }
  }catch{if(v===version){window.ceEvent?.('quote_failed','deliver');rates.textContent='Live rates unavailable. Please retry.'}}
+ finally{if(v===version)$('lookup').querySelector('button').hidden=!!choice}
 }
 const mode=()=>document.querySelector('input[name=mode]:checked').value
 function updatePrice(){
  const digital=mode()==='print'
- const shipping=!$('delivery').hidden
- $('deliveryNext').hidden=digital
+ const shipping=!$('shippingFields').hidden
+ $('deliveryNext').hidden=digital||shipping
  $('buyGift').hidden=!digital&&(!shipping||!choice)
  $('shipLabel').textContent='Plus shipping'
  const amount=digital?'$19.99':$('two').checked?'$59.98':usd(29.99+Number(choice?.cost||0))
  $('buyGift').textContent=(digital?'Create my gift':'Continue to checkout')+' — '+amount+' →'
 }
-function deliveryStep(open){
- $('giftOptions').hidden=open
- $('delivery').hidden=!open
+function closeShipping(){
+ $('shippingFields').hidden=true
+ $('deliveryNext').setAttribute('aria-expanded','false')
  $('receipt').textContent=''
- if(open){
-  window.ceEvent?.('delivery_opened','deliver')
-  schedule()
-  $('deliveryTitle').focus({preventScroll:true})
- }else{
-  $('two').checked=false
-  reset()
- }
+ $('two').checked=false
+ reset()
 }
 $('deliveryNext').onclick=()=>{
- deliveryStep(true)
- $('shipping').scrollIntoView({block:'start'})
+ if(mode()!=='deliver')return
+ $('shippingFields').hidden=false
+ $('deliveryNext').setAttribute('aria-expanded','true')
+ window.ceEvent?.('delivery_opened','deliver')
+ schedule()
+ zip.focus({preventScroll:true})
+ $('shippingFields').scrollIntoView({block:'center'})
 }
-$('deliveryBack').onclick=()=>{
- deliveryStep(false)
- $('deliveryNext').focus({preventScroll:true})
- $('shipping').scrollIntoView({block:'start'})
-}
-for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=()=>deliveryStep(false)
-deliveryStep(false)
+for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=closeShipping
+closeShipping()
 const fallback=[{"id":"7709625749984005409","creator":"lena.tiktokhacker","views":223600000},{"id":"7172533930657189126","creator":"hairbyholliekate","views":85000000},{"id":"7039464462503660847","creator":"mommy_daughter_dancing_","views":59100000},{"id":"7450665948308131114","creator":"unforgettable.chrissy","views":49400000},{"id":"7177810450405526827","creator":"maddieeeee311","views":45600000},{"id":"7445383697118891294","creator":"sam.anthasworld","views":45200000},{"id":"7039530888010681647","creator":"itsalicianicole","views":35800000},{"id":"7173866141591293230","creator":"chanelvanreenen","views":33200000},{"id":"7178406994305387822","creator":"parkerallenstanley","views":30400000},{"id":"7714554072514219294","creator":"itscarissafit","views":24400000}]
 const feed=$('feed'), posterIds=new Set(fallback.map(post=>post.id))
 function carousel(ids){
