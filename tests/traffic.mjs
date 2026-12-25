@@ -48,3 +48,12 @@ assert.equal(await post(sent[0]),202)
 assert.equal(calls.at(-1).properties.$session_id,sent[0].id)
 assert.equal(calls.at(-1).properties.utm_source,'instagram')
 assert.ok(!JSON.stringify(calls.at(-1)).includes('secret'))
+const panel={}
+vm.runInNewContext(client,{URL,crypto:{getRandomValues:a=>crypto.getRandomValues(a)},location:{href:e.SITE+'/?check=traffic'},navigator:{},document:{getElementById:()=>panel,referrer:'invalid',querySelectorAll:()=>[]},matchMedia:()=>({matches:true}),window:{},fetch:async(_,o)=>{
+ const b=JSON.parse(o.body)
+ assert.ok(visit(b))
+ assert.ok(!o.body.includes('check'))
+ return new Response(null,{status:202,headers:{'X-Analytics-Status':'200'}})
+}})
+await new Promise(resolve=>setImmediate(resolve))
+assert.match(panel.textContent,/已接收 200/)

@@ -19,12 +19,15 @@ export async function track(e,v,event,mode){
  }catch{console.warn('Traffic analytics unavailable');return 0}
 }
 export async function traffic(req,e,ctx){
- const empty=()=>new Response(null,{status:204})
+ const empty=(reason='invalid')=>new Response(null,{status:204,headers:{'X-Analytics-Reason':reason}})
  if(req.method==='GET'&&new URL(req.url).hostname==='colorelves.com'){
   const state=e.SITE!=='https://colorelves.com'?'site':!e.POSTHOG_TOKEN?'missing':!['US','EU'].includes(region(e))?'region':!enabled(e)?'format':'configured'
   return Response.json({state},{headers:{'Cache-Control':'no-store'}})
  }
- if(!enabled(e)||req.method!=='POST'||req.headers.get('Origin')!==e.SITE||req.headers.get('DNT')==='1'||req.headers.get('Sec-GPC')==='1'||Number(req.headers.get('Content-Length'))>450)return empty()
+ if(!enabled(e))return empty('configuration')
+ if(req.method!=='POST'||req.headers.get('Origin')!==e.SITE)return empty('origin')
+ if(req.headers.get('DNT')==='1'||req.headers.get('Sec-GPC')==='1')return empty('privacy')
+ if(Number(req.headers.get('Content-Length'))>450)return empty()
  try{
   const reader=req.body.getReader()
   let body=''
