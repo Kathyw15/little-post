@@ -122,7 +122,11 @@ body:has(#creating[open]){overflow:hidden}
 #voices .voiceLinks summary,#voices .voiceLinks #newPair{display:block;width:100%;text-align:center;margin:0;line-height:20px}
 #voices summary::-webkit-details-marker{display:none}
 #voices details[open]{grid-column:1/-1}
-#voices .voiceLinks:has(details[open]) #newPair{display:none}
+#voices .voiceLinks #newPair{grid-column:1/-1;background:#154b40;color:white;font-size:16px;min-height:46px;padding:12px;border-radius:30px;text-decoration:none}
+#voices .voiceLinks #newPair:disabled{opacity:.65;cursor:default}
+#voices #prevPair{background:none;color:#154b40;text-decoration:underline;font:700 14px Nunito,sans-serif;cursor:pointer;border:0;margin:0;padding:6px}
+#voices #prevPair[hidden]{display:none}
+#voices #prevPair[hidden]+details{grid-column:1/-1}
 #greetingStep h2{text-wrap:balance}
 #voices .voiceName{display:flex;align-items:center;gap:.55em}
 .voiceName:before{content:'';border-left:.62em solid currentColor;border-block:.42em solid transparent}

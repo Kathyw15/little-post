@@ -11,7 +11,8 @@ def test_render():
     with patch.dict(os.environ,OPENAI_API_KEY='dummy'),patch('urllib.request.urlopen',side_effect=[io.BytesIO(clip),io.BytesIO(clip)]) as mock:
         greeting=service.greet('ROH-zee')
         assert json.loads(mock.call_args.args[0].data)['input']=='Hey ROH-zee!'
-        hi=service.greet('ROH-zee',1)
+        hi=service.greet('ROH-zee',1,2)
+        assert service.STYLES[2] in json.loads(mock.call_args.args[0].data)['instructions']
         assert json.loads(mock.call_args.args[0].data)['input']=='Hi ROH-zee!'
         with tempfile.TemporaryDirectory() as tmp:
             for face in range(4):

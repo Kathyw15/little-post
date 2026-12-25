@@ -764,7 +764,7 @@ boot().catch(err=>{
 })
 function voicePicker(){
  const audio=$('greetingAudio'),status=$('voiceStatus'),buttons=[$('warm'),$('bright')]
- const refresh=$('newPair'),input=$('pronunciation')
+ const refresh=$('newPair'),previous=$('prevPair'),input=$('pronunciation')
  input.value=pronounce
  let clips=[],epoch=0,timer
  const mark=()=>{
@@ -772,7 +772,7 @@ function voicePicker(){
   $('book').hidden=!selectedVoice
  }
  function reset(){
-  epoch++;audio.pause();audio.removeAttribute('src')
+  epoch++;refresh.disabled=true;previous.disabled=true;audio.pause();audio.removeAttribute('src')
   clips.forEach(url=>URL.revokeObjectURL(url));clips=[]
   buttons.forEach(b=>b.disabled=true)
  }
@@ -782,7 +782,8 @@ function voicePicker(){
   if(busy){timer=setTimeout(load,600);return}
   reset()
   const run=epoch,base=voice-voice%2
-  refresh.disabled=true;mark()
+  refresh.disabled=true;previous.hidden=base===0;mark()
+  refresh.textContent='Generating…'
   status.textContent='Preparing two greetings…'
   try{
    await flush()
@@ -804,7 +805,9 @@ function voicePicker(){
    if(!clips[voice%2]&&!selectedVoice){mark();updateMake()}
    status.textContent=failed?failed.reason.message:''
   }catch(err){if(run===epoch)status.textContent=err.message}
-  finally{if(run===epoch){refresh.disabled=busy;refresh.textContent=clips.length?'↻ New pair':'↻ Try again'}}
+  finally{if(run===epoch){previous.disabled=false
+   refresh.disabled=base===10&&clips.filter(Boolean).length===2
+   refresh.textContent=refresh.disabled?'Last pair':base===10||!clips.length?'↻ Try again':'↻ Generate two new greetings'}}
  }
  for(const event of ['playing','pause','ended','error','emptied'])audio.addEventListener(event,()=>{
   buttons.forEach((b,i)=>b.classList.toggle('playing',!audio.paused&&audio.src===clips[i]))
@@ -814,13 +817,15 @@ function voicePicker(){
   voice=voice-voice%2+i;selectedVoice=true;mark();updateMake();queueSave()
   audio.src=clips[i];audio.play().catch(()=>{audio.hidden=false})
  })
- refresh.onclick=()=>{
-  if(clips.length){
-   if(voice>=10){status.textContent='You’ve reached the last pair for this name.';return}
-   voice=voice-voice%2+2;selectedVoice=false;updateMake();queueSave()
+ function changePair(step){
+  if(busy)return
+  if(step){
+   voice=voice-voice%2+step;selectedVoice=false;updateMake();queueSave()
   }
   load()
  }
+ previous.onclick=()=>{if(voice>=2)changePair(-2)}
+ refresh.onclick=()=>changePair(clips.length&&voice<10?2:0)
  function defer(){
   reset();mark();updateMake();clearTimeout(timer)
   timer=setTimeout(load,950)

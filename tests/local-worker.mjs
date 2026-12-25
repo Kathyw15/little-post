@@ -30,7 +30,7 @@ globalThis.fetch=async(input,init)=>{
   if(url.pathname==='/page')return new Response(new Uint8Array([255,216,...new Array(1100).fill(0)]),{headers:{'Content-Type':'image/jpeg'}})
   if(url.pathname==='/capabilities')return Response.json({illustration:true})
   const data=await req.json()
-  if(url.pathname==='/voice'&&JSON.stringify(data)==='{"spoken":"JOH","tone":0}')return new Response('RIFF0000WAVE'+crypto.randomUUID(),{headers:{'Content-Type':'audio/wav'}})
+  if(url.pathname==='/voice'&&data.spoken==='JOH'&&[0,1].includes(data.tone)&&[0,1,2,3,4,5].includes(data.style))return new Response('RIFF0000WAVE'+data.style+data.tone+crypto.randomUUID(),{headers:{'Content-Type':'audio/wav'}})
   if(data.name!=='Jo'||data.face!==0||![0,1].includes(data.tone)||!atob(data.greeting).startsWith('RIFF'))return new Response(null,{status:400})
   return new Response('0000ftypisom0000',{headers:{'Content-Type':'video/mp4'}})
  }

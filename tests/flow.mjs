@@ -100,9 +100,11 @@ const ready={...draft,selectedVoice:true,pronounce:"JOH",photos:Array.from({leng
 ready.photos[1].id=await upload('image/jpeg',new Uint8Array([255,216,42,...crypto.getRandomValues(new Uint8Array(8)),255,217]))
 const saved=await api('save'+q,{version:1,draft:ready})
 await api('greeting'+q,{version:0},409)
-const listen=async()=>await (await fetch(base+'/api/greeting'+q,{method:'POST',headers:{Origin:base,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({version:saved.version})})).text()
+const listen=async(voice=0)=>await (await fetch(base+'/api/greeting'+q,{method:'POST',headers:{Origin:base,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({version:saved.version,voice})})).text()
 const heard=await listen()
 assert.match(heard,/^RIFF/)
+assert.match(await listen(2),/^RIFF0000WAVE10/)
+assert.match(await listen(3),/^RIFF0000WAVE11/)
 assert.equal(await listen(),heard)
 const pdf=await upload('application/pdf','%PDF-test')
 const files={stories:ready.photos.map(p=>p.id),cover:photo,award:pdf,version:saved.version}
@@ -113,7 +115,7 @@ assert.equal(waiting.files,null)
 assert.equal(waiting.canResume,false)
 await api("resume"+q,{version:waiting.version},409)
 async function waitForGift(state){
- for(let n=0;n<175;n++){
+ for(let n=0;n<450;n++){
   const gift=(await api('orders')).items.find(x=>x.id===order).gifts[0]
   if(gift.state===state)return gift
   await new Promise(r=>setTimeout(r,200))

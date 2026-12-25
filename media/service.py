@@ -42,12 +42,22 @@ def elf_pitch(raw):
     factor=350/statistics.median(voiced) if voiced else 1.5
     return max(1.06,min(1.85,factor))
 
-def greet(spoken,tone=0):
+STYLES=(
+    '',
+    'Quick and playful, with a crisp first syllable and a springy finish.',
+    'Warm delighted surprise, stretch the opening vowel slightly then lift the name.',
+    'A bright, rhythmic sing-song cadence with a clear emphasis on the name.',
+    'Soft excited wonder, like sharing a magical secret, fully voiced and clear.',
+    'Joyful reunion, start high and sweep down gently with a big smile.',
+)
+
+def greet(spoken,tone=0,style=0):
+    if type(style) is not int or not 0<=style<len(STYLES):raise ValueError('Invalid style')
     direction=('An excited, bright upward scoop on Hey, then bounce into the name.' if not tone else
                'A sparkling high Hi, then a delighted little rise and fall on the name.')
     payload={'model':'gpt-4o-mini-tts','voice':os.getenv('OPENAI_VOICE','shimmer'),
         'input':f'{opening(tone)} {spoken}!', 'response_format':'pcm',
-        'instructions':'Say only the greeting in American English. You are a tiny Christmas elf who just spotted your favorite friend. Light, high, clear head voice, excited smiling energy. Connect the greeting directly to the name in one breath without a pause. Keep the name clear. About 1.5 seconds. No extra sounds or shouting. '+direction}
+        'instructions':'Say only the greeting in American English. You are a tiny Christmas elf who just spotted your favorite friend. Light, high, clear head voice, excited smiling energy. Connect the greeting directly to the name in one breath without a pause. Keep the name clear. About 1.5 seconds. No extra sounds or shouting. '+direction+' '+STYLES[style]}
     req=urllib.request.Request('https://api.openai.com/v1/audio/speech',
         data=json.dumps(payload).encode(),
         headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY'],'Content-Type':'application/json'})
@@ -130,7 +140,7 @@ class Service(BaseHTTPRequestHandler):
                 body=json.loads(raw)
             if self.path=='/voice':
                 if not valid(body['spoken'],36):return self.send_error(400)
-                data,mime=greet(body['spoken'],body.get('tone',0)),'audio/wav'
+                data,mime=greet(body['spoken'],body.get('tone',0),body.get('style',0)),'audio/wav'
             elif self.path=='/movie':
                 if type(body['face']) is not int or body['face'] not in range(4) or not valid(body['name'],22):
                     return self.send_error(400)

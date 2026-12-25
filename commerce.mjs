@@ -208,7 +208,7 @@ async function greeting(e,oid,d,preview=false){
  check(d.name&&spoken&&!/[\p{Cc}\p{Cf}]/u.test(spoken+d.name))
  check(e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Voice preview is not connected yet.')
  const id=await cachedMedia(e,oid,'greeting',['elf2',spoken,d.voice||0],preview,async()=>{
-  const bytes=await renderMedia(e,'voice',{spoken,tone:(d.voice||0)%2},'audio/wav')
+  const bytes=await renderMedia(e,'voice',{spoken,tone:(d.voice||0)%2,style:Math.floor((d.voice||0)/2)},'audio/wav')
   check(bytes.length<=220000&&bytes.length>12&&new TextDecoder().decode(bytes.slice(0,4))==='RIFF',502)
   return bytes
  })
