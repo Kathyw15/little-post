@@ -60,7 +60,7 @@ async function checkout(e,b,origin,ctx){
  const {mode,qty}=b
  check(['print','deliver'].includes(mode)&&[1,2].includes(qty)&&!b.items)
  const d=data(b.draft)
- check(d.name&&!d.photos.length&&!d.portrait)
+ check(!d.photos.length&&!d.portrait)
  const id=uid(),now=Date.now(),unit=mode==='print'?1999:2999
  let address=null,cost=0
  const params={

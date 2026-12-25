@@ -40,11 +40,10 @@ $('order').onsubmit=async e=>{
  e.preventDefault()
  if(busy||ordered)return
  window.ceEvent?.('checkout_clicked',mode())
- if(!$('kid').value.trim()){window.ceEvent?.('checkout_missing_name',mode());$('kid').focus();$('receipt').textContent='Enter your child’s first name in Step 1.';return}
  if(mode()==='deliver'&&!choice){window.ceEvent?.('checkout_missing_quote',mode());$('receipt').textContent='Check your shipping quote first.';return}
  lock(true)
  try{
-  sessionStorage.intent=requested; await artReady
+  try{sessionStorage.intent=requested}catch{}
   const {url}=await call('checkout',{mode:mode(),qty:$('two').checked?2:1,shipping:choice,visit:window.ceVisit,draft:initial()})
   location.assign(url)
  }catch(error){window.ceEvent?.('checkout_failed',mode());$('receipt').textContent=error.message;lock(false)}
@@ -654,6 +653,8 @@ async function edit(o,g){
   photos.push(img);captions.set(img,p.text)
  }
  ordered=true
+ $('nameOptional').hidden=true
+ $('kid').required=true
  $('honor').onchange()
  render()
  $('shipping').hidden=true;$('builder').hidden=false
@@ -704,10 +705,11 @@ async function edit(o,g){
    location.replace(admin?hub+suffix:'/?status='+active.id+suffix)
   }catch(error){$('creating').close();$('notice').className='';$('notice').textContent=error.message;lock(false);updateMake()}
  }
- const intent=sessionStorage.intent;delete sessionStorage.intent
+ let intent
+ try{intent=sessionStorage.intent;delete sessionStorage.intent}catch{}
  if(!d.name)$('kid').focus()
  if(intent==='award'&&!g.version){$('honor').value='custom';$('honor').onchange()}
- if(intent==='elf')$('choose').focus()
+ if(d.name&&intent==='elf')$('choose').focus()
  window.scrollTo(0,0)
 }
 async function boot(){
@@ -734,6 +736,12 @@ async function boot(){
   const first=paid.gifts[0]
   history.replaceState(null,'','/?status='+first.id)
   if(first.state!=='draft'||first.version)return statusPage(paid,first)
+  if(!first.draft.name){
+   history.replaceState(null,'','/?gift='+first.id)
+   await edit(paid,first)
+   $('progress').textContent='Payment confirmed! Add your child’s first name to personalize your gift.'
+   return
+  }
   moment('Thank you for your purchase!', 'Your payment is confirmed. Now it’s time to customize '+(paid.gifts.length===2?'your two gifts':first.draft.name+'’s gift')+'!')
   orderLink();panel.classList.add('cheer')
   await prefill(paid,first);artwork()
