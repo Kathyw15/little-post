@@ -4,12 +4,13 @@ export function enabled(e){
  return e.SITE==='https://colorelves.com'&&/^phc_[a-zA-Z0-9_-]{10,150}$/.test(e.POSTHOG_TOKEN?.trim())&&['US','EU'].includes(region(e))
 }
 export function visit(v){
- if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v?.id)||typeof v.id!=='string')return
+ if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[47][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v?.id)||typeof v.id!=='string')return
  return {id:v.id,source:['instagram','tiktok','facebook','google','email','referral'].includes(v.source)?v.source:'direct',device:v.device==='mobile'?'mobile':'desktop'}
 }
 export async function track(e,v,event,mode){
  if(!enabled(e)||!v)return
- const properties={$process_person_profile:false,$geoip_disable:true,source:v.source,$device_type:v.device==='mobile'?'Mobile':'Desktop', $host:'colorelves.com',$pathname:'/',$current_url:e.SITE+'/'}
+ const properties={$session_id:v.id,$process_person_profile:false,$geoip_disable:true,source:v.source,$device_type:v.device==='mobile'?'Mobile':'Desktop', $host:'colorelves.com',$pathname:'/',$current_url:e.SITE+'/'}
+ if(['instagram','tiktok','facebook','google','email'].includes(v.source))properties.utm_source=v.source
  if(['print','deliver'].includes(mode))properties.product=mode==='print'?'digital':'hardcopy'
  try{
   const r=await fetch('https://'+hosts[region(e)]+'/i/v0/e/',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(4500),body:JSON.stringify({api_key:e.POSTHOG_TOKEN.trim(),event,distinct_id:v.id,properties})})

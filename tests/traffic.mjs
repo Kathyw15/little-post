@@ -27,3 +27,24 @@ console.log('Traffic filtering passed')
 
 global.fetch=async()=>new Response(null,{status:401})
 assert.equal(await post(data),502)
+import vm from 'node:vm'
+import fs from 'node:fs'
+const client=fs.readFileSync('public/traffic.js','utf8')
+const sent=[]
+function load(path,opts={}){
+ const context={URL,crypto,location:{href:e.SITE+path},navigator:opts,document:{referrer:'',querySelectorAll:()=>[]},matchMedia:()=>({matches:true}),window:{},fetch:async(_,o)=>sent.push(JSON.parse(o.body))}
+ vm.runInNewContext(client,context)
+}
+load('/?admin')
+load('/?orders')
+load('/#access=private')
+load('/',{globalPrivacyControl:true})
+assert.equal(sent.length,0)
+load('/?utm_source=instagram&private=secret')
+assert.equal(sent.length,1)
+assert.equal(sent[0].id[14],'7')
+global.fetch=async(_,o)=>{const event=JSON.parse(o.body);calls.push(event);return Response.json({})}
+assert.equal(await post(sent[0]),202)
+assert.equal(calls.at(-1).properties.$session_id,sent[0].id)
+assert.equal(calls.at(-1).properties.utm_source,'instagram')
+assert.ok(!JSON.stringify(calls.at(-1)).includes('secret'))
