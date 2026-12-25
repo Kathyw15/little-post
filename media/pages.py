@@ -122,3 +122,21 @@ def drawing(photo):
     except (ValueError,TypeError,KeyError,IndexError) as exc:
         raise PageInvalid('provider_payload') from exc
     return finish_page(data)
+
+def preview(photo):
+    """Same art pipeline as paid pages. Only a branded thumbnail leaves this service."""
+    from PIL import ImageDraw, ImageFont
+    with Image.open(io.BytesIO(photo)) as src:
+        if src.format != 'JPEG' or max(src.size)>1536 or min(src.size)<96:
+            raise PageInvalid('preview_dimensions')
+    page=Image.open(io.BytesIO(drawing(photo))).convert('RGB')
+    page.thumbnail((612,792),Image.Resampling.LANCZOS)
+    font=ImageFont.truetype(str(Path(__file__).resolve().parent.parent/'public'/'steps.ttf'),52)
+    stamp=Image.new('RGBA',(320,100))
+    ImageDraw.Draw(stamp).text((160,47),'ColorElves',font=font,anchor='mm',fill=(19,70,54,42),stroke_width=1)
+    stamp=stamp.rotate(23,expand=True,resample=Image.Resampling.BICUBIC)
+    for x,y in [(165,152),(447,245),(300,396),(165,547),(447,640)]:
+        page.paste(stamp,(x-stamp.width//2,y-stamp.height//2),stamp)
+    out=io.BytesIO()
+    page.save(out,'JPEG',quality=86)
+    return out.getvalue()

@@ -10,7 +10,7 @@ def pool(key, default):
     if not 1<=limit<=32:raise ValueError(key)
     return threading.BoundedSemaphore(limit)
 
-pools={'/page':pool('PAGE_SLOTS',1),'/movie':pool('MOVIE_SLOTS',1),'/voice':pool('VOICE_SLOTS',2)}
+pools={'/preview':threading.BoundedSemaphore(1),'/page':pool('PAGE_SLOTS',1),'/movie':pool('MOVIE_SLOTS',1),'/voice':pool('VOICE_SLOTS',2)}
 RATE=48000
 
 def pcm(wav):
@@ -84,18 +84,18 @@ class Service(BaseHTTPRequestHandler):
     def do_POST(self):
         if not hmac.compare_digest(self.headers.get('Authorization','').encode(),('Bearer '+os.environ['MEDIA_TOKEN']).encode()):
             return self.send_error(403)
-        if self.path not in ('/voice','/movie','/page','/capabilities'):return self.send_error(404)
+        if self.path not in ('/voice','/movie','/page','/preview','/capabilities'):return self.send_error(404)
         slots=pools.get(self.path)
         if slots and not slots.acquire(False):return self.send_error(429)
         try:
             self.connection.settimeout(12)
             length=int(self.headers.get('Content-Length','0'))
-            if not 0<length<=(2500000 if self.path=='/page' else 310000):return self.send_error(413)
+            if not 0<length<=(2500000 if self.path in ('/page','/preview') else 310000):return self.send_error(413)
             raw=self.rfile.read(length)
-            if self.path=='/page':
-                from pages import drawing,PageRejected,PageInvalid
+            if self.path in ('/page','/preview'):
+                from pages import drawing,preview,PageRejected,PageInvalid
                 if not raw.startswith(b'\xff\xd8'):return self.send_error(400)
-                try:data,mime=drawing(raw),'image/jpeg'
+                try:data,mime=(preview if self.path=='/preview' else drawing)(raw),'image/jpeg'
                 except PageInvalid as exc:
                     print('Page processing failed:',str(exc),flush=True)
                     return self.send_error(422,'Page processing failed')

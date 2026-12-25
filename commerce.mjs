@@ -194,10 +194,11 @@ async function cachedMedia(e,oid,kind,parts,preview,create){
 }
 async function renderMedia(e,path,payload,mime){
  check(new URL(e.MEDIA_URL).origin!==liveMedia||e.SITE==='https://colorelves.com',503,'Media is unavailable in this preview.')
- const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':path==='page'?'image/jpeg':'application/json'},body:path==='page'?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
+ const photo=path==='page'||path==='preview'
+ const r=await fetch(e.MEDIA_URL.replace(/\/$/,'')+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+e.MEDIA_TOKEN,'Content-Type':photo?'image/jpeg':'application/json'},body:photo?payload:JSON.stringify(payload),signal:AbortSignal.timeout(95000),redirect:'manual'})
  if(r.status===429)throw reply({error:'All elves are busy. Please try again shortly.'},429)
  if(!r.ok)console.error('Media endpoint failed',path,r.status)
- if(path==='page'&&[422,424].includes(r.status))throw new Response(null,{status:424})
+ if(photo&&[422,424].includes(r.status))throw new Response(null,{status:424})
  check(path!=='voice'||r.status!==422,422,'Try a shorter pronunciation for your greeting.')
  check(r.ok&&r.headers.get('content-type')?.includes(mime),503,path==='capabilities'?'The illustration service is updating. Your draft is saved. Please try again later.':'Media service unavailable. Please retry.')
  return new Uint8Array(await r.arrayBuffer())
@@ -310,6 +311,30 @@ async function route(req,e,ctx){
  check(req.method==='POST'||req.method==='GET',405)
  if(req.method==='POST')check(req.headers.get('Origin')===e.SITE,403)
  const post=req.method==='POST'
+ if(post&&path==='free-preview'){
+  check(e.SITE==='https://colorelves.com'&&url.origin===e.SITE&&e.MEDIA_TOKEN&&e.MEDIA_URL===liveMedia,503)
+  const ip=req.headers.get('CF-Connecting-IP')
+  check(ip&&e.LIMIT&&(await e.LIMIT.limit({key:'preview:'+ip})).success,429)
+  const size=Number(req.headers.get('Content-Length'))
+  check(req.headers.get('Content-Type')==='image/jpeg'&&size>512&&size<=1500000,413)
+  const bytes=new Uint8Array(await req.arrayBuffer())
+  check(bytes.length===size&&bytes[0]===255&&bytes[1]===216,400)
+  // One successful preview per network per UTC day. Reserve atomically before any paid call.
+  const dayKey='trial:'+Math.floor(now/86400000)+':'
+  const key=dayKey+await digest(e.MEDIA_TOKEN+dayKey+ip)
+  const reserved=await sql(e,`INSERT OR IGNORE INTO mail_limits(email,expires)
+    SELECT ?,? WHERE (SELECT count(*) FROM mail_limits WHERE email GLOB ?)<100 RETURNING email`,
+    key,now+86400000,dayKey+'*').first()
+  check(reserved,409,'Daily preview limit reached.')
+  try{
+   const image=await renderMedia(e,'preview',bytes,'image/jpeg')
+   check(image.length>1024&&image[0]===255&&image[1]===216,502)
+   return new Response(image,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
+  }catch(error){
+   if(error instanceof Response&&error.status===429)await sql(e,'DELETE FROM mail_limits WHERE email=?',key).run()
+   throw error
+  }
+ }
  if(!post&&path==='shared'){
   const hash=await digest(url.searchParams.get('token')||'')
   const grant=await sql(e,"SELECT kind,oid FROM access WHERE hash=? AND expires>? AND kind LIKE 'share:%'",hash,now).first()

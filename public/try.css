@@ -1,11 +1,25 @@
-#tryBox{text-align:center;margin:24px auto 0;padding:18px 12px;border:1px solid #d2ded4;background:#f3f7f1;border-radius:16px;scroll-margin-top:74px}
-#tryBox strong{color:#16493e;font:600 23px Georgia,serif}
-#tryBox small,#order .confidence{display:block;margin:8px auto;line-height:1.5}
-#tryBox .cta{margin:10px auto 0;width:100%}
-#tryStatus{scroll-margin-top:90px}
 #tryCanvas{display:block;margin:12px auto;width:auto;max-width:100%;max-height:48vh;box-shadow:0 3px 12px #16382120}
 #tryLink{display:inline-block;margin-top:12px;color:#9d3026;font-weight:bold}
-#spread .drawing:not(.leaf)::after,#account .proofBook.review::before{content:'ColorElves • PREVIEW';position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:bold 4cqw Georgia;color:#17503e55;text-shadow:0 1px 1px #ffffff60;transform:rotate(-28deg);z-index:8}
+#spread .drawing:not(.leaf)::after,#account .proofBook.review::before{content:'ColorElves';position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:bold 4cqw Pen,cursive;color:#17503e2b;text-shadow:0 1px 1px #ffffff60;transform:rotate(-28deg);z-index:8}
 #account .proofBook.review::before{font-size:6cqw}
 #builder section>div,#tryBox,#demo,#tryResult{min-width:0}
 @media(max-width:600px){main{overflow-x:clip}}
+#tryBox{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;text-align:center;background:radial-gradient(ellipse at top,#226552,#103e33 75%);margin:32px auto 0;padding:28px clamp(18px,5%,40px);color:#fff9e9;box-shadow:0 10px 22px #16493e21;scroll-margin-top:12px}
+#tryBox:before{content:'';position:absolute;inset:8px;pointer-events:none;border:1px dashed #e3c58485;border-radius:20px}
+#tryBox:after{content:'✧　✦　　　　✦　✧';position:absolute;inset:52px 0 auto;color:#efca85;font-size:clamp(16px,4vw,26px);z-index:-1}
+#tryGirl{display:block;margin:auto;background:#fff9eb;border-radius:50%;border:3px solid #eed29b;padding:4px;object-fit:contain}
+.tryKicker{color:#ffdea4;font:bold 11px/1.4 system-ui;letter-spacing:2px;margin-top:14px}
+#tryBox #tryTitle{color:#fff9e9;font:normal clamp(27px,6vw,39px)/1.12 Georgia,serif;letter-spacing:-.6px;margin:12px auto}
+#tryTitle em{color:#ffdfac}
+#tryBox p,#tryBox small{color:inherit;display:block;max-width:370px;margin:10px auto;font:15px/1.45 system-ui;text-wrap:pretty}
+#tryBox small{font-size:12px;color:#dfede5}
+#tryBox #tryStatus:empty{display:none}
+#tryButton,#tryResult .cta{display:flex;align-items:center;justify-content:center;gap:12px;position:relative;margin:18px auto 12px;overflow:hidden;background:#ffe4b1;color:#133f35;font:700 16px/1.3 system-ui;min-height:50px;max-width:350px;border-radius:28px;letter-spacing:0;cursor:pointer;text-transform:none}
+#tryButton:focus-within{outline:3px solid white;outline-offset:3px}
+#tryPhoto{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.tryTrack{height:10px;background:#08291f;border-radius:20px;overflow:hidden;margin:24px auto 14px;max-width:360px}
+#tryBar{height:100%;background:repeating-linear-gradient(125deg,#ffe0a4 0 10px,#fff1d7 10px 16px);transition:width .4s;border-radius:20px}
+#tryBurst{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#tryBurst i{position:absolute;top:0;font:22px Georgia}
+#tryCanvas{border:6px solid white;border-radius:5px;transform:rotate(-1deg);margin:18px auto}
+#order .confidence{display:block;margin:10px auto;line-height:1.5}

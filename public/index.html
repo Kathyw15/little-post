@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ColorElves • One last elf surprise</title><link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=28">
-<link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=1"><body>
+<link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=2"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -44,14 +44,22 @@ if(location.search==='?check=traffic'&&!location.hash){
 <div id=demo><div id=shots></div>
 <div id=spread aria-label="Sample coloring book"></div>
 <small id=pageHint aria-live=polite></small>
-<div id=tryBox><strong>Turn your elf into a coloring page</strong>
-<small>Try one photo for free. This watermarked sketch stays on your device. No card needed.</small>
-<input hidden type=file accept="image/*" id=tryPhoto>
-<button type=button class=cta id=tryButton>Choose a photo to preview</button>
-<small role=status id=tryStatus></small>
-<div hidden id=tryResult><canvas id=tryCanvas aria-label="Watermarked sketch of your photo"></canvas>
-<small>Choose 3–10 photos after checkout, including this one if you like. You’ll need to select it again.</small>
-<button type=button class=cta id=tryContinue>Choose my gift →</button></div></div></div>
+<div id=tryBox aria-labelledby=tryTitle>
+<img id=tryGirl src="/mark.webp" alt="" width=82 height=80>
+<div class=tryKicker>✦ &nbsp; THE ELF STUDIO &nbsp; ✦</div>
+<h3 id=tryTitle>Turn your elf into<br><em>a coloring page</em></h3>
+<div id=tryStart>
+<p>Pick the photo that made them giggle. We’ll draw it just like a page in their book.</p>
+<label id=tryButton for=tryPhoto>Choose a photo <span>→</span><input type=file accept="image/*" id=tryPhoto></label>
+<small>One free preview per day per network · No card needed</small>
+<small>Your photo goes to OpenAI for illustration. Choose a photo of your elf without children’s faces.</small>
+</div>
+<div hidden id=tryLoading><div class=tryTrack><div id=tryBar></div></div><small>Keep this page open while we draw.</small></div>
+<p role=status id=tryStatus></p>
+<div hidden id=tryResult><img id=tryCanvas alt="Your personalized coloring page with a light ColorElves watermark">
+<small>Your book comes without watermarks. Select this photo again with your 3–10 favorites after checkout.</small>
+<button type=button class=cta id=tryContinue>Choose my gift →</button></div>
+<div id=tryBurst aria-hidden=true></div></div></div>
 <input hidden type=file multiple accept="image/*" id=files><button id=pick hidden class=cta>＋ Upload my photos</button>
 <div class=gallery hidden><h3>Arrange your days</h3><small>Drag the ⠿ handles to reorder. Tap a photo to preview it.</small><div id=list></div></div><div id=photoEditor hidden>
 <h3 id=dayTitle></h3><div id=photoBook></div>
@@ -87,4 +95,4 @@ if(location.search==='?check=traffic'&&!location.hash){
 <details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits, preview interactions, shipping quote outcomes and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
 <details><summary>What if I need a hand with my gift?</summary>Stuck choosing photos, having trouble opening a preview, or unsure how to print the book? <a href="contact.html">Send us a note</a> with your question and an email address where we can reach you.<br><br>If you’ve already ordered, include your order number if you have it and tell us which step you’re on. For a technical issue, it helps to know what device you’re using and what you saw on screen. Please leave out passwords and payment details.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=46"></script><script src="try.js?v=1"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=46"></script><script src="account.js?v=55"></script></html>
+<script src="builder.js?v=46"></script><script src="try.js?v=2"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=46"></script><script src="account.js?v=55"></script></html>

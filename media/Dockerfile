@@ -10,3 +10,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -r
 USER 65534
 EXPOSE 8080
 CMD ["python","service.py"]
+COPY public/steps.ttf /app/public/

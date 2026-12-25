@@ -1,58 +1,76 @@
-// A local sketch only. Neither the input nor the canvas is used for fulfillment.
 ;(()=>{
- const input=$('tryPhoto'),out=$('tryResult'),status=$('tryStatus')
- $('tryButton').onclick=()=>{window.ceEvent?.('preview_clicked');input.click()}
- input.onchange=async()=>{
-  const file=input.files[0]
-  if(!file)return
-  input.value=''
-  $('tryButton').disabled=true
-  status.textContent='Sketching your elf…'
-  out.hidden=true
+ const input=$('tryPhoto'),status=$('tryStatus'),bar=$('tryBar'),result=$('tryResult')
+ const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const pause=ms=>new Promise(done=>setTimeout(done,ms))
+ function burst(){
+  const host=$('tryBurst')
+  if(!motion()||!host.animate)return
+  for(let i=0;i<48;i++){
+   const bit=document.createElement('i'),x=Math.random()*100
+   bit.textContent=['✦','✿','❄','•'][i%4]
+   bit.style.cssText='left:'+x+'%;color:'+['#ffcf73','#ff9882','#fff9db','#96d9b3'][i%4]
+   host.append(bit)
+   bit.animate([{transform:'translateY(-30px)'},{transform:'translate('+((Math.random()-.5)*100)+'px,460px) rotate(410deg)',opacity:0}],
+    {duration:1400+Math.random()*900,delay:Math.random()*420,fill:'both'}).onfinish=()=>bit.remove()
+  }
+ }
+ async function jpeg(file){
+  if(file.size>25*1024*1024||file.type==='image/svg+xml')throw Error()
   const url=URL.createObjectURL(file)
   try{
-   if(file.size>25*1024*1024||file.type==='image/svg+xml')throw Error()
-   const photo=new Image()
-   photo.src=url
-   await photo.decode()
-   const c=$('tryCanvas'),g=c.getContext('2d',{willReadFrequently:true})
-   const scale=560/Math.max(photo.width,photo.height)
-   const w=c.width=Math.round(photo.width*scale),h=c.height=Math.round(photo.height*scale)
-   if(Math.min(w,h)<110)throw Error()
-   g.fillStyle='#fff';g.fillRect(0,0,w,h)
-   g.imageSmoothingQuality='high'
-   g.drawImage(photo,0,0,w,h)
-   const pixels=g.getImageData(0,0,w,h),d=pixels.data
-   const gray=new Float32Array(w*h),tmp=new Float32Array(w*h)
-   for(let i=0;i<gray.length;i++)gray[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11
-   // Smooth fine texture before tracing high-contrast edges.
-   for(let pass=0;pass<5;pass++){
-    for(let i=0;i<gray.length;i++)tmp[i]=i%w===0||i%w===w-1?gray[i]:(gray[i-1]+2*gray[i]+gray[i+1])/4
-    for(let i=0;i<gray.length;i++)gray[i]=i<w||i>=gray.length-w?tmp[i]:(tmp[i-w]+2*tmp[i]+tmp[i+w])/4
-   }
-   d.fill(255)
-   for(let i=w+1;i<gray.length-w-1;i++){
-    if(i%w===0||i%w===w-1)continue
-    const x=gray[i+1]-gray[i-1],y=gray[i+w]-gray[i-w]
-    const ink=Math.max(0,Math.sqrt(x*x+y*y)-13)*9
-    d[i*4]=d[i*4+1]=d[i*4+2]=Math.max(24,255-ink)
-   }
-   g.putImageData(pixels,0,0)
-   g.save()
-   g.translate(w/2,h/2);g.rotate(-.38)
-   g.textAlign='center';g.fillStyle='rgba(18,78,60,.32)'
-   g.font='bold '+Math.min(24,w/12)+'px Georgia'
-   for(let y=-360;y<=360;y+=90)g.fillText('ColorElves • PREVIEW',0,y)
-   g.restore()
-   out.hidden=false
-   status.textContent='Quick sketch · Your finished coloring pages are redrawn without watermarks.'
-   $('tryButton').textContent='Try another photo'
+   const img=new Image()
+   img.src=url
+   await img.decode()
+   const scale=Math.min(1,1280/Math.max(img.width,img.height))
+   const c=canvas(Math.round(img.width*scale),Math.round(img.height*scale))
+   if(Math.min(c.width,c.height)<96)throw Error()
+   const g=c.getContext('2d')
+   g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height)
+   const blob=await new Promise(done=>c.toBlob(done,'image/jpeg',.87))
+   if(!blob||blob.size>1500000)throw Error()
+   return blob
+  }finally{URL.revokeObjectURL(url)}
+ }
+ input.onclick=()=>window.ceEvent?.('preview_clicked')
+ input.onchange=async()=>{
+  const file=input.files[0]
+  if(!file||input.disabled)return
+  input.value='';input.disabled=true
+  $('tryStart').hidden=true;$('tryLoading').hidden=false
+  status.textContent='Preparing your photo…'
+  bar.style.width='6%'
+  $('tryBox').scrollIntoView({block:'start'})
+  let timer,code=0,sent=false
+  try{
+   const body=await jpeg(file)
+   sent=true
+   status.textContent='Drawing your elf’s adventure…'
+   const start=Date.now()
+   timer=setInterval(()=>{bar.style.width=(12+79*(1-Math.exp((start-Date.now())/24000)))+'%'},400)
+   const r=await fetch('/api/free-preview',{method:'POST',body,credentials:'omit',referrerPolicy:'origin'})
+   code=r.status
+   if(!r.ok||r.headers.get('Content-Type')!=='image/jpeg')throw Error()
+   const img=$('tryCanvas')
+   img.src=URL.createObjectURL(await r.blob())
+   await img.decode()
+   clearInterval(timer)
+   bar.style.width='100%'
+   status.textContent='Look who’s ready to color!'
+   if(motion())await pause(450)
+   burst()
+   if(motion())await pause(300)
+   $('tryLoading').hidden=true
+   result.hidden=false
+   if(motion()&&result.animate)result.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:520})
    window.ceEvent?.('preview_ready')
-   status.scrollIntoView({block:'start'})
   }catch{
-   status.textContent='Try a JPG or PNG under 25 MB. Crop very wide photos first.'
+   clearInterval(timer)
+   $('tryLoading').hidden=true
+   $('tryStart').hidden=code===409
+   input.disabled=false
+   status.textContent=!sent?'Choose a clear JPG or PNG under 25 MB.':code===409?'Today’s free previews have been used up for this network or studio. Try again tomorrow.':code===429?'Our illustrator is busy. Please try again in a minute.':code===424?'We couldn’t draw this photo. Try a different elf photo tomorrow.':'The preview didn’t arrive. Please try again later.'
    window.ceEvent?.('preview_failed')
-  }finally{URL.revokeObjectURL(url);$('tryButton').disabled=false}
+  }
  }
  $('tryContinue').onclick=()=>{window.ceEvent?.('preview_continue');orderFirst('files')}
 })()
