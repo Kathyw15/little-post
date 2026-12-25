@@ -12,10 +12,10 @@ export async function track(e,v,event,mode){
  const properties={$process_person_profile:false,$geoip_disable:true,source:v.source,$device_type:v.device==='mobile'?'Mobile':'Desktop', $host:'colorelves.com',$pathname:'/',$current_url:e.SITE+'/'}
  if(['print','deliver'].includes(mode))properties.product=mode==='print'?'digital':'hardcopy'
  try{
-  const r=await fetch('https://'+hosts[region(e)]+'/i/v0/e/',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(4500),body:JSON.stringify({api_key:e.POSTHOG_TOKEN.trim(),event,distinct_id:v.id,properties})})
+  const r=await fetch('https://'+hosts[region(e)]+'/i/v0/e/',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(4500),body:JSON.stringify({api_key:e.POSTHOG_TOKEN.trim(),event,distinct_id:v.id,properties})})
   if(!r.ok)console.warn('Traffic analytics unavailable',r.status)
-  return r.ok
- }catch{console.warn('Traffic analytics unavailable')}
+  return r.status
+ }catch{console.warn('Traffic analytics unavailable');return 0}
 }
 export async function traffic(req,e,ctx){
  const empty=()=>new Response(null,{status:204})
@@ -38,7 +38,7 @@ export async function traffic(req,e,ctx){
   const v=visit(b)
   if(v&&['$pageview','product_selected'].includes(b.event)){
    const accepted=await track(e,v,b.event,b.event==='product_selected'?b.mode:null)
-   return new Response(null,{status:accepted?202:502})
+   return new Response(null,{status:accepted>=200&&accepted<300?202:502,headers:{'X-Analytics-Status':String(accepted)}})
   }
  }catch{}
  return empty()
