@@ -128,6 +128,9 @@ function updatePrice(){
  const shipping=!$('shippingFields').hidden
  $('deliveryNext').hidden=digital||shipping
  $('buyGift').hidden=!digital&&(!shipping||!choice)
+ const nextButton=$('deliveryNext').hidden?$('buyGift'):$('deliveryNext')
+ if(nextButton.previousElementSibling!==$('editorNote'))nextButton.before($('editorNote'))
+ $('editorNote').hidden=nextButton.hidden
  $('shipLabel').textContent='Plus shipping'
  const amount=digital?'$19.99':giftQuantity()===2?'$59.98':usd(29.99+Number(choice?.cost||0))
  $('buyGift').textContent=(digital?'Create my gift':'Continue to checkout')+' — '+amount+' →'
