@@ -1,3 +1,4 @@
+import {enabled,visit,track} from './traffic.mjs'
 import creatorHashes from './creator-hashes.mjs'
 import {quoteCost} from './lulu-cost.mjs'
 import {isLiveKey,validPaymentMode,liveMedia} from './payment-mode.mjs'
@@ -52,7 +53,7 @@ function stripe(e){
  check(e.STRIPE_SECRET&&e.WEBHOOK_SECRET,503,'Checkout is not open yet.')
  return new Stripe(e.STRIPE_SECRET,{httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:1})
 }
-async function checkout(e,b,origin){
+async function checkout(e,b,origin,ctx){
  check(e.RESEND_KEY&&e.MAIL_FROM&&e.SITE&&e.MEDIA_URL&&e.MEDIA_TOKEN,503,'Checkout is not open yet.')
  const api=stripe(e)
  check(origin===e.SITE&&validPaymentMode(e),503,'Checkout is unavailable. Please try again later.')
@@ -83,6 +84,8 @@ async function checkout(e,b,origin){
   params.shipping_address_collection={allowed_countries:[country]}
   params.shipping_options=[{shipping_rate_data:{type:'fixed_amount',fixed_amount:{amount:cost,currency:'usd'},display_name:qty===2?'Free standard shipping':service}}]
  }
+ const v=enabled(e)&&visit(b.visit)
+ if(v)params.metadata.traffic=JSON.stringify(v)
  let cs
  try{
   cs=await api.checkout.sessions.create(params,{idempotencyKey:id,maxNetworkRetries:2})
@@ -112,9 +115,10 @@ async function checkout(e,b,origin){
    await new Promise(resolve=>setTimeout(resolve,300))
   }
  }
+ if(v)ctx.waitUntil(track(e,v,'checkout_started',mode))
  return Response.json({url:cs.url},{headers:{'Set-Cookie':cookie(token,86400),'Cache-Control':'no-store'}})
 }
-async function webhook(req,e){
+async function webhook(req,e,ctx){
  let event
  const api=stripe(e)
  try{
@@ -139,8 +143,11 @@ async function webhook(req,e){
  const norm=z=>(z||'').replace(/[\s-]/g,'').toUpperCase()
  const mismatch=o.mode==='deliver'&&(!quote||!completeRecipient(ship,quote)||ship.address.country!==quote.country||
   norm(ship.address.postal_code)!==norm(quote.postcode)||(quote.state&&norm(ship.address.state)!==norm(quote.state)))
- await sql(e,"UPDATE orders SET status=?,email=?,payment=?,amount=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent??null,s.amount_total,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
+ const paidUpdate=await sql(e,"UPDATE orders SET status=?,email=?,payment=?,amount=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent??null,s.amount_total,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
  const claim=await sql(e,"UPDATE orders SET notified=1 WHERE id=? AND notified=0 AND status IN ('paid','address_review') RETURNING id",o.id).first()
+ if(paidUpdate.meta.changes&&s.metadata.traffic){
+  try{ctx.waitUntil(track(e,visit(JSON.parse(s.metadata.traffic)),s.amount_total>0?'payment_completed':'free_checkout_completed',o.mode))}catch{}
+ }
  if(claim){
   try{await mail(e,email,o.id,'paid')}
   catch(err){await sql(e,'UPDATE orders SET notified=0 WHERE id=?',o.id).run();throw err}
@@ -298,7 +305,7 @@ async function route(req,e,ctx){
  if(path==='stripe'&&req.method==='POST'){
   check(url.origin===e.SITE,403)
   check(e.SITE==='https://colorelves.com'?isLiveKey(e.STRIPE_SECRET):e.STRIPE_SECRET?.startsWith('sk_test_'),503)
-  return webhook(req,e)
+  return webhook(req,e,ctx)
  }
  check(req.method==='POST'||req.method==='GET',405)
  if(req.method==='POST')check(req.headers.get('Origin')===e.SITE,403)
@@ -343,7 +350,7 @@ async function route(req,e,ctx){
  if(post&&['login','checkout'].includes(path)){
   check(e.LIMIT&&(await e.LIMIT.limit({key:path+req.headers.get('CF-Connecting-IP')})).success,429)
   const b=await json(req)
-  if(path==='checkout')return checkout(e,b,url.origin)
+  if(path==='checkout')return checkout(e,b,url.origin,ctx)
   const email=clean(b.email,180).toLowerCase()
   check(/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email))
   const lock=await sql(e,'INSERT INTO mail_limits VALUES(?,?) ON CONFLICT(email) DO UPDATE SET expires=excluded.expires WHERE mail_limits.expires<? RETURNING email',email,now+60000,now).first()

@@ -44,7 +44,7 @@ $('order').onsubmit=async e=>{
  lock(true)
  try{
   sessionStorage.intent=requested; await artReady
-  const {url}=await call('checkout',{mode:mode(),qty:$('two').checked?2:1,shipping:choice,draft:initial()})
+  const {url}=await call('checkout',{mode:mode(),qty:$('two').checked?2:1,shipping:choice,visit:window.ceVisit,draft:initial()})
   location.assign(url)
  }catch(error){$('receipt').textContent=error.message;lock(false)}
 }
