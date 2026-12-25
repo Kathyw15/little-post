@@ -6,7 +6,7 @@ let portrait=null
 let busy=false, ordered=false, requested='files'
 function orderFirst(kind){
  requested=kind
- $('guide').textContent='After payment, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 3–10 adventure photos'})[kind]+'.'
+ $('guide').textContent=kind==='files'?'':'After payment, you can '+({elf:'upload your elf portrait',award:'write a custom award',files:'add your 3–10 adventure photos'})[kind]+'.'
  $('shipping').scrollIntoView({block:'start'})
 }
 function lock(on){

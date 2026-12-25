@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ColorElves • One last elf surprise</title><link rel=stylesheet href="studio.css?v=21"><link rel=stylesheet href="gift.css?v=28">
-<link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=2"><body>
+<link rel=icon href=mark.webp><link rel=stylesheet href="holiday.css?v=25"><link rel=stylesheet href="try.css?v=3"><body>
 <script>
 if(location.search==='?check=traffic'&&!location.hash){
  const panel=document.createElement('div')
@@ -57,19 +57,21 @@ if(location.search==='?check=traffic'&&!location.hash){
 <div hidden id=tryLoading><div class=tryTrack><div id=tryBar></div></div><small>Keep this page open while we draw.</small></div>
 <p role=status id=tryStatus></p>
 <div hidden id=tryResult><img id=tryCanvas alt="Your personalized coloring page with a light ColorElves watermark">
-<small>Your book comes without watermarks. Select this photo again with your 3–10 favorites after checkout.</small>
-<button type=button class=cta id=tryContinue>Choose my gift →</button></div>
+<small>Imagine their little face when they realize…<br><strong>“That’s MY elf!”</strong></small>
+<p>Turn your favorite elf memories into a coloring book they’ll treasure long after the holidays.</p>
+<small class=minutes>✨ Just 3 easy steps. About 5 minutes of your time.</small>
+<button type=button class=cta id=tryContinue>Create my child’s gift →</button></div>
 <div id=tryBurst aria-hidden=true></div></div></div>
 <input hidden type=file multiple accept="image/*" id=files><button id=pick hidden class=cta>＋ Upload my photos</button>
 <div class=gallery hidden><h3>Arrange your days</h3><small>Drag the ⠿ handles to reorder. Tap a photo to preview it.</small><div id=list></div></div><div id=photoEditor hidden>
 <h3 id=dayTitle></h3><div id=photoBook></div>
 
 </div><dialog id=creating aria-label="Creating your previews"><div class=festive></div><strong>Creating your previews…</strong></dialog><div id=notice role=status></div><button hidden id=make class=cta>Create my previews →</button></div></section>
-<section id=shipping><div class=step>03</div><div><h2>Choose your gift</h2><small id=guide role=status></small>
+<section id=shipping><div class=step>03</div><div><h2>Choose your gift</h2><p class=lastGift>One last surprise from their elf. ❤️</p><small id=guide role=status></small>
 <div class=choices>
 <label><input name=mode type=radio value=print checked><b>Self-print</b><strong>$19.99 <del>$24.99</del></strong><span>Book PDF + print guide</span><span>Digital certificate</span></label>
 <label><input name=mode type=radio value=deliver><b>Hard copy</b><strong>$29.99 <del>$44.99</del></strong><span>32-page book · Award inside</span><span id=shipLabel>Plus shipping</span></label></div>
-<div class=giftRow><span>Gifts</span><div class=qty><button type=button id=less aria-label="One gift">−</button><output id=quantity>1</output><button type=button id=moreGifts aria-label="Two gifts">+</button><input hidden type=checkbox id=two></div></div>
+<label id=secondGift hidden><input type=checkbox id=two> Add a second gift &amp; get free standard shipping to one address</label>
 <div id=delivery hidden>
 <form id=lookup><label>ZIP or postal code<input id=zip required autocomplete=postal-code maxlength=14 placeholder="Enter your postal code" enterkeyhint=go></label>
 <small id=destination></small><details id=change><summary>Change destination</summary>
@@ -77,8 +79,12 @@ if(location.search==='?check=traffic'&&!location.hash){
 <button class=cta>Check shipping & total</button></form>
 <div id=rates aria-live=polite></div>
 <small>Before tax and duties. Allow 1–2 extra business days for review.</small><small>At checkout, enter the recipient’s full name, shipping address and delivery phone number. Use your email for order updates.</small></div>
-<form id=order><p id=total></p><small>Elf video included · Files kept for 30 days</small>
-<small class=confidence>Review before approval · One-time payment · Secure checkout with Stripe</small><button class=cta>Guest checkout →</button><div id=receipt role=status></div></form></div></section></div>
+<form id=order><ul class=assurances>
+<li><span aria-hidden=true>🎄</span><div><strong>Easy as 1, 2, 3</strong>Choose your gift, upload your photos, and personalize. About 5 minutes of your time.</div></li>
+<li><span aria-hidden=true>🎁</span><div><strong>Three gifts in one</strong>A custom coloring book, award certificate &amp; personalized elf goodbye video.</div></li>
+<li><span aria-hidden=true>✨</span><div><strong>You get the final say</strong>Preview everything before giving your approval.</div></li>
+<li><span aria-hidden=true>🍭</span><div><strong>One-time payment</strong>No subscription. No account needed. Secure checkout with Stripe.</div></li>
+</ul><button class=cta id=buyGift>Create my gift — $19.99 →</button><div id=receipt role=status></div></form></div></section></div>
 <section id=studio hidden></section>
 <section id=ideas><b>ON TIKTOK</b><h2>Popular #elfontheshelf</h2><small>Top 10 by views among public TikTok highlights we found with this hashtag.</small>
 <div id=feed></div><div class=controls><button id=back aria-label="Previous TikTok">←</button><a href="https://www.tiktok.com/tag/elfontheshelf" target=_blank rel=noopener>#elfontheshelf ↗</a><button id=forward aria-label="Next TikTok">→</button></div></section>
@@ -95,4 +101,4 @@ if(location.search==='?check=traffic'&&!location.hash){
 <details><summary>Do I need photos of my child? Are they private?</summary>No photos of your child are needed. Your elf and the familiar little corners of your home are enough. You can crop out faces, school names, or anything else you’d rather leave out before uploading.<br><br>We don’t keep uploaded photos on our servers for more than 30 days. Your drafts and photos are saved in private Cloudflare storage. When you create previews, Cloudflare Workers AI automatically drafts editable stories from reduced copies. OpenAI processes the photos for the coloring pages and the name or pronunciation for your greeting.<br><br>We use PostHog to measure visits, preview interactions, shipping quote outcomes and checkout activity with a random page ID, without session recordings or analytics cookies.</details>
 <details><summary>What if I need a hand with my gift?</summary>Stuck choosing photos, having trouble opening a preview, or unsure how to print the book? <a href="contact.html">Send us a note</a> with your question and an email address where we can reach you.<br><br>If you’ve already ordered, include your order number if you have it and tell us which step you’re on. For a technical issue, it helps to know what device you’re using and what you saw on screen. Please leave out passwords and payment details.</details></section>
 </main><footer>ColorElves · <a href="contact.html">Contact us</a></footer>
-<script src="builder.js?v=46"></script><script src="try.js?v=2"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=46"></script><script src="account.js?v=55"></script></html>
+<script src="builder.js?v=47"></script><script src="try.js?v=2"></script><script src="stories.js?v=30"></script><script src=postcodes.js></script><script src=data.js></script><script src="checkout.js?v=47"></script><script src="account.js?v=55"></script></html>

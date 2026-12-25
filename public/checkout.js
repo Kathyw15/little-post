@@ -23,7 +23,7 @@ function infer(){
  $('destination').textContent='Shipping to '+names.of(country.value)+(code?' · '+code:'')
 }
 function reset(){
- clearTimeout(timer);version++;choice=null;$('lookup').querySelector('button').hidden=false;$('total').textContent='';rates.replaceChildren()
+ clearTimeout(timer);version++;choice=null;$('lookup').querySelector('button').hidden=false;updatePrice();rates.replaceChildren()
 }
 function schedule(){
  reset();infer()
@@ -31,19 +31,7 @@ function schedule(){
  if(z.length>=3&&(!['US','CA','GB','AU'].includes(country.value)||country.value==='GB'&&z.length>=5||state.value))
  timer=setTimeout(()=>$('lookup').requestSubmit(),800)
 }
-function quantity(pair){
- $('two').checked=pair
- $('quantity').textContent=pair?'2':'1'
- $('less').disabled=!pair;$('moreGifts').disabled=pair
-}
-quantity($('two').checked)
-$('less').onclick=()=>{quantity(false);$('two').onchange()}
-$('moreGifts').onclick=()=>{quantity(true);$('two').onchange()}
-$('two').onchange=()=>{
- if(mode()==='print'){updatePrice();return}
- $('shipLabel').textContent=$('two').checked?'Free shipping':'Plus shipping'
- schedule()
-}
+$('two').onchange=schedule
 zip.oninput=schedule
 country.onchange=()=>{manual=true;schedule()}
 state.oninput=reset
@@ -72,7 +60,7 @@ function row(parent,title,o,live){
  eta.textContent='Estimated delivery '+deliveryWindow(o.min_delivery_date,o.max_delivery_date)
  eta.style.color='var(--green, #16493e)'
  eta.style.display='block'
- if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub,eta);d.onclick=()=>{radio.checked=true;choice={service:title,postcode:zip.value,country:country.value,state:state.value,quantity:pair?2:1,cost:pair?0:o.cost_excl_tax};$('total').textContent='Estimated total '+total.textContent+' USD before tax'}}
+ if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub,eta);d.onclick=()=>{radio.checked=true;choice={service:title,postcode:zip.value,country:country.value,state:state.value,quantity:pair?2:1,cost:pair?0:o.cost_excl_tax};updatePrice()}}
  else d.append(title+' · '+total.textContent,document.createElement('br'),sub,eta)
  parent.append(d)
 }
@@ -120,8 +108,13 @@ $('lookup').onsubmit=async e=>{
 }
 const mode=()=>document.querySelector('input[name=mode]:checked').value
 function updatePrice(){
- $('shipLabel').textContent=$('two').checked?'Free shipping':'Plus shipping'
- if(mode()==='print')$('total').textContent='Total  '+($('two').checked?'$39.98':'$19.99')+' USD'
+ const digital=mode()==='print'
+ $('secondGift').hidden=digital
+ if(digital)$('two').checked=false
+ const pair=$('two').checked
+ $('shipLabel').textContent=pair?'Free shipping':'Plus shipping'
+ const amount=digital?'$19.99':pair?'$59.98':choice?usd(29.99+Number(choice.cost)):'$29.99 + shipping'
+ $('buyGift').textContent=(pair?'Create my gifts':'Create my gift')+' — '+amount+' →'
 }
 updatePrice()
 for(const radio of document.querySelectorAll('input[name=mode]'))radio.onchange=()=>{
