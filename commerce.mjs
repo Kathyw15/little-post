@@ -65,7 +65,7 @@ async function checkout(e,b,origin,ctx){
  let address=null,cost=0
  const params={
   mode:'payment',allow_promotion_codes:true,client_reference_id:id,metadata:{order:id},
-  success_url:e.SITE+'/?paid='+id,cancel_url:e.SITE+'/#shipping',
+  success_url:e.SITE+'/?paid='+id,cancel_url:e.SITE+'/?checkout=cancel#shipping',
   line_items:[{quantity:qty,price_data:{currency:'usd',unit_amount:unit,product_data:{name:'ColorElves · '+(mode==='print'?'Self-print':'Hard Copy + Delivery')}}}]
  }
  if(mode==='deliver'){
@@ -146,7 +146,7 @@ async function webhook(req,e,ctx){
  const paidUpdate=await sql(e,"UPDATE orders SET status=?,email=?,payment=?,amount=?,customer=?,expires=? WHERE id=? AND status='pending'",mismatch?'address_review':'paid',email,s.payment_intent??null,s.amount_total,JSON.stringify(ship||null),Date.now()+30*day,o.id).run()
  const claim=await sql(e,"UPDATE orders SET notified=1 WHERE id=? AND notified=0 AND status IN ('paid','address_review') RETURNING id",o.id).first()
  if(paidUpdate.meta.changes&&s.metadata.traffic){
-  try{ctx.waitUntil(track(e,visit(JSON.parse(s.metadata.traffic)),s.amount_total>0?'payment_completed':'free_checkout_completed',o.mode))}catch{}
+  try{ctx.waitUntil(track(e,visit(JSON.parse(s.metadata.traffic)),s.amount_total>0?'payment_completed':'free_checkout_completed',o.mode,undefined,s.amount_total))}catch{}
  }
  if(claim){
   try{await mail(e,email,o.id,'paid')}

@@ -46,8 +46,9 @@ $('order').onsubmit=async e=>{
   try{sessionStorage.intent=requested}catch{}
   const {url}=await call('checkout',{mode:mode(),qty:giftQuantity(),shipping:choice,visit:window.ceVisit,draft:initial()})
   try{if(window.ceVisit)sessionStorage.setItem("ceStripe",JSON.stringify({id:window.ceVisit.id,mode:mode()}))}catch{}
+  window.ceEvent?.('stripe_redirect_requested',mode())
   location.assign(url)
- }catch(error){window.ceEvent?.('checkout_failed',mode());$('receipt').textContent=error.message;lock(false);setGiftQuantity(giftQuantity())}
+ }catch(error){window.ceEvent?.('checkout_failed',mode());window.ceEvent?.(!error.code?'checkout_network_error':error.code>=500?'checkout_service_error':'checkout_validation_error',mode());$('receipt').textContent=error.message;lock(false);setGiftQuantity(giftQuantity())}
 }
 function accountPage(){
  for(const x of document.querySelectorAll('.hero,#builder,#faq,#ideas'))x.hidden=true

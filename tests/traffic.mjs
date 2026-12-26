@@ -52,7 +52,7 @@ const panel={}
 vm.runInNewContext(client,{URL,crypto:{getRandomValues:a=>crypto.getRandomValues(a)},location:{href:e.SITE+'/?check=traffic'},navigator:{},document:{getElementById:()=>panel,referrer:'invalid',querySelectorAll:()=>[]},matchMedia:()=>({matches:true}),window:{},fetch:async(_,o)=>{
  const b=JSON.parse(o.body)
  assert.ok(visit(b))
- assert.ok(!o.body.includes('check'))
+ assert.equal(b.event,'analytics_check');assert.ok(!o.body.includes('?check'))
  return new Response(null,{status:202,headers:{'X-Analytics-Status':'200'}})
 }})
 await new Promise(resolve=>setImmediate(resolve))
@@ -80,7 +80,7 @@ const next=visitPage('/?utm_source=tt','Instagram','https://instagram.com/')[0]
 assert.notEqual(first.id,next.id)
 assert.equal(next.source,'tiktok')
 storage.set('ceStripe',JSON.stringify({id:next.id,mode:'print'}))
-assert.equal(visitPage('/#shipping','','https://checkout.stripe.com/')[1].event,'checkout_returned')
+assert.equal(visitPage('/?checkout=cancel#shipping','','https://checkout.stripe.com/')[1].event,'checkout_returned')
 storage.clear()
 assert.equal(visitPage('/','musical_ly_39')[0].source,'tiktok')
 for(const event of ['photo_selected','preview_submitted','preview_received','trial_limit','trial_exit','video_played','checkout_returned']){
@@ -93,4 +93,18 @@ for(const [path,source] of [['/tt','tiktok'],['/ig','instagram']]){
  assert.equal(bio.source,source)
  assert.equal(visit(bio).via,'bio')
  assert.equal(visitPage('/')[0].source,source)
+}
+assert.deepEqual(visitPage('/?internal=1'),[])
+assert.deepEqual(visitPage('/'),[])
+assert.equal(visitPage('/?internal=0')[0].event,'$pageview')
+const stamp=Date.now()-800
+await post({...data,event:'checkout_cta_seen',at:stamp,paidCents:100})
+assert.equal(calls.at(-1).timestamp,new Date(stamp).toISOString())
+assert.equal(calls.at(-1).properties.paid_cents,undefined)
+await track(e,visit(data),'payment_completed','print',undefined,999)
+assert.equal(calls.at(-1).properties.paid_cents,999)
+for(const f of ['try','traffic','account','builder','gift-checkout']){
+ const src=fs.readFileSync('public/'+f+'.js','utf8')
+ for(const [,event] of src.matchAll(/(?:ceEvent\?\.|metric|send)\('([a-z_0-9]+)'/g))
+  if(event!=='faq_')assert.equal(await post({...data,event}),202,event)
 }

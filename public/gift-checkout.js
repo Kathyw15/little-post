@@ -72,7 +72,7 @@ function row(parent,service,o,live,best){
  eta.textContent='Estimated delivery '+deliveryWindow(o.min_delivery_date,o.max_delivery_date)
  eta.style.color='var(--green, #16493e)'
  eta.style.display='block'
- if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub,eta);d.onclick=()=>{radio.checked=true;choice={service,postcode:zip.value,country:country.value,state:state.value,quantity:pair?2:1,cost:pair?0:o.cost_excl_tax};updatePrice()}}
+ if(live){let radio=document.createElement('input');radio.type='radio';radio.name='service';radio.setAttribute('aria-label',title);d.append(radio,total,title,sub,eta);d.onclick=event=>{if(event.isTrusted)window.ceEvent?.('shipping_changed','deliver');radio.checked=true;choice={service,postcode:zip.value,country:country.value,state:state.value,quantity:pair?2:1,cost:pair?0:o.cost_excl_tax};updatePrice()}}
  else d.append(title+' · '+total.textContent,document.createElement('br'),sub,eta)
  parent.append(d)
 }
@@ -82,9 +82,11 @@ $('lookup').onsubmit=async e=>{
  if(mode()!=='deliver'||$('shippingFields').hidden)return
  const z=zip.value.trim().toUpperCase()
  if(!/^[A-Z0-9 -]{2,14}$/.test(z)||country.value==='US'&&!/^\d{5}(-?\d{4})?$/.test(z)){
+ window.ceEvent?.('zip_invalid','deliver')
  rates.textContent='Check your postal code or change the destination.';return
  }
  if(regions.includes(country.value)&&!state.value.trim()){
+ window.ceEvent?.('region_required','deliver')
  $('change').open=true;rates.textContent='We couldn’t match this postcode. Check the destination and add your region code.';return
  }
  let v=++version
