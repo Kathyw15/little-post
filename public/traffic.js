@@ -89,15 +89,18 @@
  once('styles','click','cover_selected')
  byId('avatars')?.addEventListener('click',e=>{if(e.target.closest('button:not(#choose)'))send('elf_selected')})
  once('honor','change','award_selected')
- once('tryLink','click','preview_link_clicked')
+ byId('tryLink')?.addEventListener('click',()=>send('preview_link_clicked'),{once:true,capture:true})
  document.querySelectorAll('#faq details').forEach((el,i)=>{
   const topics=['late','bundle','pages','elf','photos','award','review','print','shipping','privacy','help']
   el.querySelector('summary').addEventListener('click',()=>{if(!el.open&&topics[i])send('faq_'+topics[i])})
  })
  if(window.IntersectionObserver){
-  const impressions={shots:'examples_seen',tryButton:'trial_seen',tryContinue:'trial_cta_seen',tryCanvas:'trial_result_seen',tryLink:'hero_cta_seen',deliveryNext:'delivery_cta_seen',buyGift:'checkout_cta_seen'}
+  const impressions={shots:'examples_seen',tryLink:'trial_seen',tryContinue:'trial_cta_seen',tryCanvas:'trial_result_seen',deliveryNext:'delivery_cta_seen',buyGift:'checkout_cta_seen'}
 
   function impression(target){
+   if(target.id==='tryLink'&&!seen.has('hero_cta_seen')){
+    seen.add('hero_cta_seen');send('hero_cta_seen')
+   }
    const event=impressions[target.id]||'prices_seen'
    const product=event==='checkout_cta_seen'?document.querySelector('input[name=mode]:checked')?.value:undefined
    const key=event+product
@@ -109,7 +112,7 @@
   for(const node of [...Object.keys(impressions).map(byId),document.querySelector('.choices')])if(node){
    observer.observe(node)
    // A tap can arrive before the observer callback after a fast scroll.
-   node.addEventListener('click',()=>impression(node),true)
+   node.addEventListener('click',e=>{if(e.isTrusted)impression(node)},true)
   }
  }
  let timer

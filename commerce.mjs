@@ -116,7 +116,7 @@ async function checkout(e,b,origin,ctx){
   }
  }
  if(v)ctx.waitUntil(track(e,v,'checkout_started',mode))
- return Response.json({url:cs.url},{headers:{'Set-Cookie':cookie(token,86400),'Cache-Control':'no-store'}})
+ return Response.json({url:cs.url,orderId:id},{headers:{'Set-Cookie':cookie(token,86400),'Cache-Control':'no-store'}})
 }
 async function webhook(req,e,ctx){
  let event

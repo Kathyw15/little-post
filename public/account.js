@@ -44,14 +44,16 @@ $('order').onsubmit=async e=>{
  lock(true)
  try{
   try{sessionStorage.intent=requested}catch{}
-  const {url}=await call('checkout',{mode:mode(),qty:giftQuantity(),shipping:choice,visit:window.ceVisit,draft:initial()})
+  $('quickError').textContent=''
+  const {url,orderId}=await call('checkout',{mode:mode(),qty:giftQuantity(),shipping:choice,visit:window.ceVisit,draft:initial()})
   try{if(window.ceVisit)sessionStorage.setItem("ceStripe",JSON.stringify({id:window.ceVisit.id,mode:mode()}))}catch{}
   window.ceEvent?.('stripe_redirect_requested',mode())
+  await window.saveTrial?.(orderId)
   location.assign(url)
- }catch(error){window.ceEvent?.('checkout_failed',mode());window.ceEvent?.(!error.code?'checkout_network_error':error.code>=500?'checkout_service_error':'checkout_validation_error',mode());$('receipt').textContent=error.message;lock(false);setGiftQuantity(giftQuantity())}
+ }catch(error){$('quickError').textContent=error.message;window.ceEvent?.('checkout_failed',mode());window.ceEvent?.(!error.code?'checkout_network_error':error.code>=500?'checkout_service_error':'checkout_validation_error',mode());$('receipt').textContent=error.message;lock(false);setGiftQuantity(giftQuantity())}
 }
 function accountPage(){
- for(const x of document.querySelectorAll('.hero,#builder,#faq,#ideas'))x.hidden=true
+ for(const x of document.querySelectorAll('#firstLook,#tryBox,.hero,#builder,#faq,#ideas'))x.hidden=true
  document.querySelector('nav a[href="#faq"]')?.setAttribute('href','/#faq')
  document.querySelector('.offer').href='/#shipping'
  document.querySelector('nav a').href='/?orders&list'
@@ -647,12 +649,34 @@ async function restore(id){
   c.getContext('2d').drawImage(img,0,0);records.set(c,id);return c
  }finally{URL.revokeObjectURL(img.src)}
 }
+function trialSource(){
+ try{
+  const item=JSON.parse(sessionStorage.getItem('trialSource'))
+  if(item&&item.expires>Date.now()&&!query.has('checkout'))return item
+  sessionStorage.removeItem('trialSource')
+ }catch{}
+}
+trialSource()
 async function edit(o,g){
  await prefill(o,g)
  const d=g.draft
  for(const p of d.photos){
   const img=await restore(p.id)
   photos.push(img);captions.set(img,p.text)
+ }
+ const trial=trialSource()
+ let imported=false
+ if(!admin&&trial?.id===o.id&&o.id&&g.id===o.gifts[0].id&&!g.version&&!photos.length){
+  try{
+   const img=new Image()
+   img.src=trial.data
+   await img.decode()
+   const page=canvas(img.width,img.height)
+   page.getContext('2d').drawImage(img,0,0)
+   photos.push(page)
+   imported=true
+   sessionStorage.removeItem('trialSource')
+  }catch{}
  }
  ordered=true
  $('nameOptional').hidden=true
@@ -661,6 +685,7 @@ async function edit(o,g){
  render()
  $('shipping').hidden=true;$('builder').hidden=false
  $('progress').hidden=false;$('progress').textContent='Gift '+g.slot+' · Changes save automatically'
+ if(imported)queueSave()
  panel.replaceChildren()
  orderLink()
 

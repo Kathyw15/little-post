@@ -31,6 +31,26 @@
    return blob
   }finally{URL.revokeObjectURL(url)}
  }
+ const wipe=$('wipe')
+ wipe.onclick=()=>{wipe.dataset.view=wipe.dataset.view==='page'?'photo':'page'}
+ $('tryLink').onclick=()=>{
+  if(input.disabled)$('tryBox').scrollIntoView()
+  else input.click()
+ }
+ let source
+ window.saveTrial=async id=>{
+  try{
+   sessionStorage.removeItem('trialSource')
+   if(!id||!source||!$('keepPhoto').checked)return
+   const data=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(reader.result)
+    reader.onerror=reject
+    reader.readAsDataURL(source)
+   })
+   sessionStorage.setItem('trialSource',JSON.stringify({id,data,expires:Date.now()+3600000}))
+  }catch{}
+ }
  let pending=false
  const metric=event=>window.ceEvent?.(event)
  input.addEventListener('cancel',()=>metric('picker_cancelled'))
@@ -39,6 +59,7 @@
  input.onchange=async()=>{
   const file=input.files[0]
   if(!file||input.disabled)return
+  $('tryBox').hidden=false
   metric('photo_selected')
   pending=true
   const slow=setTimeout(()=>metric('trial_slow'),15000)
@@ -69,7 +90,10 @@
    burst()
    if(motion())await pause(300)
    $('tryLoading').hidden=true
+   source=body
    result.hidden=false
+   $('tryLink').textContent='View my coloring page →'
+   $('tryCanvas').scrollIntoView({block:'start'})
    if(motion()&&result.animate)result.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:520})
    window.ceEvent?.('preview_ready')
   }catch{
@@ -82,5 +106,19 @@
    metric(!sent||code===413?'trial_file_error':code===409?'trial_limit':code===429?'trial_busy':code===424?'trial_rejected':!code?'trial_network':code===200?'trial_display':'trial_service')
   }finally{pending=false;clearTimeout(slow)}
  }
- $('tryContinue').onclick=()=>{window.ceEvent?.('preview_continue');orderFirst('files')}
+ $('tryContinue').onclick=()=>{
+  if(busy||ordered)return
+  metric('preview_continue')
+  const digital=document.querySelector('[name=mode][value=print]')
+  if(digital.checked)window.ceEvent?.('product_selected','print')
+  else digital.click()
+  requested='files'
+  $('order').requestSubmit()
+ }
+ $('tryPrint').onclick=()=>{
+  if(busy||ordered)return
+  metric('preview_continue')
+  document.querySelector('[name=mode][value=deliver]').click()
+  orderFirst('files')
+ }
 })()
