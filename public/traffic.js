@@ -1,6 +1,8 @@
 (()=>{
  const u=new URL(location.href)
- if(u.origin!=='https://colorelves.com'||u.pathname!=='/'||/^#access/i.test(u.hash)||['orders','status','paid','gift','admin','order','token'].some(k=>u.searchParams.has(k)))return
+ const bio=u.pathname==='/tt'?'tiktok':u.pathname==='/ig'?'instagram':''
+ if(bio)try{history.replaceState(history.state,'','/'+u.hash)}catch{}
+ if(u.origin!=='https://colorelves.com'||(!bio&&u.pathname!=='/')||/^#access/i.test(u.hash)||['orders','status','paid','gift','admin','order','token'].some(k=>u.searchParams.has(k)))return
  const panel=u.search==='?check=traffic'&&!u.hash&&document.getElementById('ce-check')
  const show=text=>{if(panel)panel.textContent=text}
  if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return show('浏览器发出了隐私保护信号，已跳过统计')
@@ -14,8 +16,8 @@
  const domain=known.find(s=>ref===s+'.com'||ref.endsWith('.'+s+'.com'))
  const app=/Instagram/i.test(ua)?'instagram':/musical_ly|BytedanceWebview.*TikTok|TikTok|trill\//i.test(ua)?'tiktok':''
  const ad=u.searchParams.has('ttclid')?'tiktok':u.searchParams.has('igshid')?'instagram':''
- let source=explicit||ad||domain||app||(ref&&ref!==u.hostname?'referral':'direct')
- let via=explicit?'utm':ad?'click_id':domain?'domain':app?'app':source==='direct'?'unknown':'domain'
+ let source=bio||explicit||ad||domain||app||(ref&&ref!==u.hostname?'referral':'direct')
+ let via=bio?'bio':explicit?'utm':ad?'click_id':domain?'domain':app?'app':source==='direct'?'unknown':'domain'
  const storageKey='ceVisit2'
  const ms=Date.now().toString(16).padStart(12,'0')
  const random=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
@@ -26,9 +28,9 @@
  let back
  try{
   const old=JSON.parse(sessionStorage.getItem(storageKey))
-  if(old&&known.concat('referral','direct').includes(old.source)&&['app','domain','utm','click_id','unknown'].includes(old.via)&&Date.now()-old.at<1800000&&/^[a-f0-9-]{36}$/.test(old.id)&&
+  if(old&&known.concat('referral','direct').includes(old.source)&&['bio','app','domain','utm','click_id','unknown'].includes(old.via)&&Date.now()-old.at<1800000&&/^[a-f0-9-]{36}$/.test(old.id)&&
     (source===old.source||source==='direct'||ref==='checkout.stripe.com')){
-   id=old.id;source=old.source;if(!explicit)via=old.via
+   id=old.id;source=old.source;if(!explicit&&!bio)via=old.via
   }
   if(u.hash==='#shipping'){
    const pending=JSON.parse(sessionStorage.getItem('ceStripe'))

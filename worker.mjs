@@ -85,6 +85,10 @@ export default {
   if(new URL(request.url).pathname==='/api/tiktok')return highlights()
   if(new URL(request.url).pathname==='/api/locale')return reply({country:request.cf?.country||''})
   const {pathname:path,origin}=new URL(request.url)
+  if(['GET','HEAD'].includes(request.method)&&/^\/(tt|ig)\/?$/.test(path)){
+   if(path.endsWith('/'))return Response.redirect(origin+path.slice(0,-1),302)
+   return env.ASSETS.fetch(new Request(origin+'/',request))
+  }
   if(path==='/api/traffic')return traffic(request,env,ctx)
   if(path==='/api/inbox'){
    if(!env.INBOX_SECRET||request.headers.get('Authorization')!=='Bearer '+env.INBOX_SECRET)return reply({},403)

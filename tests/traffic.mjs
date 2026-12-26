@@ -88,3 +88,9 @@ for(const event of ['photo_selected','preview_submitted','preview_received','tri
  assert.equal(calls.at(-1).properties.source_method,'unknown')
 }
 console.log('Attribution, privacy, refresh and return passed')
+for(const [path,source] of [['/tt','tiktok'],['/ig','instagram']]){
+ const [bio]=visitPage(path+'?utm_source=google','', 'https://facebook.com/')
+ assert.equal(bio.source,source)
+ assert.equal(visit(bio).via,'bio')
+ assert.equal(visitPage('/')[0].source,source)
+}

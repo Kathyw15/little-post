@@ -5,7 +5,7 @@ export function enabled(e){
 }
 export function visit(v){
  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[47][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v?.id)||typeof v.id!=='string')return
- return {id:v.id,via:['utm','domain','app','click_id'].includes(v.via)?v.via:'unknown',source:['instagram','tiktok','facebook','google','email','referral'].includes(v.source)?v.source:'direct',device:v.device==='mobile'?'mobile':'desktop'}
+ return {id:v.id,via:['bio','utm','domain','app','click_id'].includes(v.via)?v.via:'unknown',source:['instagram','tiktok','facebook','google','email','referral'].includes(v.source)?v.source:'direct',device:v.device==='mobile'?'mobile':'desktop'}
 }
 export async function track(e,v,event,mode){
  if(!enabled(e)||!v)return
