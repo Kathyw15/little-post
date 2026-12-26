@@ -66,3 +66,25 @@ for(const event of ['preview_ready','prices_seen','quote_empty','checkout_clicke
 for(const event of ['checkout_started','free_checkout_completed','payment_completed','faq_private']){
  assert.equal(await post({...data,event}),204)
 }
+const storage=new Map()
+function visitPage(path,userAgent='',referrer=''){
+ const list=[]
+ const sessionStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}
+ vm.runInNewContext(client,{URL,crypto,location:{href:e.SITE+path},navigator:{userAgent},sessionStorage,document:{referrer,querySelectorAll:()=>[]},matchMedia:()=>({matches:true}),window:{},fetch:async(_,o)=>list.push(JSON.parse(o.body))})
+ return list
+}
+const first=visitPage('/','Instagram 100')[0]
+assert.equal(first.source,'instagram')
+assert.equal(visitPage('/')[0].id,first.id)
+const next=visitPage('/?utm_source=tt','Instagram','https://instagram.com/')[0]
+assert.notEqual(first.id,next.id)
+assert.equal(next.source,'tiktok')
+storage.set('ceStripe',JSON.stringify({id:next.id,mode:'print'}))
+assert.equal(visitPage('/#shipping','','https://checkout.stripe.com/')[1].event,'checkout_returned')
+storage.clear()
+assert.equal(visitPage('/','musical_ly_39')[0].source,'tiktok')
+for(const event of ['photo_selected','preview_submitted','preview_received','trial_limit','trial_exit','video_played','checkout_returned']){
+ assert.equal(await post({...data,event,via:'private'}),202)
+ assert.equal(calls.at(-1).properties.source_method,'unknown')
+}
+console.log('Attribution, privacy, refresh and return passed')

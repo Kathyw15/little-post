@@ -31,10 +31,17 @@
    return blob
   }finally{URL.revokeObjectURL(url)}
  }
+ let pending=false
+ const metric=event=>window.ceEvent?.(event)
+ input.addEventListener('cancel',()=>metric('picker_cancelled'))
+ window.addEventListener('pagehide',()=>{if(pending)metric('trial_exit')})
  input.onclick=()=>window.ceEvent?.('preview_clicked')
  input.onchange=async()=>{
   const file=input.files[0]
   if(!file||input.disabled)return
+  metric('photo_selected')
+  pending=true
+  const slow=setTimeout(()=>metric('trial_slow'),15000)
   input.value='';input.disabled=true
   $('tryStart').hidden=true;$('tryLoading').hidden=false
   status.textContent='Preparing your photo…'
@@ -44,12 +51,14 @@
   try{
    const body=await jpeg(file)
    sent=true
+   metric('preview_submitted')
    status.textContent='Drawing your elf’s adventure…'
    const start=Date.now()
    timer=setInterval(()=>{bar.style.width=(12+79*(1-Math.exp((start-Date.now())/24000)))+'%'},400)
    const r=await fetch('/api/free-preview',{method:'POST',body,credentials:'omit',referrerPolicy:'origin'})
    code=r.status
    if(!r.ok||r.headers.get('Content-Type')!=='image/jpeg')throw Error()
+   metric('preview_received')
    const img=$('tryCanvas')
    img.src=URL.createObjectURL(await r.blob())
    await img.decode()
@@ -69,8 +78,9 @@
    $('tryStart').hidden=code===409
    input.disabled=false
    status.textContent=!sent?'Choose a clear JPG or PNG under 25 MB.':code===409?'Today’s free previews have been used up for this network or studio. Try again tomorrow.':code===429?'Our illustrator is busy. Please try again in a minute.':code===424?'We couldn’t draw this photo. Try a different elf photo tomorrow.':'The preview didn’t arrive. Please try again later.'
-   window.ceEvent?.('preview_failed')
-  }
+   metric('preview_failed')
+   metric(!sent||code===413?'trial_file_error':code===409?'trial_limit':code===429?'trial_busy':code===424?'trial_rejected':!code?'trial_network':code===200?'trial_display':'trial_service')
+  }finally{pending=false;clearTimeout(slow)}
  }
  $('tryContinue').onclick=()=>{window.ceEvent?.('preview_continue');orderFirst('files')}
 })()

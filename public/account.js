@@ -45,6 +45,7 @@ $('order').onsubmit=async e=>{
  try{
   try{sessionStorage.intent=requested}catch{}
   const {url}=await call('checkout',{mode:mode(),qty:giftQuantity(),shipping:choice,visit:window.ceVisit,draft:initial()})
+  try{if(window.ceVisit)sessionStorage.setItem("ceStripe",JSON.stringify({id:window.ceVisit.id,mode:mode()}))}catch{}
   location.assign(url)
  }catch(error){window.ceEvent?.('checkout_failed',mode());$('receipt').textContent=error.message;lock(false);setGiftQuantity(giftQuantity())}
 }

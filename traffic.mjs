@@ -5,11 +5,11 @@ export function enabled(e){
 }
 export function visit(v){
  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[47][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v?.id)||typeof v.id!=='string')return
- return {id:v.id,source:['instagram','tiktok','facebook','google','email','referral'].includes(v.source)?v.source:'direct',device:v.device==='mobile'?'mobile':'desktop'}
+ return {id:v.id,via:['utm','domain','app','click_id'].includes(v.via)?v.via:'unknown',source:['instagram','tiktok','facebook','google','email','referral'].includes(v.source)?v.source:'direct',device:v.device==='mobile'?'mobile':'desktop'}
 }
 export async function track(e,v,event,mode){
  if(!enabled(e)||!v)return
- const properties={$session_id:v.id,$process_person_profile:false,$geoip_disable:true,source:v.source,$device_type:v.device==='mobile'?'Mobile':'Desktop', $host:'colorelves.com',$pathname:'/',$current_url:e.SITE+'/'}
+ const properties={$session_id:v.id,$process_person_profile:false,$geoip_disable:true,source:v.source,source_method:v.via,tracking_version:2,$device_type:v.device==='mobile'?'Mobile':'Desktop', $host:'colorelves.com',$pathname:'/',$current_url:e.SITE+'/'}
  if(['instagram','tiktok','facebook','google','email'].includes(v.source))properties.utm_source=v.source
  if(['print','deliver'].includes(mode))properties.product=mode==='print'?'digital':'hardcopy'
  try{
@@ -19,6 +19,8 @@ export async function track(e,v,event,mode){
  }catch{console.warn('Traffic analytics unavailable');return 0}
 }
 const publicEvents=new Set([
+ 'video_played','video_ended','video_error','checkout_returned','trial_seen','picker_cancelled','photo_selected','preview_submitted','preview_received',
+ 'trial_file_error','trial_limit','trial_busy','trial_rejected','trial_network','trial_service','trial_display','trial_slow','trial_exit',
  '$pageview','product_selected','engaged_10s','name_started','cover_selected','elf_selected','award_selected',
  'sample_viewed','examples_seen','prices_seen','preview_link_clicked','preview_clicked','preview_ready','preview_failed','preview_continue',
  'delivery_opened','quote_requested','quote_shown','quote_empty','quote_failed','checkout_clicked','checkout_missing_name','checkout_missing_quote','checkout_failed',
